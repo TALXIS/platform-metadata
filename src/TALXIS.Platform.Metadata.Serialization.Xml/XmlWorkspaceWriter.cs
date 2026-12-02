@@ -1112,10 +1112,8 @@ public sealed class XmlWorkspaceWriter
         SetElementValueIfExists(savedQuery, "isdefault", view.IsDefault ? "1" : "0");
         if (view.QueryType.HasValue)
             SetElementValueIfExists(savedQuery, "querytype", view.QueryType.Value.ToString());
-        if (view.FetchXml != null)
-            SetElementContentPreserveCData(savedQuery, "fetchxml", view.FetchXml);
-        if (view.LayoutXml != null)
-            SetElementContentPreserveCData(savedQuery, "layoutxml", view.LayoutXml);
+        SetEmbeddedXml(savedQuery, "fetchxml", view.FetchXml, view);
+        SetEmbeddedXml(savedQuery, "layoutxml", view.LayoutXml, view);
 
         var locNames = savedQuery.Element("LocalizedNames");
         if (locNames != null)
@@ -1778,24 +1776,22 @@ public sealed class XmlWorkspaceWriter
     }
 
     /// <summary>
-    /// Updates an element's content, preserving CDATA wrapping if the original content used it.
+    /// Updates a saved query's embedded XML document (fetchxml, layoutxml) in the encoding the file uses (nested markup, CDATA or escaped text); see <see cref="EmbeddedXmlContent"/>.
     /// </summary>
-    private static void SetElementContentPreserveCData(XElement parent, string elementName, string? value)
+    private static void SetEmbeddedXml(XElement parent, string elementName, string? value, SavedQueryMetadata view)
     {
         if (value == null) return;
         var el = parent.Element(elementName);
         if (el == null) return;
 
-        var existingCdata = el.Nodes().OfType<XCData>().FirstOrDefault();
-        if (existingCdata != null)
+        try
         {
-            if (existingCdata.Value != value)
-                existingCdata.Value = value;
+            EmbeddedXmlContent.Write(el, value);
         }
-        else
+        catch (ArgumentException ex)
         {
-            if (el.Value != value)
-                el.Value = value;
+            throw new InvalidOperationException(
+                $"Saved query {view.SavedQueryId} on '{view.EntityLogicalName}' cannot be written: <{elementName}> must be written as nested XML. {ex.Message}", ex);
         }
     }
 

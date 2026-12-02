@@ -773,8 +773,8 @@ public sealed class XmlWorkspaceReader
                     EntityLogicalName = entityLogicalName,
                     QueryType = ParseInt(savedQuery.Element("querytype")?.Value, 0),
                     IsDefault = savedQuery.Element("isdefault")?.Value == "1",
-                    FetchXml = savedQuery.Element("fetchxml")?.Value,
-                    LayoutXml = savedQuery.Element("layoutxml")?.Value,
+                    FetchXml = savedQuery.Element("fetchxml") is { } fetchXml ? EmbeddedXmlContent.Read(fetchXml) : null,
+                    LayoutXml = savedQuery.Element("layoutxml") is { } layoutXml ? EmbeddedXmlContent.Read(layoutXml) : null,
                     IntroducedVersion = savedQuery.Element("IntroducedVersion")?.Value,
                     Source = CreateSourceLocation(viewFile, savedQuery)
                 };
