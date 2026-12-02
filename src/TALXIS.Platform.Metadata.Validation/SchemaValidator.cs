@@ -50,10 +50,7 @@ public sealed class SchemaValidator
         try
         {
             var doc = XDocument.Load(filePath, LoadOptions.SetLineInfo);
-            if (doc.Root != null && !DeclaresRootElement(doc.Root.Name) && skipUndeclaredRoot?.Invoke(doc.Root) == true)
-                return Array.Empty<ValidationResult>();
-
-            return ValidateXml(doc, filePath);
+            return ValidateXml(doc, filePath, skipUndeclaredRoot);
         }
         catch (XmlException ex)
         {
@@ -67,13 +64,18 @@ public sealed class SchemaValidator
     /// <summary>
     /// Validates an in-memory <see cref="XDocument"/> against the schema set.
     /// Nil elements are normalized before validation to avoid false positives.
+    /// A document whose root element no XSD declares gets a single <see cref="ValidationDiagnostics.SchemaNotFound"/> warning.
     /// </summary>
-    public IReadOnlyList<ValidationResult> ValidateXml(XDocument document, string? sourcePath = null)
+    public IReadOnlyList<ValidationResult> ValidateXml(XDocument document, string? sourcePath = null) => ValidateXml(document, sourcePath, null);
+
+    private IReadOnlyList<ValidationResult> ValidateXml(XDocument document, string? sourcePath, Func<XElement, bool>? skipUndeclaredRoot)
     {
-        // Without a declaration the reader reports the root as "not declared", an error that would fail
-        // every component type the schemas do not cover yet. Report it once, as a suppressible warning.
         if (document.Root != null && !DeclaresRootElement(document.Root.Name))
-            return new[] { SchemaNotFound(document.Root, sourcePath) };
+        {
+            return skipUndeclaredRoot?.Invoke(document.Root) == true
+                ? Array.Empty<ValidationResult>()
+                : new[] { SchemaNotFound(document.Root, sourcePath) };
+        }
 
         XmlNormalizer.NormalizeNilElements(document);
 

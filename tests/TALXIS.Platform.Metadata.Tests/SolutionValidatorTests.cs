@@ -103,26 +103,26 @@ public class SolutionValidatorTests
         Assert.DoesNotContain(results, r => r.Message.Contains("[Relationship]"));
     }
 
-    // Solution component instances (solution-aware table records with Individual file scope, SCF components)
-    // unpack to <folder>/<key>/<name>.xml. Root element and columns come from the table definition, not an XSD.
-    private const string WidgetRecordXml = """
-        <tst_widget tst_unique_name="tst_default_widget">
-          <tst_name>Default widget</tst_name>
-          <tst_widgetid>6f4d6c2e-0d1b-4f43-9a51-2a0c1b7e3c10</tst_widgetid>
-          <tst_parentid>
-            <tst_unique_name>tst_parent</tst_unique_name>
-          </tst_parentid>
+    // A record of a solution-aware table as SolutionPackager unpacks it from a Dataverse export.
+    private const string RecordPath = "udpp_fileexplorerconfigurations/udpp_sharepoint_account_files/udpp_fileexplorerconfiguration.xml";
+    private const string RecordXml = """
+        <udpp_fileexplorerconfiguration udpp_uniquename="udpp_sharepoint_account_files">
+          <iscustomizable>1</iscustomizable>
           <statecode>0</statecode>
           <statuscode>1</statuscode>
-        </tst_widget>
+          <udpp_boundentitylogicalname>account</udpp_boundentitylogicalname>
+          <udpp_fileprovider>100000000</udpp_fileprovider>
+          <udpp_name>SharePoint Account Files</udpp_name>
+          <udpp_storagepath>/sites/udpp/Shared Documents/Accounts</udpp_storagepath>
+        </udpp_fileexplorerconfiguration>
         """;
 
     [Fact]
     public void SolutionAwareRecordFile_IsNotSchemaValidated()
     {
-        var results = ValidateFiles(("tst_widgets/tst_default_widget/tst_widget.xml", WidgetRecordXml));
+        var results = ValidateFiles((RecordPath, RecordXml));
 
-        Assert.DoesNotContain(results, r => r.FilePath != null && r.FilePath.EndsWith("tst_widget.xml"));
+        Assert.DoesNotContain(results, r => r.FilePath != null && r.FilePath.EndsWith("udpp_fileexplorerconfiguration.xml"));
     }
 
     [Fact]
@@ -136,13 +136,13 @@ public class SolutionValidatorTests
     }
 
     [Theory]
-    [InlineData("tst_widgets/tst_default_widget/tst_gadget.xml", "root element differs from the file name")]
-    [InlineData("tst_widgets/tst_other_widget/tst_widget.xml", "no root attribute matches the folder")]
-    [InlineData("tst_widgets/tst_widget.xml", "not in a <folder>/<key> subfolder")]
-    [InlineData("tst_more/tst_widgets/tst_default_widget/tst_widget.xml", "nested deeper than <folder>/<key>")]
+    [InlineData("udpp_fileexplorerconfigurations/udpp_sharepoint_account_files/udpp_other.xml", "root element differs from the file name")]
+    [InlineData("udpp_fileexplorerconfigurations/udpp_other_files/udpp_fileexplorerconfiguration.xml", "no root attribute matches the folder")]
+    [InlineData("udpp_fileexplorerconfigurations/udpp_fileexplorerconfiguration.xml", "not in a <folder>/<key> subfolder")]
+    [InlineData("udpp_more/udpp_fileexplorerconfigurations/udpp_sharepoint_account_files/udpp_fileexplorerconfiguration.xml", "nested deeper than <folder>/<key>")]
     public void UndeclaredRootOutsideComponentInstanceShape_ReportsNoSchemaWarning(string path, string because)
     {
-        var results = ValidateFiles((path, WidgetRecordXml));
+        var results = ValidateFiles((path, RecordXml));
 
         var finding = Assert.Single(results, r => r.FilePath != null && r.FilePath.EndsWith(Path.GetFileName(path)));
         Assert.True(finding.Severity == ValidationSeverity.Warning, because);
@@ -157,6 +157,17 @@ public class SolutionValidatorTests
         var results = ValidateFiles(("tst_choices/tst_color/optionset.xml", """<optionset Name="tst_color"><tst_bogus /></optionset>"""));
 
         Assert.Contains(results, r => r.Severity == ValidationSeverity.Error && r.FilePath != null && r.FilePath.EndsWith("optionset.xml"));
+    }
+
+    [Theory]
+    [InlineData("SampleWorkspace")]
+    [InlineData("SavedQueryWorkspace")]
+    public void KnownComponentFiles_AllHaveADeclaredRootElement(string workspace)
+    {
+        // TXM037 is only a warning, so a root element dropped from the XSDs would no longer fail validation on its own.
+        var report = new SolutionValidator().Validate(Path.Combine(AppContext.BaseDirectory, "TestData", workspace));
+
+        Assert.DoesNotContain(report.Results, r => r.Code == ValidationDiagnostics.SchemaNotFound);
     }
 
     private static IReadOnlyList<ValidationResult> ValidateFiles(params (string RelativePath, string Content)[] files)
