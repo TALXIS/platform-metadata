@@ -1524,6 +1524,54 @@ public class XmlWorkspaceWriterTests
         }
     }
 
+    [Theory]
+    [InlineData("\r\n")]
+    [InlineData("\n")]
+    public void Roundtrip_InPlace_KeepsCharacterReferenceCarriageReturns(string newLine)
+    {
+        var path = CopyFixture(CrlfBomPath);
+        try
+        {
+            var entityPath = Path.Combine(path, "Entities", "lab_warehouseitem", "Entity.xml");
+            // &#xA; loads the same as a literal line break, so only &#xD; can come back byte-for-byte.
+            var text = File.ReadAllText(entityPath)
+                .Replace("<EntityColor></EntityColor>", "<EntityColor>one&#xD;two&#xD;\r\nthree</EntityColor>")
+                .Replace("\r\n", newLine);
+            File.WriteAllText(entityPath, text, new System.Text.UTF8Encoding(true));
+            var original = File.ReadAllBytes(entityPath);
+
+            new XmlWorkspaceWriter().Write(new XmlWorkspaceReader().Load(path), path);
+
+            Assert.Equal(original, File.ReadAllBytes(entityPath));
+            Assert.Equal("one\rtwo\r\nthree", XDocument.Load(entityPath).Descendants("EntityColor").Single().Value);
+        }
+        finally
+        {
+            if (Directory.Exists(path)) Directory.Delete(path, true);
+        }
+    }
+
+    [Fact]
+    public void Write_IndentedDocument_KeepsCharacterReferenceCarriageReturns()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"roundtrip-cr-{Guid.NewGuid():N}");
+        try
+        {
+            WriteMinimalEntityWorkspace(path, "TestSolution", "Account");
+            var entityPath = Path.Combine(path, "Entities", "account", "Entity.xml");
+            File.WriteAllText(entityPath,
+                """<?xml version="1.0" encoding="utf-8"?><Entity><EntityInfo><entity Name="account"><EntitySetName>accounts</EntitySetName><EntityColor>one&#xD;two&#xD;&#xA;three</EntityColor><attributes /></entity></EntityInfo></Entity>""");
+
+            new XmlWorkspaceWriter().Write(new XmlWorkspaceReader().Load(path), path);
+
+            Assert.Equal("one\rtwo\r\nthree", XDocument.Load(entityPath).Descendants("EntityColor").Single().Value);
+        }
+        finally
+        {
+            if (Directory.Exists(path)) Directory.Delete(path, true);
+        }
+    }
+
     private static void AssertCrlfWithBom(byte[] bytes)
     {
         Assert.True(bytes.Length > 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF, "Expected a UTF-8 BOM.");

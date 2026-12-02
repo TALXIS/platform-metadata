@@ -1995,20 +1995,24 @@ public sealed class XmlWorkspaceWriter
     private static void SaveDocument(XDocument doc, string filePath)
     {
         var format = XmlFileFormat.Of(doc) ?? XmlFileFormat.Detect(filePath);
-        var preservedWhitespace = HasPreservedWhitespace(doc);
+        var newLine = format?.NewLine ?? Environment.NewLine;
 
+        // XmlReader turned every line break into LF on load, so a CR left in text was written as &#xD;.
+        // Entitize writes those CRs back as &#xD; and leaves LF alone; NewLineTextWriter then writes each LF,
+        // indentation included, as the file's own line break.
         var settings = new XmlWriterSettings
         {
-            Indent = !preservedWhitespace,
+            Indent = !HasPreservedWhitespace(doc),
             IndentChars = "  ",
-            Encoding = new System.Text.UTF8Encoding(format?.HasByteOrderMark ?? false),
             OmitXmlDeclaration = false,
-            // XmlReader turned every line break into LF on load; Replace writes each one as the file's own.
-            NewLineHandling = NewLineHandling.Replace,
-            NewLineChars = format?.NewLine ?? Environment.NewLine
+            NewLineHandling = NewLineHandling.Entitize,
+            NewLineChars = "\n"
         };
 
-        using var writer = XmlWriter.Create(filePath, settings);
+        using var stream = File.Create(filePath);
+        using var streamWriter = new StreamWriter(stream, new System.Text.UTF8Encoding(format?.HasByteOrderMark ?? false));
+        using TextWriter textWriter = newLine == "\n" ? streamWriter : new NewLineTextWriter(streamWriter, newLine);
+        using var writer = XmlWriter.Create(textWriter, settings);
         doc.Save(writer);
     }
 
