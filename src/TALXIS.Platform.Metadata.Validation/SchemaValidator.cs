@@ -30,7 +30,14 @@ public sealed class SchemaValidator
     /// Validates a file on disk. The file is loaded, nil-normalized, then
     /// validated against the schema set.
     /// </summary>
-    public IReadOnlyList<ValidationResult> ValidateFile(string filePath)
+    public IReadOnlyList<ValidationResult> ValidateFile(string filePath) => ValidateFile(filePath, null);
+
+    /// <summary>
+    /// Validates a file on disk. When no XSD declares the file's root element, the caller decides through
+    /// <paramref name="skipUndeclaredRoot"/> whether the file is skipped without a finding; the schema
+    /// validator itself knows nothing about solution layout.
+    /// </summary>
+    internal IReadOnlyList<ValidationResult> ValidateFile(string filePath, Func<XElement, bool>? skipUndeclaredRoot)
     {
         if (!File.Exists(filePath))
         {
@@ -43,7 +50,7 @@ public sealed class SchemaValidator
         try
         {
             var doc = XDocument.Load(filePath, LoadOptions.SetLineInfo);
-            return ValidateXml(doc, filePath);
+            return ValidateXml(doc, filePath, skipUndeclaredRoot);
         }
         catch (XmlException ex)
         {
@@ -57,9 +64,19 @@ public sealed class SchemaValidator
     /// <summary>
     /// Validates an in-memory <see cref="XDocument"/> against the schema set.
     /// Nil elements are normalized before validation to avoid false positives.
+    /// A document whose root element no XSD declares gets a single <see cref="ValidationDiagnostics.SchemaNotFound"/> warning.
     /// </summary>
-    public IReadOnlyList<ValidationResult> ValidateXml(XDocument document, string? sourcePath = null)
+    public IReadOnlyList<ValidationResult> ValidateXml(XDocument document, string? sourcePath = null) => ValidateXml(document, sourcePath, null);
+
+    private IReadOnlyList<ValidationResult> ValidateXml(XDocument document, string? sourcePath, Func<XElement, bool>? skipUndeclaredRoot)
     {
+        if (document.Root != null && !DeclaresRootElement(document.Root.Name))
+        {
+            return skipUndeclaredRoot?.Invoke(document.Root) == true
+                ? Array.Empty<ValidationResult>()
+                : new[] { SchemaNotFound(document.Root, sourcePath) };
+        }
+
         XmlNormalizer.NormalizeNilElements(document);
 
         var results = new List<ValidationResult>();
@@ -99,5 +116,20 @@ public sealed class SchemaValidator
         }
 
         return results;
+    }
+
+    private bool DeclaresRootElement(XName name) =>
+        _schemas.GlobalElements.Contains(new XmlQualifiedName(name.LocalName, name.NamespaceName));
+
+    private static ValidationResult SchemaNotFound(XElement root, string? sourcePath)
+    {
+        var lineInfo = (IXmlLineInfo)root;
+        return new ValidationResult(
+            ValidationSeverity.Warning,
+            $"No schema declares the root element '{root.Name.LocalName}', so the file is not schema-validated. " +
+            "Expected for a component type the validator does not know yet; otherwise check the root element name.",
+            sourcePath,
+            lineInfo.HasLineInfo() ? lineInfo.LineNumber : null,
+            lineInfo.HasLineInfo() ? lineInfo.LinePosition : null) { Code = ValidationDiagnostics.SchemaNotFound };
     }
 }

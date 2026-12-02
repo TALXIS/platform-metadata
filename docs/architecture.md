@@ -55,6 +55,17 @@ The platform has two distinct component systems (see [blog post](https://blog.ne
 
 Both are first-class in our model. The `ComponentDefinition` registry handles both - platform types are pre-registered with known schemas, SCF types are discovered at runtime.
 
+### Schema validation of solution component instances
+
+Records of solution-aware tables and SCF components are exported in the layout their table's `filescope` sets: one file per record (Individual), `<entity set>/<key>/<logical name>.xml`, or one file per table (Global), `Assets/<entity set>.xml`. Child components nest the same shape inside their parent's folder. The root element and children are the table and its columns, so their schema is the table definition, which an embedded XSD cannot express, and `SolutionValidator` skips them (`WorkspaceFiles.IsComponentDataFile`). Any other XML file whose root no XSD declares gets a `TXM037` warning instead of a schema error, so a new Microsoft component type does not fail validation. `Assets/solutioncomponentconfigurations.xml` is validated by `SolutionComponentConfiguration.xsd`.
+
+Not covered yet:
+- **Record contents.** Records are not checked against their table definition. The definition and its configuration usually ship in a separate solution from the records: the records' solution then has no root components and no `Assets` folder.
+- **JSON and YAML records.** Tables configured with `fileformat` 1 export `.json` records, which `JsonValidator` leaves alone, and the source-control sync can write `.yml`.
+- **Layouts behind feature flags.** One-to-one child components are written into their parent's folder without a key folder, and a Global child table as `<parent folder>/<entity set>.xml`. These files get `TXM037`.
+- **Column payload files.** Memo and file columns can be exported as separate files next to the record (`<key>/<column><extension>`, `<key>/<column>/<file name>`); one with an `.xml` extension is schema-checked like any other XML file.
+- **N:N associations between records.** Exports place intersect rows as `<{relationship}set>` elements in `Other/Customizations.xml`, which `Solution.xsd` does not allow.
+
 ## Solution Layering
 
 The platform uses a layering system for component state:

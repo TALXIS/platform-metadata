@@ -950,6 +950,59 @@ public class SchemaValidatorTests
     }
 
     [Fact]
+    public void UndeclaredRootElement_ReportsSingleNoSchemaWarning()
+    {
+        var doc = XDocument.Parse("""
+            <tst_unknown>
+              <tst_child>1</tst_child>
+            </tst_unknown>
+            """);
+
+        var results = _validator.ValidateXml(doc, "tst_unknown.xml");
+
+        var result = Assert.Single(results);
+        Assert.Equal(ValidationSeverity.Warning, result.Severity);
+        Assert.Equal(ValidationDiagnostics.SchemaNotFound, result.Code);
+        Assert.Contains("tst_unknown", result.Message);
+    }
+
+    private const string ValidSolutionComponentConfigurationsXml = """
+        <solutioncomponentconfigurations>
+          <solutioncomponentconfiguration entityid.logicalname="tst_widget">
+            <allowexportkeywithoutprefix>0</allowexportkeywithoutprefix>
+            <fileformat>0</fileformat>
+            <filescope>1</filescope>
+            <invokesubstitution>0</invokesubstitution>
+            <iscustomizable>0</iscustomizable>
+            <isdisplayable>1</isdisplayable>
+            <isonetoonechildcomponent>0</isonetoonechildcomponent>
+            <issoftdeleteenabled>0</issoftdeleteenabled>
+            <isversioningenabled>0</isversioningenabled>
+            <keepactivecustomizationafterconversion>0</keepactivecustomizationafterconversion>
+            <name>tst_widget</name>
+            <statecode>0</statecode>
+            <statuscode>1</statuscode>
+          </solutioncomponentconfiguration>
+          <solutioncomponentconfiguration entityid.logicalname="tst_gadget">
+            <fileformat>1</fileformat>
+            <filescope>2</filescope>
+            <iscustomizable>1</iscustomizable>
+            <name>tst_gadget</name>
+          </solutioncomponentconfiguration>
+        </solutioncomponentconfigurations>
+        """;
+
+    [Fact]
+    public void SolutionComponentConfigurations_ExportFormat_PassesValidation()
+    {
+        var doc = XDocument.Parse(ValidSolutionComponentConfigurationsXml);
+
+        var results = _validator.ValidateXml(doc, "solutioncomponentconfigurations.xml");
+
+        Assert.Empty(results);
+    }
+
+    [Fact]
     public void EntityKey_WithIsSynchronousAndIsExportKey_PassesValidation()
     {
         // Solution-aware tables export their export key with IsExportKey; IsSynchronous also
@@ -990,6 +1043,61 @@ public class SchemaValidatorTests
         Assert.Empty(results);
     }
 
+    [Theory]
+    [InlineData("<isdisplayble>1</isdisplayble>", "isdisplayble")]
+    [InlineData("<filescope>3</filescope>", "filescope")]
+    [InlineData("<fileformat>2</fileformat>", "fileformat")]
+    [InlineData("<issoftdeleteenabled>true</issoftdeleteenabled>", "issoftdeleteenabled")]
+    public void SolutionComponentConfigurations_InvalidColumn_FailsValidation(string column, string expectedInMessage)
+    {
+        var doc = XDocument.Parse($"""
+            <solutioncomponentconfigurations>
+              <solutioncomponentconfiguration entityid.logicalname="tst_widget">
+                {column}
+                <name>tst_widget</name>
+              </solutioncomponentconfiguration>
+            </solutioncomponentconfigurations>
+            """);
+
+        var results = _validator.ValidateXml(doc, "solutioncomponentconfigurations.xml");
+
+        Assert.Contains(results, r => r.Severity == ValidationSeverity.Error && r.Message.Contains(expectedInMessage));
+    }
+
+    [Fact]
+    public void SolutionComponentConfigurations_MissingEntityReference_FailsValidation()
+    {
+        var doc = XDocument.Parse("""
+            <solutioncomponentconfigurations>
+              <solutioncomponentconfiguration>
+                <name>tst_widget</name>
+              </solutioncomponentconfiguration>
+            </solutioncomponentconfigurations>
+            """);
+
+        var results = _validator.ValidateXml(doc, "solutioncomponentconfigurations.xml");
+
+        Assert.Contains(results, r => r.Severity == ValidationSeverity.Error && r.Message.Contains("entityid.logicalname"));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void SolutionComponentConfigurations_BlankEntityReference_FailsValidation(string logicalName)
+    {
+        var doc = XDocument.Parse($"""
+            <solutioncomponentconfigurations>
+              <solutioncomponentconfiguration entityid.logicalname="{logicalName}">
+                <name>tst_widget</name>
+              </solutioncomponentconfiguration>
+            </solutioncomponentconfigurations>
+            """);
+
+        var results = _validator.ValidateXml(doc, "solutioncomponentconfigurations.xml");
+
+        Assert.Contains(results, r => r.Severity == ValidationSeverity.Error && r.Message.Contains("entityid.logicalname"));
+    }
+
     [Fact]
     public void EntityKey_WithNonBooleanIsExportKey_FailsValidation()
     {
@@ -1018,5 +1126,50 @@ public class SchemaValidatorTests
         var results = _validator.ValidateXml(doc, "Entity.xml");
 
         Assert.Contains(results, r => r.Severity == ValidationSeverity.Error && r.Message.Contains("IsExportKey"));
+    }
+
+    private static XDocument OneToManyRelationship(string extraElements) => XDocument.Parse($"""
+        <EntityRelationships xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+          <EntityRelationship Name="lk_udpp_fileexplorerconfiguration_createdby">
+            <EntityRelationshipType>OneToMany</EntityRelationshipType>
+            <IsCustomizable>1</IsCustomizable>
+            <IntroducedVersion>1.0.0.0</IntroducedVersion>
+            <IsHierarchical>0</IsHierarchical>
+            <ReferencingEntityName>udpp_FileExplorerConfiguration</ReferencingEntityName>
+            <ReferencedEntityName>SystemUser</ReferencedEntityName>
+            {extraElements}
+            <CascadeAssign>NoCascade</CascadeAssign>
+            <CascadeDelete>NoCascade</CascadeDelete>
+            <CascadeArchive>NoCascade</CascadeArchive>
+            <CascadeReparent>NoCascade</CascadeReparent>
+            <CascadeShare>NoCascade</CascadeShare>
+            <CascadeUnshare>NoCascade</CascadeUnshare>
+            <ReferencingAttributeName>CreatedBy</ReferencingAttributeName>
+          </EntityRelationship>
+        </EntityRelationships>
+        """);
+
+    [Theory]
+    [InlineData("<RelationshipBehavior>None</RelationshipBehavior>")]
+    [InlineData("<RelationshipBehavior>Append, Pointer</RelationshipBehavior>")]
+    [InlineData("<RelationshipBehavior>ParentChild</RelationshipBehavior><RelationType>ParentChild</RelationType>")]
+    [InlineData("<RelationType>Append|Pointer</RelationType>")]
+    public void Relationship_WithRelationshipBehavior_PassesValidation(string extraElements)
+    {
+        // Exports of solution-aware tables write the relationship's RelationshipTypes flags.
+        var results = _validator.ValidateXml(OneToManyRelationship(extraElements), "SystemUser.xml");
+
+        Assert.Empty(results);
+    }
+
+    [Theory]
+    [InlineData("<RelationshipBehavior>Parental</RelationshipBehavior>", "RelationshipBehavior")]
+    [InlineData("<RelationshipBehavior>Append|Pointer</RelationshipBehavior>", "RelationshipBehavior")]
+    [InlineData("<RelationType>Append, Pointer</RelationType>", "RelationType")]
+    public void Relationship_WithUnknownRelationshipBehavior_FailsValidation(string extraElements, string expectedInMessage)
+    {
+        var results = _validator.ValidateXml(OneToManyRelationship(extraElements), "SystemUser.xml");
+
+        Assert.Contains(results, r => r.Severity == ValidationSeverity.Error && r.Message.Contains(expectedInMessage));
     }
 }

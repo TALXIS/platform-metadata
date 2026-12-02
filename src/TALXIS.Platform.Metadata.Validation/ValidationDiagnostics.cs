@@ -139,4 +139,10 @@ public static class ValidationDiagnostics
     /// A CMT data.xml lookup points to a table that is not in the metadata.
     /// </summary>
     public const string CmtDataLookupEntityUnknown = "TXM036";
+
+    /// <summary>
+    /// No embedded XSD declares the XML file's root element, so the file is not schema-validated. Usually a component type the
+    /// validator does not know yet; a misspelt root element of a known component also lands here.
+    /// </summary>
+    public const string SchemaNotFound = "TXM037";
 }

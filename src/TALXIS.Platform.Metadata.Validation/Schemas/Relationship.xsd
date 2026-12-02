@@ -7,6 +7,18 @@
             <xs:enumeration value="ManyToMany" />
         </xs:restriction>
     </xs:simpleType>
+    <!-- Dataverse's [Flags] RelationshipTypes enum (None, Append, ParentChild, Pointer, Inheritance).
+         RelationshipBehavior holds its ToString() ("Append, Pointer"); the older RelationType separates flags with "|". -->
+    <xs:simpleType name="RelationshipBehaviorType">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="(None|Append|ParentChild|Pointer|Inheritance)(, (Append|ParentChild|Pointer|Inheritance))*" />
+        </xs:restriction>
+    </xs:simpleType>
+    <xs:simpleType name="RelationTypeType">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="(None|Append|ParentChild|Pointer|Inheritance)(\|(Append|ParentChild|Pointer|Inheritance))*" />
+        </xs:restriction>
+    </xs:simpleType>
     <xs:complexType name="EntityRelationShipsType">
         <xs:choice minOccurs="0" maxOccurs="unbounded">
             <xs:element name="EntityRelationship">
@@ -30,6 +42,8 @@
                         <xs:element name="FirstEntityName" type="xs:string" minOccurs="0" maxOccurs="1" />
                         <xs:element name="SecondEntityName" type="xs:string" minOccurs="0" maxOccurs="1" />
                         <xs:element name="IntersectEntityName" type="xs:string" minOccurs="0" maxOccurs="1" />
+                        <xs:element name="RelationshipBehavior" type="RelationshipBehaviorType" minOccurs="0" maxOccurs="1" />
+                        <xs:element name="RelationType" type="RelationTypeType" minOccurs="0" maxOccurs="1" />
                         <xs:element name="CascadeAssign" type="CrmCascadeSecurityLinkType" minOccurs="0" maxOccurs="1" />
                         <xs:element name="CascadeDelete" type="CrmCascadeDeleteLinkType" minOccurs="0" maxOccurs="1" />
                         <xs:element name="CascadeArchive" type="CrmCascadeArchiveLinkType" minOccurs="0" maxOccurs="1" />
