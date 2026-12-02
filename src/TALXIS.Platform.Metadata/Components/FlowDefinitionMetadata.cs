@@ -8,7 +8,7 @@ public sealed class FlowDefinitionMetadata : MetadataBase
     private readonly List<FlowConnectionReferenceMetadata> _connectionReferences = new();
     private readonly List<FlowNodeMetadata> _triggers = new();
     private readonly List<FlowNodeMetadata> _actions = new();
-    private readonly List<FlowDiagnostic> _diagnostics = new();
+    private readonly List<FlowFinding> _findings = new();
 
     /// <summary>
     /// Gets or sets the flow display name, when available.
@@ -57,14 +57,43 @@ public sealed class FlowDefinitionMetadata : MetadataBase
     public IReadOnlyList<FlowNodeMetadata> Actions => _actions;
 
     /// <summary>
+    /// Gets the problems found while projecting the flow JSON. Each holds a core <see cref="Diagnostic"/> (code
+    /// <c>FLOW001</c>…, severity, message, location) and the JSON path and node or reference name it is about.
+    /// </summary>
+    public IReadOnlyList<FlowFinding> Findings => _findings;
+
+    /// <summary>
     /// Gets non-fatal diagnostics produced while projecting the flow JSON.
     /// </summary>
-    public IReadOnlyList<FlowDiagnostic> Diagnostics => _diagnostics;
+    /// <remarks>
+    /// Kept for one release. It returns new copies of <see cref="Findings"/> on each call, so changing them changes
+    /// nothing on the flow.
+    /// </remarks>
+    [Obsolete("Use Findings: each FlowFinding holds a core Diagnostic plus the JSON path and related name.")]
+    public IReadOnlyList<FlowDiagnostic> Diagnostics => _findings.Select(ToFlowDiagnostic).ToArray();
 
     internal void AddConnectionReference(FlowConnectionReferenceMetadata connectionReference) => _connectionReferences.Add(connectionReference);
     internal void AddTrigger(FlowNodeMetadata trigger) => _triggers.Add(trigger);
     internal void AddAction(FlowNodeMetadata action) => _actions.Add(action);
-    internal void AddDiagnostic(FlowDiagnostic diagnostic) => _diagnostics.Add(diagnostic);
+    internal void AddFinding(FlowFinding finding) => _findings.Add(finding);
+
+    [Obsolete("Converts to the obsolete FlowDiagnostic.")]
+    private static FlowDiagnostic ToFlowDiagnostic(FlowFinding finding)
+    {
+        var diagnostic = finding.Diagnostic;
+        return new FlowDiagnostic
+        {
+            // Map by name: FlowDiagnosticSeverity is ordered Warning, Error and DiagnosticSeverity Error, Warning.
+            Severity = diagnostic.Severity == DiagnosticSeverity.Error ? FlowDiagnosticSeverity.Error : FlowDiagnosticSeverity.Warning,
+            Code = diagnostic.Code,
+            Message = diagnostic.Message,
+            FilePath = diagnostic.Location?.FilePath,
+            JsonPath = finding.JsonPath,
+            Line = diagnostic.Location?.Line,
+            Column = diagnostic.Location?.Column,
+            RelatedName = finding.RelatedName
+        };
+    }
 
     /// <summary>
     /// Enumerates triggers, top-level actions, and nested action descendants.
@@ -265,8 +294,39 @@ public sealed class FlowExpressionReference : MetadataBase
 }
 
 /// <summary>
+/// A problem found while projecting a parseable flow JSON document: a core <see cref="Diagnostic"/> plus where in the
+/// flow JSON it is.
+/// </summary>
+public sealed class FlowFinding
+{
+    /// <summary>Creates a finding.</summary>
+    /// <param name="diagnostic">The problem: code, severity, message and location in the file.</param>
+    /// <param name="jsonPath">The JSON path of the token the problem is about, when known.</param>
+    /// <param name="relatedName">The trigger, action, connection reference or switch case the problem is about, when known.</param>
+    public FlowFinding(Diagnostic diagnostic, string? jsonPath = null, string? relatedName = null)
+    {
+        Diagnostic = diagnostic ?? throw new ArgumentNullException(nameof(diagnostic));
+        JsonPath = jsonPath;
+        RelatedName = relatedName;
+    }
+
+    /// <summary>The problem: code, severity, message and location in the file.</summary>
+    public Diagnostic Diagnostic { get; }
+
+    /// <summary>The JSON path of the token the problem is about, such as <c>properties.definition.actions.Compose</c>, when known.</summary>
+    public string? JsonPath { get; }
+
+    /// <summary>The trigger, action, connection reference or switch case the problem is about, when known.</summary>
+    public string? RelatedName { get; }
+
+    /// <inheritdoc />
+    public override string ToString() => Diagnostic.ToString();
+}
+
+/// <summary>
 /// Non-fatal diagnostic produced while projecting a parseable flow JSON document.
 /// </summary>
+[Obsolete("Use FlowFinding, which holds a core TALXIS.Platform.Metadata.Diagnostic plus the JSON path and related name.")]
 public sealed class FlowDiagnostic
 {
     /// <summary>
@@ -313,6 +373,7 @@ public sealed class FlowDiagnostic
 /// <summary>
 /// Severity for flow projection diagnostics.
 /// </summary>
+[Obsolete("Use TALXIS.Platform.Metadata.DiagnosticSeverity. Its values are ordered Error, Warning, so do not cast between the two.")]
 public enum FlowDiagnosticSeverity
 {
     /// <summary>

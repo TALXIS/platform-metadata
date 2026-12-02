@@ -141,15 +141,8 @@ public sealed class SolutionValidator
                 loadError.Column) { Stage = ValidationStage.ModelLoad });
         }
 
-        foreach (var diagnostic in workspace.FlowDefinitions.SelectMany(f => f.Diagnostics))
-        {
-            results.Add(new ValidationResult(
-                MapFlowSeverity(diagnostic.Severity),
-                $"Flow {diagnostic.Code}: {diagnostic.Message}",
-                diagnostic.FilePath,
-                diagnostic.Line,
-                diagnostic.Column) { Stage = ValidationStage.Flow });
-        }
+        foreach (var finding in workspace.FlowDefinitions.SelectMany(f => f.Findings))
+            results.Add(DiagnosticResults.FromFlowDiagnostic(finding.Diagnostic));
 
         results.AddRange(new SolutionManifestValidator().Validate(workspace));
     }
@@ -200,6 +193,4 @@ public sealed class SolutionValidator
     }
 
     internal static IEnumerable<ValidationResult> WithStage(IEnumerable<ValidationResult> results, ValidationStage stage) => results.Select(r => r with { Stage = stage });
-
-    private static ValidationSeverity MapFlowSeverity(FlowDiagnosticSeverity severity) => severity == FlowDiagnosticSeverity.Error ? ValidationSeverity.Error : ValidationSeverity.Warning;
 }
