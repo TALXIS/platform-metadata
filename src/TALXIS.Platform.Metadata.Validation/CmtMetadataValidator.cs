@@ -342,6 +342,8 @@ public sealed class CmtMetadataValidator
     private const string PartialTableNote = " The table is only partly in the metadata (its primary id column is missing), so the metadata may just leave this out.";
 
     // A table added to a solution without all its columns, typically one owned by another solution, lacks its primary id column.
+    // Temporary heuristic: a table from another publisher can also carry its primary id with only some columns, so completeness
+    // should come from the metamodel's effective table view once it exists, not from this check.
     private static bool IsPartial(EntityMetadata table) => table.FindAttribute(PrimaryId(table)) == null;
 
     private static string PrimaryId(EntityMetadata table) =>

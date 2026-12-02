@@ -1,11 +1,16 @@
+using TALXIS.Platform.Metadata.Components;
 using TALXIS.Platform.Metadata.Components.Attributes;
 
-namespace TALXIS.Platform.Metadata.Components;
+namespace TALXIS.Platform.Metadata.DataMigration;
 
 /// <summary>
 /// The tables a lookup column can point to, whether the metadata lists them on the column or only through its relationships.
 /// </summary>
-public static class LookupTargets
+/// <remarks>
+/// Internal on purpose: the core metamodel's effective table view is meant to own this logic and expose it through the
+/// Dataverse SDK properties (fills LookupAttributeMetadata.Targets), so it is not public API.
+/// </remarks>
+internal static class LookupTargets
 {
     /// <summary>
     /// The lowercase logical names of the tables <paramref name="attribute"/> can point to: its own <see cref="LookupAttributeMetadata.Targets"/>

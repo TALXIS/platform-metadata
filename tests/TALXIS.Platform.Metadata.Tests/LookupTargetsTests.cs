@@ -1,5 +1,6 @@
 using TALXIS.Platform.Metadata.Components;
 using TALXIS.Platform.Metadata.Components.Attributes;
+using TALXIS.Platform.Metadata.DataMigration;
 
 namespace TALXIS.Platform.Metadata.Tests;
 

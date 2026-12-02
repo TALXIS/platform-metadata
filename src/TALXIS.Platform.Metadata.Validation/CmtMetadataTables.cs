@@ -9,6 +9,8 @@ namespace TALXIS.Platform.Metadata.Validation;
 /// <remarks>
 /// <see cref="XmlWorkspaceReader.LoadMany"/> keeps only the copy of the solution loaded last, so a shell an app solution holds
 /// would otherwise hide the columns the owning solution declares.
+/// Temporary: internal until the core metamodel resolves an effective table across solution layers the way Dataverse does
+/// (table properties top-wins, columns and relationships combined per component). Callers should then read that view instead.
 /// </remarks>
 internal sealed class CmtMetadataTables
 {

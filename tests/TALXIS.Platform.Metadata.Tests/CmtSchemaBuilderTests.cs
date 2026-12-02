@@ -37,7 +37,6 @@ public class CmtSchemaBuilderTests : IDisposable
         },
     };
 
-    // CMT reads etc only for a batch-mode probe and type codes differ per environment, so the builder never writes one.
     [Theory]
     [InlineData(CmtFieldSelection.Minimal)]
     [InlineData(CmtFieldSelection.Standard)]
@@ -57,6 +56,7 @@ public class CmtSchemaBuilderTests : IDisposable
         Assert.Equal(selection != CmtFieldSelection.Full, entity.FindField("statecodeid") != null);
     }
 
+    // CMT reads etc only for a batch-mode probe and type codes differ per environment, so the builder never writes one.
     [Fact]
     public void BuildEntity_WritesNoEtc()
     {
