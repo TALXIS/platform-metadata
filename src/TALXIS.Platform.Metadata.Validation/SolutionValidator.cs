@@ -109,7 +109,7 @@ public sealed class SolutionValidator
         ValidateFiles(directory, "*.xml", ValidationStage.Schema,
             file => WorkspaceFiles.IsWebResourcePayload(file)
                 ? Array.Empty<ValidationResult>()
-                : _schemaValidator.ValidateFile(file, root => WorkspaceFiles.HasComponentInstanceShape(directory, file, root)),
+                : _schemaValidator.ValidateFile(file, root => WorkspaceFiles.IsComponentDataFile(directory, file, root)),
             results, includeFile);
 
         ValidateFiles(directory, "*.json", ValidationStage.Json, _jsonValidator.ValidateFile, results, includeFile);

@@ -23,23 +23,43 @@ internal static class WorkspaceFiles
     }
 
     /// <summary>
-    /// Whether a file has the layout SolutionPackager gives solution component instances (solution-aware table
-    /// records and SCF components):
-    /// <c>&lt;folder&gt;/&lt;key&gt;/&lt;name&gt;.xml</c> under <paramref name="directory"/>, with root element
-    /// <c>&lt;name&gt;</c> carrying the component key as an attribute whose value is <c>&lt;key&gt;</c>. The root element
-    /// and columns come from the table definition (Entity.xml), so no embedded XSD declares these files.
-    /// Child components nest the same shape inside their parent's folder, for example
-    /// <c>uxagentprojects/&lt;id&gt;/uxagentprojectfiles/&lt;fileid&gt;/uxagentprojectfile.xml</c>.
+    /// Whether a file under <paramref name="directory"/> is solution component data as Dataverse exports it: records of
+    /// solution-aware tables and SCF components, whose root element and columns come from the table definition rather
+    /// than an XSD. The configured <c>filescope</c> decides the layout:
+    /// <list type="bullet">
+    /// <item>Individual: one file per record, <c>&lt;entity set&gt;/&lt;key&gt;/&lt;logical name&gt;.xml</c>, root
+    /// <c>&lt;logical name&gt;</c>. Child components nest the same shape inside their parent's folder, for example
+    /// <c>uxagentprojects/&lt;id&gt;/uxagentprojectfiles/&lt;fileid&gt;/uxagentprojectfile.xml</c>.</item>
+    /// <item>Global: one file per table, <c>Assets/&lt;entity set&gt;.xml</c>, root <c>&lt;entity set&gt;</c>.</item>
+    /// </list>
     /// </summary>
-    internal static bool HasComponentInstanceShape(string directory, string filePath, XElement root)
+    internal static bool IsComponentDataFile(string directory, string filePath, XElement root)
     {
         var parts = RelativePathParts(directory, filePath);
-        if (parts.Length < 3)
+        if (!string.Equals(Path.GetFileNameWithoutExtension(parts[parts.Length - 1]), root.Name.LocalName, StringComparison.OrdinalIgnoreCase))
             return false;
 
-        var key = parts[parts.Length - 2];
-        return string.Equals(Path.GetFileNameWithoutExtension(parts[parts.Length - 1]), root.Name.LocalName, StringComparison.OrdinalIgnoreCase)
-            && root.Attributes().Any(a => !a.IsNamespaceDeclaration && string.Equals(a.Value, key, StringComparison.OrdinalIgnoreCase));
+        return parts.Length == 2
+            ? string.Equals(parts[0], "Assets", StringComparison.OrdinalIgnoreCase)
+            : parts.Length > 2 && IsKeyFolder(parts[parts.Length - 2], root);
+    }
+
+    /// <summary>
+    /// The key folder names the record by its export key, one column's value or <c>name=value</c> pairs sorted by name
+    /// and joined by commas, or by its primary id when the table has no export key. The root carries the same columns
+    /// as attributes. Dataverse URL-encodes the folder name.
+    /// </summary>
+    private static bool IsKeyFolder(string folder, XElement root)
+    {
+        var key = Uri.UnescapeDataString(folder);
+        var attributes = root.Attributes().Where(a => !a.IsNamespaceDeclaration).ToList();
+        if (attributes.Any(a => string.Equals(a.Value, key, StringComparison.OrdinalIgnoreCase)))
+            return true;
+
+        var compositeKey = string.Join(",", attributes
+            .OrderBy(a => a.Name.LocalName, StringComparer.Ordinal)
+            .Select(a => $"{a.Name.LocalName}={a.Value}"));
+        return attributes.Count > 1 && string.Equals(compositeKey, key, StringComparison.OrdinalIgnoreCase);
     }
 
     private static string[] RelativePathParts(string directory, string filePath)

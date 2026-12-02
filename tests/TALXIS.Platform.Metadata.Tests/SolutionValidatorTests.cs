@@ -150,11 +150,29 @@ public class SolutionValidatorTests
         Assert.DoesNotContain(results, r => r.FilePath != null && r.FilePath.Contains(projectId));
     }
 
+    // Layouts Dataverse's source-control export writes (GenericExportHandler / ExportKeyHelper.CalculateFilePath).
+    [Theory]
+    [InlineData("tst_widgets/6f4d6c2e-0d1b-4f43-9a51-2a0c1b7e3c10/tst_widget.xml",
+        """<tst_widget tst_widgetid="6f4d6c2e-0d1b-4f43-9a51-2a0c1b7e3c10"><tst_name>No export key</tst_name></tst_widget>""")]
+    [InlineData("tst_widgets/Default%20widget/tst_widget.xml",
+        """<tst_widget tst_name="Default widget"><statecode>0</statecode></tst_widget>""")]
+    [InlineData("tst_widgets/tst_code=W1,tst_region=EU/tst_widget.xml",
+        """<tst_widget tst_region="EU" tst_code="W1"><statecode>0</statecode></tst_widget>""")]
+    [InlineData("Assets/tst_widgets.xml",
+        """<tst_widgets><tst_widget tst_code="W1"><statecode>0</statecode></tst_widget></tst_widgets>""")]
+    public void ComponentDataFile_IsNotSchemaValidated(string path, string xml)
+    {
+        var results = ValidateFiles((path, xml));
+
+        Assert.DoesNotContain(results, r => r.FilePath != null && r.FilePath.EndsWith(Path.GetFileName(path)));
+    }
+
     [Theory]
     [InlineData("udpp_fileexplorerconfigurations/udpp_sharepoint_account_files/udpp_other.xml", "root element differs from the file name")]
     [InlineData("udpp_fileexplorerconfigurations/udpp_other_files/udpp_fileexplorerconfiguration.xml", "no root attribute matches the folder")]
     [InlineData("udpp_fileexplorerconfigurations/udpp_fileexplorerconfiguration.xml", "not in a <folder>/<key> subfolder")]
-    public void UndeclaredRootOutsideComponentInstanceShape_ReportsNoSchemaWarning(string path, string because)
+    [InlineData("Assets/udpp_other.xml", "root element differs from the Assets file name")]
+    public void UndeclaredRootOutsideComponentDataLayout_ReportsNoSchemaWarning(string path, string because)
     {
         var results = ValidateFiles((path, RecordXml));
 
