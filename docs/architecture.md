@@ -57,7 +57,7 @@ Both are first-class in our model. The `ComponentDefinition` registry handles bo
 
 ### Schema validation of solution component instances
 
-Records of solution-aware tables and SCF components unpack to one file per instance, `<entity set>/<export key value>/<table>.xml`, whose root element and children are the table and its columns. Their schema is the table definition, which an embedded XSD cannot express, so `SolutionValidator` skips them (`WorkspaceFiles.HasComponentInstanceShape`). Any other XML file whose root no XSD declares gets a `TXM037` warning instead of a schema error, so a new Microsoft component type does not fail validation. `Assets/solutioncomponentconfigurations.xml` is validated by `SolutionComponentConfiguration.xsd`.
+Records of solution-aware tables and SCF components unpack to one file per instance, `<entity set>/<export key value>/<table>.xml` (child components nest the same shape inside their parent's folder), whose root element and children are the table and its columns. Their schema is the table definition, which an embedded XSD cannot express, so `SolutionValidator` skips them (`WorkspaceFiles.HasComponentInstanceShape`). Any other XML file whose root no XSD declares gets a `TXM037` warning instead of a schema error, so a new Microsoft component type does not fail validation. `Assets/solutioncomponentconfigurations.xml` is validated by `SolutionComponentConfiguration.xsd`.
 
 Not covered yet:
 - **Instance contents.** Instances are not checked against their table definition. The definition and its configuration usually ship in a separate solution from the records: the records' solution then has no root components and no `Assets` folder.

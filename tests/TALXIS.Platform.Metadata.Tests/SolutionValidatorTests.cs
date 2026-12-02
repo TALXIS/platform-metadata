@@ -135,11 +135,25 @@ public class SolutionValidatorTests
         Assert.DoesNotContain(results, r => r.FilePath != null && r.FilePath.Contains("tst_assistant"));
     }
 
+    [Fact]
+    public void NestedChildComponentFile_IsNotSchemaValidated()
+    {
+        // Generative page (SCF) files as Dataverse exports them: each file is a child component inside its project's folder.
+        const string projectId = "3f2a7c1e-5b4d-4e8f-9a6b-1c2d3e4f5a6b";
+        const string fileId = "8d9e0f1a-2b3c-4d5e-8f60-7182a3b4c5d6";
+        var results = ValidateFiles(
+            ($"uxagentprojects/{projectId}/uxagentproject.xml",
+             $"""<uxagentproject uxagentprojectid="{projectId}"><iscustomizable>1</iscustomizable><name>Orders</name><statecode>0</statecode><statuscode>1</statuscode></uxagentproject>"""),
+            ($"uxagentprojects/{projectId}/uxagentprojectfiles/{fileId}/uxagentprojectfile.xml",
+             $"""<uxagentprojectfile uxagentprojectfileid="{fileId}"><filecontent mimetype="text/plain">page.tsx</filecontent><filename>src/pages/page.tsx</filename><statecode>0</statecode><statuscode>1</statuscode></uxagentprojectfile>"""));
+
+        Assert.DoesNotContain(results, r => r.FilePath != null && r.FilePath.Contains(projectId));
+    }
+
     [Theory]
     [InlineData("udpp_fileexplorerconfigurations/udpp_sharepoint_account_files/udpp_other.xml", "root element differs from the file name")]
     [InlineData("udpp_fileexplorerconfigurations/udpp_other_files/udpp_fileexplorerconfiguration.xml", "no root attribute matches the folder")]
     [InlineData("udpp_fileexplorerconfigurations/udpp_fileexplorerconfiguration.xml", "not in a <folder>/<key> subfolder")]
-    [InlineData("udpp_more/udpp_fileexplorerconfigurations/udpp_sharepoint_account_files/udpp_fileexplorerconfiguration.xml", "nested deeper than <folder>/<key>")]
     public void UndeclaredRootOutsideComponentInstanceShape_ReportsNoSchemaWarning(string path, string because)
     {
         var results = ValidateFiles((path, RecordXml));
