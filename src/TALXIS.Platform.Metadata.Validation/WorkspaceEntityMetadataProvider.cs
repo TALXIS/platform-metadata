@@ -5,6 +5,8 @@ namespace TALXIS.Platform.Metadata.Validation;
 
 /// <summary>
 /// The tables of a <see cref="Workspace"/> as the target environment sees them: every solution's copy of a table combined.
+/// A table that is not in the workspace is <see cref="MetadataLookupStatus.Unknown"/>, since the environment can have
+/// tables no loaded solution holds.
 /// </summary>
 /// <remarks>
 /// <see cref="XmlWorkspaceReader.LoadMany"/> keeps only the copy of the solution loaded last, so a shell an app solution holds
@@ -12,13 +14,13 @@ namespace TALXIS.Platform.Metadata.Validation;
 /// Temporary: internal until the core metamodel resolves an effective table across solution layers the way Dataverse does
 /// (table properties top-wins, columns and relationships combined per component). Callers should then read that view instead.
 /// </remarks>
-internal sealed class CmtMetadataTables
+internal sealed class WorkspaceEntityMetadataProvider : IEntityMetadataProvider
 {
     private readonly Workspace _metadata;
     private readonly Dictionary<string, List<EntityMetadata>> _copies;
     private readonly Dictionary<string, EntityMetadata?> _combined = new(StringComparer.OrdinalIgnoreCase);
 
-    public CmtMetadataTables(Workspace metadata)
+    public WorkspaceEntityMetadataProvider(Workspace metadata)
     {
         _metadata = metadata;
         _copies = metadata.Layers.Stacks
@@ -28,10 +30,31 @@ internal sealed class CmtMetadataTables
             .ToDictionary(g => g.Key, g => g.Distinct().ToList(), StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <inheritdoc />
+    public EntityMetadataResult RetrieveEntity(EntityMetadataRequest request)
+    {
+        if (request == null) throw new ArgumentNullException(nameof(request));
+        if (string.IsNullOrEmpty(request.LogicalName)) return EntityMetadataResult.NotFound();
+
+        var table = Find(request.LogicalName!);
+        return table == null
+            ? EntityMetadataResult.Unknown($"Table '{request.LogicalName}' is not in the workspace.")
+            : EntityMetadataResult.Found(table, attributesComplete: table.FindAttribute(PrimaryIdColumn(table)) != null);
+    }
+
     /// <summary>
-    /// The table named <paramref name="logicalName"/>, combined from every copy, or <c>null</c> when the metadata does not have it.
+    /// The table's primary id column: the declared one, else Dataverse's naming convention.
     /// </summary>
-    public EntityMetadata? Find(string logicalName)
+    /// <remarks>
+    /// A table added to a solution without all its columns, typically one owned by another solution, lacks its primary id
+    /// column, which is how <see cref="RetrieveEntity"/> decides that its attributes are incomplete. Temporary heuristic: a
+    /// table from another publisher can also carry its primary id with only some columns, so completeness should come from
+    /// the metamodel's effective table view once it exists.
+    /// </remarks>
+    public static string PrimaryIdColumn(EntityMetadata table) =>
+        !string.IsNullOrEmpty(table.PrimaryIdAttribute) ? table.PrimaryIdAttribute! : table.IsActivity ? "activityid" : $"{table.LogicalName.ToLowerInvariant()}id";
+
+    private EntityMetadata? Find(string logicalName)
     {
         if (!_combined.TryGetValue(logicalName, out var table))
         {

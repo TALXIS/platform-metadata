@@ -154,7 +154,7 @@ TALXIS.Platform.Metadata.Workspace
 
 ## Target Framework
 
-`netstandard2.0` - maximum compatibility:
+`netstandard2.0` - maximum compatibility (the core model also targets `net462` for the Dataverse plug-in sandbox):
 - MSBuild tasks (build SDK)
 - Template post-action scripts (.NET 10 file-based apps)
 - CLI, language server (.NET 10)

@@ -44,11 +44,12 @@ public sealed class CmtMetadataValidator
 
         options ??= new CmtMetadataValidationOptions();
         var results = new List<ValidationResult>();
-        var tables = new CmtMetadataTables(metadata);
+        var tables = new WorkspaceEntityMetadataProvider(metadata);
 
         foreach (var entity in package.Schema.Entities)
         {
-            var table = tables.Find(entity.Name);
+            var lookup = tables.RetrieveEntity(new EntityMetadataRequest { LogicalName = entity.Name });
+            var table = lookup.EntityMetadata;
             if (table == null && CmtSystemTables.Contains(entity.Name)) continue;
             if (table == null)
             {
@@ -61,9 +62,10 @@ public sealed class CmtMetadataValidator
             if (!IsImportable(entity, table, results)) continue;
 
             ValidatePrimaryFields(entity, table, results);
-            ValidateFields(entity, table, metadata, options, results);
-            ValidateManyToMany(entity, table, metadata, options, results);
-            ValidateManyToOne(entity, table, metadata, results);
+            var partial = !lookup.AttributesComplete;
+            ValidateFields(entity, table, partial, metadata, options, results);
+            ValidateManyToMany(entity, table, partial, metadata, options, results);
+            ValidateManyToOne(entity, table, partial, metadata, results);
         }
 
         foreach (var dataEntity in package.Data?.Entities ?? Enumerable.Empty<CmtDataEntity>())
@@ -74,7 +76,7 @@ public sealed class CmtMetadataValidator
 
             ValidateLookupEntities(dataEntity, entity, package.Schema, tables, options, results);
 
-            var table = tables.Find(dataEntity.Name);
+            var table = tables.RetrieveEntity(new EntityMetadataRequest { LogicalName = dataEntity.Name }).EntityMetadata;
             if (table == null) continue;
 
             ValidateOptionValues(dataEntity, entity, table, tables, metadata, results);
@@ -104,10 +106,9 @@ public sealed class CmtMetadataValidator
     private static bool Differs(string? declared, string? inMetadata, EntityMetadata table) =>
         !string.IsNullOrEmpty(declared) && !string.IsNullOrEmpty(inMetadata) && !SameName(declared, inMetadata) && table.FindAttribute(declared!) != null;
 
-    private static void ValidateFields(CmtSchemaEntity entity, EntityMetadata table, Workspace metadata, CmtMetadataValidationOptions options, List<ValidationResult> results)
+    private static void ValidateFields(CmtSchemaEntity entity, EntityMetadata table, bool partial, Workspace metadata, CmtMetadataValidationOptions options, List<ValidationResult> results)
     {
         var relationships = Relationships(table, metadata);
-        var partial = IsPartial(table);
         var unknown = new List<string>();
         // Letter case is left to CmtDataSchemaValidator's lowercase rule; versionnumber is on every table, solutions just leave it out.
         foreach (var field in entity.Fields.Where(f => !SameName(f.Name, "versionnumber")))
@@ -117,7 +118,7 @@ public sealed class CmtMetadataValidator
             if (column == null && partial)
             {
                 // A shell lacks its primary id and the system columns by definition, so only the table's own columns are worth naming.
-                if (!SameName(field.Name, PrimaryId(table)) && !DataverseSystemColumns.Contains(field.Name)) unknown.Add(field.Name);
+                if (!SameName(field.Name, WorkspaceEntityMetadataProvider.PrimaryIdColumn(table)) && !DataverseSystemColumns.Contains(field.Name)) unknown.Add(field.Name);
                 continue;
             }
 
@@ -132,7 +133,7 @@ public sealed class CmtMetadataValidator
             if (column.AttributeOf != null) continue;
 
             ValidateFieldType(entity, field, column, results);
-            ValidateLookupTargets(entity, field, column, table, relationships, results);
+            ValidateLookupTargets(entity, field, column, table, partial, relationships, results);
             ValidateWritable(entity, field, column, results);
         }
 
@@ -195,7 +196,7 @@ public sealed class CmtMetadataValidator
             + "The import goes on, but its values are dropped without an error."));
     }
 
-    private static void ValidateLookupTargets(CmtSchemaEntity entity, CmtSchemaField field, AttributeMetadata column, EntityMetadata table,
+    private static void ValidateLookupTargets(CmtSchemaEntity entity, CmtSchemaField field, AttributeMetadata column, EntityMetadata table, bool partial,
         IReadOnlyList<RelationshipMetadata> relationships, List<ValidationResult> results)
     {
         if (string.IsNullOrEmpty(field.LookupType) || field.LookupType == "*") return;
@@ -204,7 +205,7 @@ public sealed class CmtMetadataValidator
         if (allowed.Count == 0) return;
 
         // Targets read from the relationships are complete only when the solution holds the whole table; on a shell the owning solution's are missing.
-        var complete = (column is LookupAttributeMetadata lookup && lookup.Targets.Any(t => !string.IsNullOrWhiteSpace(t))) || !IsPartial(table);
+        var complete = (column is LookupAttributeMetadata lookup && lookup.Targets.Any(t => !string.IsNullOrWhiteSpace(t))) || !partial;
         var known = string.Join(", ", allowed.Select(a => $"'{a}'"));
         foreach (var target in field.LookupType!.Split('|').Select(t => t.Trim()).Where(t => t.Length > 0 && !allowed.Contains(t.ToLowerInvariant())))
         {
@@ -216,12 +217,12 @@ public sealed class CmtMetadataValidator
 
     // One finding per field and missing table. A table the package imports itself is already reported as missing from the
     // metadata and will exist once the package runs; the system tables every export points to exist in every environment.
-    private static void ValidateLookupEntities(CmtDataEntity dataEntity, CmtSchemaEntity entity, CmtDataSchema schema, CmtMetadataTables tables,
+    private static void ValidateLookupEntities(CmtDataEntity dataEntity, CmtSchemaEntity entity, CmtDataSchema schema, WorkspaceEntityMetadataProvider tables,
         CmtMetadataValidationOptions options, List<ValidationResult> results)
     {
         var missing = dataEntity.Records.SelectMany(r => r.Fields)
             .Where(f => !string.IsNullOrEmpty(f.LookupEntity) && entity.FindField(f.Name) != null && !CmtSystemTables.Contains(f.LookupEntity!)
-                && schema.FindEntity(f.LookupEntity!) == null && tables.Find(f.LookupEntity!) == null)
+                && schema.FindEntity(f.LookupEntity!) == null && tables.RetrieveEntity(new EntityMetadataRequest { LogicalName = f.LookupEntity }).Status != MetadataLookupStatus.Found)
             .GroupBy(f => (f.Name, f.LookupEntity));
         foreach (var group in missing)
         {
@@ -232,7 +233,7 @@ public sealed class CmtMetadataValidator
     }
 
     // One finding per field, listing the unknown values; values that are not integers are left to CmtPackageValidator's format rule.
-    private static void ValidateOptionValues(CmtDataEntity dataEntity, CmtSchemaEntity entity, EntityMetadata table, CmtMetadataTables tables, Workspace metadata,
+    private static void ValidateOptionValues(CmtDataEntity dataEntity, CmtSchemaEntity entity, EntityMetadata table, WorkspaceEntityMetadataProvider tables, Workspace metadata,
         List<ValidationResult> results)
     {
         var fields = dataEntity.Records.SelectMany(r => r.Fields).Where(f => !string.IsNullOrEmpty(f.Value)).GroupBy(f => f.Name, StringComparer.Ordinal);
@@ -288,7 +289,7 @@ public sealed class CmtMetadataValidator
     }
 
     // CMT finds a many-to-many entry by its intersect table, only among the relationships whose first table (FirstEntityName) is the entity.
-    private static void ValidateManyToMany(CmtSchemaEntity entity, EntityMetadata table, Workspace metadata, CmtMetadataValidationOptions options, List<ValidationResult> results)
+    private static void ValidateManyToMany(CmtSchemaEntity entity, EntityMetadata table, bool partial, Workspace metadata, CmtMetadataValidationOptions options, List<ValidationResult> results)
     {
         var manyToMany = Relationships(table, metadata).OfType<ManyToManyRelationshipMetadata>().ToList();
         foreach (var relationship in entity.Relationships.Where(r => r.IsManyToMany))
@@ -322,14 +323,14 @@ public sealed class CmtMetadataValidator
             var reason = found == null
                 ? "is not a many-to-many relationship in the metadata"
                 : $"belongs to table '{Logical(found.Entity1LogicalName)}', the first table (FirstEntityName) of that many-to-many relationship; CMT reads it only there";
-            var unknown = found == null && IsPartial(table);
+            var unknown = found == null && partial;
             results.Add(CmtFindings.Finding(unknown ? options.IncompleteMetadataSeverity : ValidationSeverity.Error, relationship, ValidationDiagnostics.CmtManyToManyNotInMetadata,
                 $"CMT data_schema.xml relationship '{entity.Name}.{relationship.Name}' {reason}. CMT stops the import." + (unknown ? PartialTableNote : string.Empty)));
         }
     }
 
     // CMT does not check N:1 entries, so a stale one does not stop the import; it only misleads whoever reads the schema.
-    private static void ValidateManyToOne(CmtSchemaEntity entity, EntityMetadata table, Workspace metadata, List<ValidationResult> results)
+    private static void ValidateManyToOne(CmtSchemaEntity entity, EntityMetadata table, bool partial, Workspace metadata, List<ValidationResult> results)
     {
         var manyToOne = Relationships(table, metadata).OfType<OneToManyRelationshipMetadata>().ToList();
         foreach (var relationship in entity.Relationships.Where(r => !r.IsManyToMany && !string.IsNullOrEmpty(r.Name)))
@@ -338,7 +339,7 @@ public sealed class CmtMetadataValidator
             var problem = ManyToOneProblem(relationship, match, table);
             if (problem == null) continue;
 
-            var note = match == null && IsPartial(table) ? PartialTableNote : string.Empty;
+            var note = match == null && partial ? PartialTableNote : string.Empty;
             results.Add(CmtFindings.Warning(relationship, ValidationDiagnostics.CmtRelationshipNotInMetadata,
                 $"CMT data_schema.xml relationship '{entity.Name}.{relationship.Name}' {problem}. CMT does not check N:1 entries, so the import goes on, but the entry may be out of date." + note));
         }
@@ -366,13 +367,6 @@ public sealed class CmtMetadataValidator
 
     private const string PartialTableNote = " The table is only partly in the metadata (its primary id column is missing), so the metadata may just leave this out.";
 
-    // A table added to a solution without all its columns, typically one owned by another solution, lacks its primary id column.
-    // Temporary heuristic: a table from another publisher can also carry its primary id with only some columns, so completeness
-    // should come from the metamodel's effective table view once it exists, not from this check.
-    private static bool IsPartial(EntityMetadata table) => table.FindAttribute(PrimaryId(table)) == null;
-
-    private static string PrimaryId(EntityMetadata table) =>
-        !string.IsNullOrEmpty(table.PrimaryIdAttribute) ? table.PrimaryIdAttribute! : table.IsActivity ? "activityid" : $"{table.LogicalName.ToLowerInvariant()}id";
 
     // Relationships from another solution sit only on the workspace; ones filled in from a live environment may sit only on the table.
     private static IReadOnlyList<RelationshipMetadata> Relationships(EntityMetadata table, Workspace metadata) =>
