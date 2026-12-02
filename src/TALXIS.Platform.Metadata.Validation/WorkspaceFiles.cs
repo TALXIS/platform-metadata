@@ -3,7 +3,7 @@ using System.Xml.Linq;
 namespace TALXIS.Platform.Metadata.Validation;
 
 /// <summary>
-/// Shared file-enumeration rules for validators that scan a workspace tree.
+/// Shared file-enumeration and file-layout rules for validators that scan a workspace tree.
 /// </summary>
 internal static class WorkspaceFiles
 {

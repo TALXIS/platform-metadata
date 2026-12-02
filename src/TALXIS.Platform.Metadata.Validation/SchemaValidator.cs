@@ -33,11 +33,11 @@ public sealed class SchemaValidator
     public IReadOnlyList<ValidationResult> ValidateFile(string filePath) => ValidateFile(filePath, null);
 
     /// <summary>
-    /// Validates a file on disk, skipping it without a finding when no XSD declares its root element
-    /// and <paramref name="isComponentInstance"/> recognises the file as a solution component instance
-    /// (a solution-aware table record or SCF component), whose shape is defined by its table rather than an XSD.
+    /// Validates a file on disk. When no XSD declares the file's root element, the caller decides through
+    /// <paramref name="skipUndeclaredRoot"/> whether the file is skipped without a finding; the schema
+    /// validator itself knows nothing about solution layout.
     /// </summary>
-    internal IReadOnlyList<ValidationResult> ValidateFile(string filePath, Func<XElement, bool>? isComponentInstance)
+    internal IReadOnlyList<ValidationResult> ValidateFile(string filePath, Func<XElement, bool>? skipUndeclaredRoot)
     {
         if (!File.Exists(filePath))
         {
@@ -50,7 +50,7 @@ public sealed class SchemaValidator
         try
         {
             var doc = XDocument.Load(filePath, LoadOptions.SetLineInfo);
-            if (doc.Root != null && !DeclaresRootElement(doc.Root.Name) && isComponentInstance?.Invoke(doc.Root) == true)
+            if (doc.Root != null && !DeclaresRootElement(doc.Root.Name) && skipUndeclaredRoot?.Invoke(doc.Root) == true)
                 return Array.Empty<ValidationResult>();
 
             return ValidateXml(doc, filePath);
