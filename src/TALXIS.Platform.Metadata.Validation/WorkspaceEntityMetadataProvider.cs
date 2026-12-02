@@ -19,6 +19,7 @@ internal sealed class WorkspaceEntityMetadataProvider : IEntityMetadataProvider
     private readonly Workspace _metadata;
     private readonly Dictionary<string, List<EntityMetadata>> _copies;
     private readonly Dictionary<string, EntityMetadata?> _combined = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, EntityMetadataResult> _results = new(StringComparer.OrdinalIgnoreCase);
 
     public WorkspaceEntityMetadataProvider(Workspace metadata)
     {
@@ -36,10 +37,17 @@ internal sealed class WorkspaceEntityMetadataProvider : IEntityMetadataProvider
         if (request == null) throw new ArgumentNullException(nameof(request));
         if (string.IsNullOrEmpty(request.LogicalName)) return EntityMetadataResult.NotFound();
 
-        var table = Find(request.LogicalName!);
-        return table == null
-            ? EntityMetadataResult.Unknown($"Table '{request.LogicalName}' is not in the workspace.")
-            : EntityMetadataResult.Found(table, attributesComplete: table.FindAttribute(PrimaryIdColumn(table)) != null);
+        // Validators ask about the same table once per record field, so each table's result is worked out once.
+        if (!_results.TryGetValue(request.LogicalName!, out var result))
+        {
+            var table = Find(request.LogicalName!);
+            result = table == null
+                ? EntityMetadataResult.Unknown($"Table '{request.LogicalName}' is not in the workspace.")
+                : EntityMetadataResult.Found(table, attributesComplete: table.FindAttribute(PrimaryIdColumn(table)) != null);
+            _results[request.LogicalName!] = result;
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -85,6 +93,7 @@ internal sealed class WorkspaceEntityMetadataProvider : IEntityMetadataProvider
         if (!_copies.TryGetValue(logicalName, out var copies) || copies.Count < 2) return effective;
 
         // The copy that declares the primary id is the owner's full definition, so its columns and settings come first.
+        // Every table property comes from the owner; EntityMetadataProviderTests fails when EntityMetadata gains one this misses.
         var ordered = copies.OrderByDescending(c => !string.IsNullOrEmpty(c.PrimaryIdAttribute)).ToList();
         var owner = ordered[0];
         var combined = new EntityMetadata
@@ -92,10 +101,23 @@ internal sealed class WorkspaceEntityMetadataProvider : IEntityMetadataProvider
             LogicalName = effective.LogicalName,
             SchemaName = owner.SchemaName,
             DisplayName = owner.DisplayName,
+            PluralName = owner.PluralName,
+            Description = owner.Description,
+            Ownership = owner.Ownership,
             PrimaryIdAttribute = ordered.Select(c => c.PrimaryIdAttribute).FirstOrDefault(n => !string.IsNullOrEmpty(n)),
             PrimaryNameAttribute = ordered.Select(c => c.PrimaryNameAttribute).FirstOrDefault(n => !string.IsNullOrEmpty(n)),
+            EntitySetName = owner.EntitySetName,
+            IsCustomEntity = owner.IsCustomEntity,
             IsActivity = ordered.Any(c => c.IsActivity),
             IsImportable = ordered.Select(c => c.IsImportable).FirstOrDefault(i => i != null),
+            HasNotes = owner.HasNotes,
+            HasActivities = owner.HasActivities,
+            IsAuditEnabled = owner.IsAuditEnabled,
+            ChangeTrackingEnabled = owner.ChangeTrackingEnabled,
+            IsMSTeamsIntegrationEnabled = owner.IsMSTeamsIntegrationEnabled,
+            ExternalName = owner.ExternalName,
+            ExternalCollectionName = owner.ExternalCollectionName,
+            EntityColor = owner.EntityColor,
             Source = owner.Source
         };
 

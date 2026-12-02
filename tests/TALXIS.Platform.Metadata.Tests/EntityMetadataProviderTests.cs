@@ -90,6 +90,43 @@ public class EntityMetadataProviderTests : IDisposable
         Assert.Contains("account", result.Reason);
     }
 
+    [Fact]
+    public void Workspace_CombinedTable_KeepsEveryPropertyOfTheOwnersCopy()
+    {
+        // Every settable EntityMetadata property gets a non-default value, so a property added to the core later and not
+        // carried over by the combination makes this test fail.
+        var owner = new EntityMetadata { LogicalName = "test_entity" };
+        var properties = typeof(EntityMetadata).GetProperties().Where(p => p.CanWrite && p.Name != nameof(EntityMetadata.LogicalName)).ToList();
+        foreach (var property in properties) property.SetValue(owner, NonDefault(property.PropertyType, property.Name));
+        owner.AddAttribute(new UniqueIdentifierAttributeMetadata { LogicalName = owner.PrimaryIdAttribute! });
+        var shell = new EntityMetadata { LogicalName = "test_entity" };
+        shell.AddAttribute(new StringAttributeMetadata { LogicalName = "tp_extra" });
+
+        var workspace = new Workspace(_root);
+        workspace.AddEntity(shell);
+        workspace.Layers.ImportManagedLayer(new Solutions.Solution { UniqueName = "Owner", IsManaged = true }, 0,
+            new[] { new Solutions.LayerComponentDescriptor(ComponentType.Entity, "test_entity", owner) });
+        workspace.Layers.ImportManagedLayer(new Solutions.Solution { UniqueName = "App", IsManaged = true }, 1,
+            new[] { new Solutions.LayerComponentDescriptor(ComponentType.Entity, "test_entity", shell) });
+
+        var combined = new WorkspaceEntityMetadataProvider(workspace).RetrieveEntity(new EntityMetadataRequest { LogicalName = "test_entity" }).EntityMetadata!;
+
+        Assert.NotSame(owner, combined);
+        Assert.All(properties, property => Assert.True(Equals(property.GetValue(owner), property.GetValue(combined)), $"{property.Name} was not kept."));
+        Assert.NotNull(combined.FindAttribute("tp_extra"));
+    }
+
+    private static object NonDefault(Type type, string name)
+    {
+        var underlying = Nullable.GetUnderlyingType(type) ?? type;
+        if (underlying == typeof(string)) return $"owner_{name.ToLowerInvariant()}";
+        if (underlying == typeof(bool)) return true;
+        if (underlying.IsEnum) return Enum.GetValues(underlying).Cast<object>().Last();
+        if (underlying == typeof(Label)) return new Label();
+        if (underlying == typeof(SourceLocation)) return new SourceLocation($"{name}.xml", 1, 1);
+        throw new InvalidOperationException($"Give EntityMetadata.{name} ({type.Name}) a non-default test value here, and carry it over in WorkspaceEntityMetadataProvider.");
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
