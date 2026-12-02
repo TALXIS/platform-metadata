@@ -248,14 +248,10 @@ public sealed class XmlWorkspaceReader
         entity.ExternalCollectionName = entityInfo.Element("ExternalCollectionName")?.Value;
         entity.EntityColor = entityInfo.Element("EntityColor")?.Value;
 
+        // A missing mask keeps the model default; one Dataverse is not known to write is left unspecified, not guessed.
         var ownership = entityInfo.Element("OwnershipTypeMask")?.Value;
-        entity.Ownership = ownership switch
-        {
-            "UserOwned" => OwnershipType.UserOwned,
-            "OrganizationOwned" => OwnershipType.OrganizationOwned,
-            "None" => OwnershipType.None,
-            _ => OwnershipType.UserOwned
-        };
+        if (ownership != null)
+            entity.Ownership = OwnershipTypeXml.Parse(ownership) ?? OwnershipTypeXml.Unrecognized;
 
         // Determine IsCustomEntity from entity name convention (has publisher prefix)
         entity.IsCustomEntity = logicalName.Contains('_');

@@ -45,6 +45,8 @@
 						<xs:element name="IsCollaboration" type="TrueFalse01Type" minOccurs="0" maxOccurs="1" />
 						<xs:element name="AutoRouteToOwnerQueue" type="TrueFalse01Type" minOccurs="0" maxOccurs="1" />
 						<xs:element name="AutoCreateAccessTeams" type="TrueFalse01Type" minOccurs="0" maxOccurs="1" />
+						<!-- Exports say UserOwned, OrgOwned, BusinessOwned or None. Kept a string like in Microsoft's CustomizationsSolution.xsd:
+						     newer ownership types (e.g. the Filtered preview) would otherwise fail validation of an untouched export. -->
 						<xs:element name="OwnershipTypeMask" type="xs:string" minOccurs="0" maxOccurs="1" />
 						<xs:element name="IsAuditEnabled" type="TrueFalse01Type" minOccurs="0" maxOccurs="1" />
 						<xs:element name="IsActivity" type="TrueFalse01Type" minOccurs="0" maxOccurs="1" />

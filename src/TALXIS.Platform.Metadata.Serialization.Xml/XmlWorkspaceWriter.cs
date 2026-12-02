@@ -364,7 +364,9 @@ public sealed class XmlWorkspaceWriter
 
         // Patch entity-level properties
         SetElementValueIfExists(entityInfo, "EntitySetName", entity.EntitySetName);
-        SetElementValueIfExists(entityInfo, "OwnershipTypeMask", entity.Ownership.ToString());
+        var ownershipEl = entityInfo.Element("OwnershipTypeMask");
+        if (ownershipEl != null && OwnershipTypeXml.Patch(ownershipEl.Value, entity.Ownership) is { } ownership)
+            ownershipEl.Value = ownership;
         SetElementValueIfExists(entityInfo, "IsActivity", entity.IsActivity ? "1" : "0");
         SetElementValueIfExists(entityInfo, "IsAuditEnabled", entity.IsAuditEnabled ? "1" : "0");
         SetElementValueIfExists(entityInfo, "ChangeTrackingEnabled", entity.ChangeTrackingEnabled ? "1" : "0");
@@ -450,7 +452,7 @@ public sealed class XmlWorkspaceWriter
         // Entity-level properties
         if (entity.EntitySetName != null)
             entityInfoEl.Add(new XElement("EntitySetName", entity.EntitySetName));
-        entityInfoEl.Add(new XElement("OwnershipTypeMask", entity.Ownership.ToString()));
+        entityInfoEl.Add(new XElement("OwnershipTypeMask", OwnershipTypeXml.ToXmlValue(entity.Ownership)));
         entityInfoEl.Add(new XElement("IsAuditEnabled", entity.IsAuditEnabled ? "1" : "0"));
         entityInfoEl.Add(new XElement("IsActivity", entity.IsActivity ? "1" : "0"));
         entityInfoEl.Add(new XElement("ChangeTrackingEnabled", entity.ChangeTrackingEnabled ? "1" : "0"));
@@ -1860,6 +1862,9 @@ public sealed class XmlWorkspaceWriter
                     throw new InvalidOperationException(
                         $"Generic component '{component.ComponentTypeName}' at '{component.FilePath}' has malformed serialized content: {ex.Message}", ex);
                 }
+
+                // Content built in memory has no file to take the declaration from, so it gets the usual one.
+                doc.Declaration ??= new XDeclaration("1.0", "utf-8", null);
             }
             else
             {
@@ -2012,7 +2017,9 @@ public sealed class XmlWorkspaceWriter
         {
             Indent = !HasPreservedWhitespace(doc),
             IndentChars = "  ",
-            OmitXmlDeclaration = false,
+            // Files exported without a declaration (records of solution-aware tables, Assets/solutioncomponentconfigurations.xml)
+            // stay without one; documents built here always have one.
+            OmitXmlDeclaration = doc.Declaration == null,
             NewLineHandling = NewLineHandling.Entitize,
             NewLineChars = "\n"
         };
