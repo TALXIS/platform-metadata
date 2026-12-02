@@ -174,7 +174,7 @@
                                                             <xs:attribute type="xs:string" name="id" use="optional"/>
                                                             <xs:attribute type="xs:string" name="parentSchemaName" use="optional"/>
                                                             <xs:attribute type="xs:string" name="parentDisplayName" use="optional"/>
-                                                            <xs:anyAttribute processContents="lax"/>
+                                                            <xs:anyAttribute processContents="skip"/>
                                                         </xs:complexType>
                                                     </xs:element>
                                                     <xs:element name="Dependent">
@@ -184,7 +184,7 @@
                                                             <xs:attribute type="xs:string" name="displayName" use="optional"/>
                                                             <xs:attribute type="xs:string" name="id" use="optional"/>
                                                             <xs:attribute type="xs:string" name="parentDisplayName" use="optional"/>
-                                                            <xs:anyAttribute processContents="lax"/>
+                                                            <xs:anyAttribute processContents="skip"/>
                                                         </xs:complexType>
                                                     </xs:element>
                                                 </xs:sequence>
@@ -334,6 +334,14 @@
                         </xs:sequence>
                     </xs:complexType>
                 </xs:element>
+                <!-- AI Builder models (prompts), exported inline with their AIConfigurations -->
+                <xs:element name="AIModels" minOccurs="0" maxOccurs="1">
+                    <xs:complexType>
+                        <xs:sequence>
+                            <xs:any processContents="lax" minOccurs="0" maxOccurs="unbounded" />
+                        </xs:sequence>
+                    </xs:complexType>
+                </xs:element>
                 <xs:element name="Languages" minOccurs="0" maxOccurs="1">
                     <xs:complexType>
                         <xs:sequence>
@@ -393,7 +401,28 @@
                 <xs:element name="connectionreferences" minOccurs="0" maxOccurs="1">
                     <xs:complexType>
                         <xs:sequence>
-                            <xs:any processContents="lax" minOccurs="0" maxOccurs="unbounded" />
+                            <xs:element name="connectionreference" minOccurs="0" maxOccurs="unbounded">
+                                <!-- Unordered, all-optional children so reordered and minimal exports validate without schema-info warnings. -->
+                                <xs:complexType>
+                                    <xs:all>
+                                        <xs:element name="connectionreferencedisplayname" type="xs:string" minOccurs="0" />
+                                        <xs:element name="connectorid" type="xs:string" minOccurs="0" />
+                                        <xs:element name="customconnectorid" minOccurs="0">
+                                            <xs:complexType>
+                                                <xs:sequence>
+                                                    <xs:element name="connectorid" type="GuidType" />
+                                                </xs:sequence>
+                                            </xs:complexType>
+                                        </xs:element>
+                                        <xs:element name="description" type="xs:string" minOccurs="0" />
+                                        <xs:element name="iscustomizable" type="TrueFalse01Type" minOccurs="0" />
+                                        <xs:element name="promptingbehavior" type="xs:nonNegativeInteger" minOccurs="0" />
+                                        <xs:element name="statecode" type="xs:nonNegativeInteger" minOccurs="0" />
+                                        <xs:element name="statuscode" type="xs:nonNegativeInteger" minOccurs="0" />
+                                    </xs:all>
+                                    <xs:attribute name="connectionreferencelogicalname" type="xs:string" use="required" />
+                                </xs:complexType>
+                            </xs:element>
                         </xs:sequence>
                     </xs:complexType>
                 </xs:element>
