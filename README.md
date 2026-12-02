@@ -48,9 +48,11 @@ See [docs/roadmap.md](docs/roadmap.md) and [docs/runtime-architecture.md](docs/r
 | `TALXIS.Platform.Metadata` | Core in-memory metadata model for entities, attributes, relationships, forms, views, apps, roles, workflows, solution manifests, component definitions, and solution layers. |
 | `TALXIS.Platform.Metadata.Serialization.Xml` | Roundtrip-safe reader/writer for unpacked SolutionPackager XML workspaces, including Power Automate flow JSON and generic component passthrough. |
 | `TALXIS.Platform.Metadata.DataMigration` | Configuration Migration tool (CMT) package model: roundtrip-safe reader/writer for `data_schema.xml` and `data.xml`, schema building from a workspace, package merge and import order. Tooling only; the runtime does not load it. |
+| `TALXIS.Platform.Metadata.Query` | Preview. Language-neutral building blocks for working with stored queries without running them: diagnostics and their `TXQ` codes ([docs](docs/query.md)). |
+| `TALXIS.Platform.Metadata.Query.FetchXml` | Preview. Reads FetchXML into read-only views with file positions, reporting problems as diagnostics instead of throwing ([docs](docs/query.md)). |
 | `TALXIS.Platform.Metadata.Validation` | Workspace validation: XSD validation, JSON validation, duplicate GUID checks, typed model loading, and load diagnostics with file/line/column locations where available. |
 
-The packages target `netstandard2.0`. The core model also targets `net462` for the Dataverse plug-in sandbox, and `TALXIS.Platform.Metadata.Packaging` targets `net10.0`.
+The packages target `netstandard2.0`. The core model and the query packages also target `net462` for the Dataverse plug-in sandbox, and `TALXIS.Platform.Metadata.Packaging` targets `net10.0`.
 
 ```bash
 dotnet add package TALXIS.Platform.Metadata
