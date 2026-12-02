@@ -42,6 +42,19 @@ internal sealed class CmtMetadataTables
         return table;
     }
 
+    /// <summary>
+    /// Every solution's copy of column <paramref name="columnName"/> on table <paramref name="tableName"/>, the combined table's own copy first.
+    /// </summary>
+    public IReadOnlyList<AttributeMetadata> ColumnCopies(string tableName, string columnName)
+    {
+        var first = Find(tableName)?.FindAttribute(columnName);
+        if (first == null) return Array.Empty<AttributeMetadata>();
+        if (!_copies.TryGetValue(tableName, out var copies)) return new[] { first };
+
+        var others = copies.Select(c => c.FindAttribute(columnName)).Where(a => a != null && !ReferenceEquals(a, first)).Select(a => a!);
+        return new[] { first }.Concat(others).Distinct().ToList();
+    }
+
     private EntityMetadata? Combine(string logicalName)
     {
         var effective = _metadata.FindEntity(logicalName);
@@ -63,8 +76,11 @@ internal sealed class CmtMetadataTables
             Source = owner.Source
         };
 
-        foreach (var attribute in ordered.SelectMany(c => c.Attributes).Where(a => combined.FindAttribute(a.LogicalName) == null).ToList())
-            combined.AddAttribute(attribute);
+        // The owner's copy of a column comes first; ColumnCopies keeps the others for checks that combine them, such as choice options.
+        foreach (var attribute in ordered.SelectMany(c => c.Attributes))
+        {
+            if (combined.FindAttribute(attribute.LogicalName) == null) combined.AddAttribute(attribute);
+        }
         foreach (var relationship in ordered.SelectMany(c => c.Relationships).Distinct().ToList())
             combined.AddRelationship(relationship);
 

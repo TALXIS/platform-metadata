@@ -77,7 +77,7 @@ public sealed class CmtMetadataValidator
             var table = tables.Find(dataEntity.Name);
             if (table == null) continue;
 
-            ValidateOptionValues(dataEntity, entity, table, metadata, results);
+            ValidateOptionValues(dataEntity, entity, table, tables, metadata, results);
         }
 
         return results.Select(r => r with { Stage = ValidationStage.CmtData }).ToList();
@@ -163,8 +163,9 @@ public sealed class CmtMetadataValidator
     private static void ValidateFieldType(CmtSchemaEntity entity, CmtSchemaField field, AttributeMetadata column, List<ValidationResult> results)
     {
         // A type outside what CMT imports (empty, capitalised, customer, lookup, the TALXIS file) is already reported by CmtDataSchemaValidator.
-        var expected = CmtFieldTypeMapper.ToCmtType(column);
-        if (expected == null || field.Type == null || !CmtFieldTypes.Importable.Contains(field.Type) || field.Type == expected) return;
+        // Columns CMT cannot carry (virtual, managed property, calendar rules) are exported as 'unknown', so any importable type is a mismatch.
+        var expected = CmtFieldTypeMapper.ToCmtType(column) ?? CmtFieldTypes.Unknown;
+        if (field.Type == null || !CmtFieldTypes.Importable.Contains(field.Type) || field.Type == expected) return;
 
         results.Add(CmtFindings.Error(field, ValidationDiagnostics.CmtFieldTypeMismatch,
             $"CMT data_schema.xml field '{entity.Name}.{field.Name}' is declared as '{field.Type}', but the column is {Describe(column)}, which CMT handles as '{expected}'. "
@@ -231,13 +232,17 @@ public sealed class CmtMetadataValidator
     }
 
     // One finding per field, listing the unknown values; values that are not integers are left to CmtPackageValidator's format rule.
-    private static void ValidateOptionValues(CmtDataEntity dataEntity, CmtSchemaEntity entity, EntityMetadata table, Workspace metadata, List<ValidationResult> results)
+    private static void ValidateOptionValues(CmtDataEntity dataEntity, CmtSchemaEntity entity, EntityMetadata table, CmtMetadataTables tables, Workspace metadata,
+        List<ValidationResult> results)
     {
         var fields = dataEntity.Records.SelectMany(r => r.Fields).Where(f => !string.IsNullOrEmpty(f.Value)).GroupBy(f => f.Name, StringComparer.Ordinal);
         foreach (var group in fields)
         {
-            var options = Options(entity.FindField(group.Key), table.FindAttribute(group.Key), metadata);
-            if (options == null) continue;
+            // Solutions can each add options to the same choice, so the values of every copy count, whatever order they loaded in.
+            var field = entity.FindField(group.Key);
+            var copies = tables.ColumnCopies(table.LogicalName, group.Key).Select(c => Options(field, c, metadata)).ToList();
+            if (copies.Count == 0 || copies.Any(o => o == null)) continue;
+            var options = new HashSet<int>(copies.SelectMany(o => o!));
 
             var unknown = group.Select(f => (field: f, values: OptionValues(f.Value!).Where(v => !options.Contains(v)).ToList())).Where(x => x.values.Count > 0).ToList();
             if (unknown.Count == 0) continue;
@@ -289,7 +294,18 @@ public sealed class CmtMetadataValidator
         foreach (var relationship in entity.Relationships.Where(r => r.IsManyToMany))
         {
             var matches = manyToMany.Where(m => SameName(m.IntersectEntityName, relationship.Name)).ToList();
-            if (matches.Any(m => SameName(m.Entity1LogicalName, table.LogicalName))) continue;
+            var onTable = matches.FirstOrDefault(m => SameName(m.Entity1LogicalName, table.LogicalName));
+            if (onTable != null)
+            {
+                // CMT compares the intersect name ordinally, and solutions keep it lowercase.
+                var expected = onTable.IntersectEntityName.ToLowerInvariant();
+                if (string.Equals(relationship.Name, expected, StringComparison.Ordinal)) continue;
+
+                results.Add(CmtFindings.Error(relationship, ValidationDiagnostics.CmtManyToManyNotInMetadata,
+                    $"CMT data_schema.xml relationship '{entity.Name}.{relationship.Name}' differs only in letter case from the intersect table '{expected}'. "
+                    + "CMT compares the name exactly and stops the import."));
+                continue;
+            }
 
             // The relationship's own name often differs from its intersect table's, and it is the one people copy from the solution.
             var named = matches.Count == 0 ? manyToMany.FirstOrDefault(m => SameName(m.SchemaName, relationship.Name)) : null;
@@ -332,7 +348,16 @@ public sealed class CmtMetadataValidator
     {
         if (match == null) return "is not a relationship in the metadata";
         if (!SameName(match.ReferencingEntity, table.LogicalName)) return $"belongs to table '{Logical(match.ReferencingEntity)}', whose column '{Logical(match.ReferencingAttribute)}' holds the lookup";
-        if (SameName(match.ReferencingAttribute, relationship.ReferencingAttribute) && SameName(match.ReferencedEntity, relationship.ReferencedEntity)) return null;
+        if (!string.IsNullOrEmpty(relationship.ReferencingEntity) && !SameName(match.ReferencingEntity, relationship.ReferencingEntity))
+            return $"says it belongs to table '{relationship.ReferencingEntity}', but in the metadata column '{Logical(match.ReferencingAttribute)}' of '{Logical(match.ReferencingEntity)}' holds it";
+        if (SameName(match.ReferencingAttribute, relationship.ReferencingAttribute) && SameName(match.ReferencedEntity, relationship.ReferencedEntity))
+        {
+            if (string.IsNullOrEmpty(relationship.ReferencedAttribute) || string.IsNullOrEmpty(match.ReferencedAttribute)
+                || SameName(match.ReferencedAttribute, relationship.ReferencedAttribute)) return null;
+
+            return $"says it points to column '{relationship.ReferencedAttribute}' of '{relationship.ReferencedEntity}', but in the metadata it points to '{Logical(match.ReferencedAttribute)}'";
+        }
+
         if (string.IsNullOrEmpty(relationship.ReferencingAttribute) || string.IsNullOrEmpty(relationship.ReferencedEntity))
             return $"does not say which column and table it links; in the metadata it is column '{Logical(match.ReferencingAttribute)}' pointing to '{Logical(match.ReferencedEntity)}'";
 

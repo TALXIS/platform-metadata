@@ -565,7 +565,8 @@ public sealed class XmlWorkspaceReader
             var name = inline.Attribute("Name")?.Value;
             if (string.IsNullOrEmpty(name)) return null;
 
-            var local = new OptionSetMetadata { Name = name!, IsGlobal = false };
+            // An inline set normally says <IsGlobal>0</IsGlobal>, but the schema lets it carry a global set's definition too.
+            var local = new OptionSetMetadata { Name = name!, IsGlobal = inline.Element("IsGlobal")?.Value == "1" };
             ReadOptions(inline, local);
             return local;
         }

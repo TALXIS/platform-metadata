@@ -223,6 +223,29 @@ public class CmtMetadataValidatorTests
         Assert.Equal(reported, findings.Any(r => r.Code == ValidationDiagnostics.CmtManyToManyNotInMetadata && r.Severity == ValidationSeverity.Error));
     }
 
+    [Theory]
+    [InlineData("talxis_contract_account", false)]
+    [InlineData("TALXIS_contract_account", true)]
+    [InlineData("talxis_Contract_Account", true)]
+    public void ManyToManyEntry_MustSpellTheIntersectTableExactly(string intersect, bool reported)
+    {
+        var package = Package("talxis_contract", "account");
+        package.Schema.FindEntity("talxis_contract")!.AddRelationship(new CmtSchemaRelationship
+        {
+            Name = intersect, IsManyToMany = true, RelatedEntityName = intersect, M2mTargetEntity = "account", M2mTargetEntityPrimaryKey = "accountid"
+        });
+        var metadata = Metadata(Table("talxis_contract"), Table("account"));
+        metadata.AddRelationship(new ManyToManyRelationshipMetadata
+        {
+            SchemaName = "talxis_Contract_Account", Entity1LogicalName = "talxis_contract", Entity2LogicalName = "account", IntersectEntityName = "talxis_Contract_Account"
+        });
+
+        var findings = new CmtMetadataValidator().Validate(package, metadata).Where(r => r.Code == ValidationDiagnostics.CmtManyToManyNotInMetadata).ToList();
+
+        Assert.Equal(reported, findings.Count == 1);
+        Assert.All(findings, f => Assert.Contains("'talxis_contract_account'", f.Message));
+    }
+
     [Fact]
     public void ManyToManyEntryOnATableOutsideTheRelationship_SaysWhereItBelongs()
     {
@@ -335,13 +358,24 @@ public class CmtMetadataValidatorTests
     [InlineData("talxis_contract_talxis_regionid_talxis_region", "talxis_regionid", "talxis_region", null)]
     [InlineData("talxis_contract_talxis_areaid_talxis_region", "talxis_areaid", "talxis_region", "is not a relationship in the metadata")]
     [InlineData("talxis_contract_talxis_regionid_talxis_region", "talxis_regionid", "talxis_country", "pointing to 'talxis_region'")]
-    public void ManyToOneEntry_MustMatchARelationshipInTheMetadata(string name, string referencingAttribute, string referencedEntity, string? reported)
+    public void ManyToOneEntry_MustMatchARelationshipInTheMetadata(string name, string referencingAttribute, string referencedEntity, string? reported) =>
+        AssertManyToOne(name, "talxis_contract", referencingAttribute, referencedEntity, $"{referencedEntity}id", reported);
+
+    [Theory]
+    [InlineData("talxis_contract", "talxis_regionid", null)]
+    [InlineData("account", "talxis_regionid", "says it belongs to table 'account'")]
+    [InlineData("talxis_contract", "talxis_code", "points to column 'talxis_code'")]
+    [InlineData(null, null, null)]
+    public void ManyToOneEntry_MustNameTheSameSourceTableAndTargetColumn(string? referencingEntity, string? referencedAttribute, string? reported) =>
+        AssertManyToOne("talxis_contract_talxis_regionid_talxis_region", referencingEntity, "talxis_regionid", "talxis_region", referencedAttribute, reported);
+
+    private static void AssertManyToOne(string name, string? referencingEntity, string referencingAttribute, string referencedEntity, string? referencedAttribute, string? reported)
     {
         var package = Package("talxis_contract");
         package.Schema.FindEntity("talxis_contract")!.AddRelationship(new CmtSchemaRelationship
         {
-            Name = name, ReferencingEntity = "talxis_contract", ReferencingAttribute = referencingAttribute,
-            ReferencedEntity = referencedEntity, ReferencedAttribute = $"{referencedEntity}id"
+            Name = name, ReferencingEntity = referencingEntity, ReferencingAttribute = referencingAttribute,
+            ReferencedEntity = referencedEntity, ReferencedAttribute = referencedAttribute
         });
         var metadata = Metadata(Table("talxis_contract"));
         metadata.AddRelationship(ManyToOne("talxis_contract", "talxis_regionid", "talxis_region"));
@@ -757,6 +791,16 @@ public class CmtMetadataValidatorTests
         var finding = Assert.Single(new CmtMetadataValidator().Validate(package, Metadata(Table("talxis_contract"))));
 
         Assert.Equal(6, finding.Line);
+    }
+
+    [Theory]
+    [InlineData("string", true)]
+    [InlineData("unknown", false)]
+    public void ColumnCmtCannotCarry_IsAMismatchForAnyImportableType(string declared, bool reported)
+    {
+        var findings = ValidateField(new VirtualAttributeMetadata { LogicalName = "talxis_note" }, declared);
+
+        Assert.Equal(reported, findings.Any(r => r.Code == ValidationDiagnostics.CmtFieldTypeMismatch && r.Message.Contains("'unknown'")));
     }
 
     private static IReadOnlyList<ValidationResult> ValidateField(AttributeMetadata column, string declaredType)

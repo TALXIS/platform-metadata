@@ -101,8 +101,8 @@ var findings = new CmtMetadataValidator().Validate(package, metadata, options);
 |---|---|---|
 | `CmtEntityNotInMetadata` | incomplete metadata; `Error` when the table does not accept imports | a schema table that is not in the metadata, or one CMT hides because it is not importable |
 | `CmtFieldNotInMetadata` | `Error`; incomplete metadata on a shell table | a schema field that is not a column of its table |
-| `CmtFieldTypeMismatch` | `Error` | a field type that is not the type CMT uses for the column; types outside CMT's vocabulary are left to `CmtDataSchemaValidator` |
-| `CmtManyToManyNotInMetadata` | `Error`; incomplete metadata when no relationship matches on a shell table | a many-to-many entry that is not on the first table (`FirstEntityName`) of its relationship, or is named after the relationship instead of its intersect table |
+| `CmtFieldTypeMismatch` | `Error` | a field type that is not the type CMT uses for the column, including any importable type on a column CMT exports as `unknown` (virtual, managed property, calendar rules); types outside CMT's vocabulary are left to `CmtDataSchemaValidator` |
+| `CmtManyToManyNotInMetadata` | `Error`; incomplete metadata when no relationship matches on a shell table | a many-to-many entry that is not on the first table (`FirstEntityName`) of its relationship, is named after the relationship instead of its intersect table, or spells the intersect table in other letter case (CMT compares it exactly) |
 | `CmtPrimaryFieldMismatch` | `Warning` | `primaryidfield` or `primarynamefield` naming another column than the table's primary ones |
 | `CmtLookupTargetNotAllowed` | `Warning` | a `lookupType` table the lookup column cannot point to |
 | `CmtRelationshipNotInMetadata` | `Warning` | an N:1 entry the metadata does not have, on another table, or with other columns or tables |

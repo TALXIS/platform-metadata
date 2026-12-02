@@ -639,6 +639,44 @@ public class XmlWorkspaceReaderTests
         }
     }
 
+    [Theory]
+    [InlineData("0", false)]
+    [InlineData("1", true)]
+    public void Load_ReadsTheGlobalFlagOfAnInlineOptionSet(string isGlobal, bool expected)
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"pm-reader-{Guid.NewGuid():N}");
+        try
+        {
+            CopyDirectory(SamplePath, root);
+            var entityPath = Directory.GetFiles(Path.Combine(root, "Entities"), "Entity.xml", SearchOption.AllDirectories)[0];
+            var xml = File.ReadAllText(entityPath).Replace("</attributes>", $$"""
+                <attribute PhysicalName="tp_size">
+                  <Type>picklist</Type>
+                  <LogicalName>tp_size</LogicalName>
+                  <optionset Name="tp_size">
+                    <OptionSetType>picklist</OptionSetType>
+                    <IsGlobal>{{isGlobal}}</IsGlobal>
+                    <options>
+                      <option value="100000000" />
+                    </options>
+                  </optionset>
+                </attribute>
+              </attributes>
+              """);
+            File.WriteAllText(entityPath, xml);
+
+            var size = Assert.IsType<PicklistAttributeMetadata>(new XmlWorkspaceReader().Load(root).Entities[0].FindAttribute("tp_size"));
+
+            Assert.Equal(expected, size.IsGlobal);
+            Assert.Equal(expected, size.OptionSet!.IsGlobal);
+            Assert.Equal(new[] { 100000000 }, size.OptionSet.Options.Select(o => o.Value));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
     [Fact]
     public void Load_ReadsTheStatesAndStatusesOfStateAndStatusColumns()
     {
