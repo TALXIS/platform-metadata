@@ -64,7 +64,7 @@ public class CmtMetadataValidatorShellTests : IDisposable
         Assert.DoesNotContain(findings, r => r.Code == ValidationDiagnostics.CmtDataOptionValueUnknown);
     }
 
-    private const string PrimaryKey = """
+    internal const string PrimaryKey = """
         <attribute PhysicalName="tp_entityid">
           <Type>primarykey</Type>
           <Name>tp_entityid</Name>
@@ -85,9 +85,12 @@ public class CmtMetadataValidatorShellTests : IDisposable
         </attribute>
         """;
 
-    private string Solution(string uniqueName, string attributes)
+    private string Solution(string uniqueName, string attributes) => CreateSolution(_root, uniqueName, attributes);
+
+    /// <summary>Copies the sample workspace to <paramref name="root"/>/<paramref name="uniqueName"/> with test_entity holding only <paramref name="attributes"/>.</summary>
+    internal static string CreateSolution(string root, string uniqueName, string attributes)
     {
-        var path = Path.Combine(_root, uniqueName);
+        var path = Path.Combine(root, uniqueName);
         foreach (var directory in Directory.GetDirectories(SamplePath, "*", SearchOption.AllDirectories)) Directory.CreateDirectory(directory.Replace(SamplePath, path));
         foreach (var file in Directory.GetFiles(SamplePath, "*", SearchOption.AllDirectories)) File.Copy(file, file.Replace(SamplePath, path));
 

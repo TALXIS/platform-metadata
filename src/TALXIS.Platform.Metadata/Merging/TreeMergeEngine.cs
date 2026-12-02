@@ -171,7 +171,8 @@ public static class TreeMergeEngine
         var matchedBase = new HashSet<int>();
         var matchedModified = new HashSet<int>();
 
-        var pairs = new List<(int baseIdx, int modIdx)>();
+        // base index -> modified index (KeyValuePair rather than a value tuple: net462 has no System.ValueTuple)
+        var pairs = new List<KeyValuePair<int, int>>();
 
         for (int m = 0; m < modifiedChildren.Count; m++)
         {
@@ -179,7 +180,7 @@ public static class TreeMergeEngine
             var bestMatch = FindBestMatchIndex(baseChildren, mc, matchedBase, modifiedChildren);
             if (bestMatch >= 0)
             {
-                pairs.Add((bestMatch, m));
+                pairs.Add(new KeyValuePair<int, int>(bestMatch, m));
                 matchedBase.Add(bestMatch);
                 matchedModified.Add(m);
             }
@@ -210,8 +211,10 @@ public static class TreeMergeEngine
         }
 
         // Matched pairs -> check if modified, recurse for structural elements
-        foreach (var (baseIdx, modIdx) in pairs)
+        foreach (var pair in pairs)
         {
+            var baseIdx = pair.Key;
+            var modIdx = pair.Value;
             var bc = baseChildren[baseIdx];
             var mc = modifiedChildren[modIdx];
             var dc = diffChildren[modIdx];

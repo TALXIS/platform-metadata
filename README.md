@@ -50,7 +50,7 @@ See [docs/roadmap.md](docs/roadmap.md) and [docs/runtime-architecture.md](docs/r
 | `TALXIS.Platform.Metadata.DataMigration` | Configuration Migration tool (CMT) package model: roundtrip-safe reader/writer for `data_schema.xml` and `data.xml`, schema building from a workspace, package merge and import order. Tooling only; the runtime does not load it. |
 | `TALXIS.Platform.Metadata.Validation` | Workspace validation: XSD validation, JSON validation, duplicate GUID checks, typed model loading, and load diagnostics with file/line/column locations where available. |
 
-All packages target `netstandard2.0`.
+The packages target `netstandard2.0`. The core model also targets `net462` for the Dataverse plug-in sandbox, and `TALXIS.Platform.Metadata.Packaging` targets `net10.0`.
 
 ```bash
 dotnet add package TALXIS.Platform.Metadata
