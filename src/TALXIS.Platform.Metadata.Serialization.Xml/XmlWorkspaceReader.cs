@@ -1409,7 +1409,7 @@ public sealed class XmlWorkspaceReader
             doc = XDocument.Load(stream, XmlLoadOptions);
         }
 
-        XmlFileFormat.Detect(bytes).AttachTo(doc);
+        XmlFileFormat.Detect(bytes, doc).AttachTo(doc);
         return doc;
     }
 

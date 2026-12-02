@@ -1572,6 +1572,133 @@ public class XmlWorkspaceWriterTests
         }
     }
 
+    // The same repository checked out on Windows (CRLF) and on macOS or Linux (LF), with and without a BOM.
+    [Theory]
+    [InlineData("\r\n", true)]
+    [InlineData("\r\n", false)]
+    [InlineData("\n", true)]
+    [InlineData("\n", false)]
+    public void Roundtrip_InPlace_AnyCheckout_KeepsEveryFileByteForByte(string newLine, bool withBom)
+    {
+        var path = CopyFixture(CrlfBomPath, newLine, withBom);
+        try
+        {
+            var files = Directory.GetFiles(path, "*.xml", SearchOption.AllDirectories);
+            var original = files.ToDictionary(file => file, File.ReadAllBytes);
+
+            new XmlWorkspaceWriter().Write(new XmlWorkspaceReader().Load(path), path);
+
+            Assert.Equal(files.OrderBy(f => f), Directory.GetFiles(path, "*.xml", SearchOption.AllDirectories).OrderBy(f => f));
+            Assert.All(files, file => Assert.Equal(original[file], File.ReadAllBytes(file)));
+        }
+        finally
+        {
+            if (Directory.Exists(path)) Directory.Delete(path, true);
+        }
+    }
+
+    // A caller on Windows builds values with Environment.NewLine (CRLF); the file must not depend on that.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Write_ValueWithWindowsLineBreaks_WritesSameBytesAsWithLineFeeds(bool cdata)
+    {
+        var fromWindows = WriteViewWithFetchXml(cdata, "\r\n");
+        var fromUnix = WriteViewWithFetchXml(cdata, "\n");
+
+        Assert.Equal(fromUnix, fromWindows);
+        AssertCrlfWithBom(fromWindows);
+        Assert.DoesNotContain("&#xD;", System.Text.Encoding.UTF8.GetString(fromWindows));
+    }
+
+    [Fact]
+    public void Write_NewFilesInWorkspaceWithoutFiles_UseCrlfWithBom()
+    {
+        var workspace = new Workspace("in-memory");
+        workspace.AddSolution(new Solution
+        {
+            UniqueName = "InMemorySolution",
+            Version = "1.0",
+            Publisher = new Publisher { UniqueName = "test", Prefix = "test" }
+        });
+        workspace.AddEntity(NewEntity("test_contact"));
+
+        var outputPath = Path.Combine(Path.GetTempPath(), $"writer-new-{Guid.NewGuid():N}");
+        try
+        {
+            new XmlWorkspaceWriter().Write(workspace, outputPath);
+
+            AssertCrlfWithBom(File.ReadAllBytes(Path.Combine(outputPath, "Other", "Solution.xml")));
+            AssertCrlfWithBom(File.ReadAllBytes(Path.Combine(outputPath, "Entities", "test_contact", "Entity.xml")));
+        }
+        finally
+        {
+            if (Directory.Exists(outputPath)) Directory.Delete(outputPath, true);
+        }
+    }
+
+    [Theory]
+    [InlineData("\r\n", true)]
+    [InlineData("\n", false)]
+    public void Write_NewFileInLoadedWorkspace_FollowsTheWorkspaceFiles(string newLine, bool withBom)
+    {
+        var path = CopyFixture(CrlfBomPath, newLine, withBom);
+        try
+        {
+            var workspace = new XmlWorkspaceReader().Load(path);
+            workspace.AddEntity(NewEntity("lab_shelf"));
+            new XmlWorkspaceWriter().Write(workspace, path);
+
+            var written = File.ReadAllBytes(Path.Combine(path, "Entities", "lab_shelf", "Entity.xml"));
+            Assert.Equal(withBom, written.Length >= 3 && written[0] == 0xEF && written[1] == 0xBB && written[2] == 0xBF);
+            var text = System.Text.Encoding.UTF8.GetString(written);
+            Assert.Contains(newLine, text);
+            Assert.Equal(newLine == "\n", text.IndexOf('\r') < 0);
+        }
+        finally
+        {
+            if (Directory.Exists(path)) Directory.Delete(path, true);
+        }
+    }
+
+    private static EntityMetadata NewEntity(string logicalName) => new()
+    {
+        LogicalName = logicalName,
+        SchemaName = logicalName,
+        DisplayName = new Label("New Table"),
+        PluralName = new Label("New Tables"),
+        EntitySetName = logicalName + "s",
+        Ownership = OwnershipType.UserOwned,
+        IsCustomEntity = true
+    };
+
+    /// <summary>Rewrites the fixture view's fetchxml as escaped text or CDATA, then sets it from the model.</summary>
+    private static byte[] WriteViewWithFetchXml(bool cdata, string newLine)
+    {
+        var path = CopyFixture(CrlfBomPath);
+        try
+        {
+            var viewPath = Path.Combine(path, "Entities", "lab_warehouseitem", "SavedQueries", "{bb01fb09-4170-4450-a3d5-5e320048ecb2}.xml");
+            var text = File.ReadAllText(viewPath);
+            var start = text.IndexOf("<fetchxml>", StringComparison.Ordinal) + "<fetchxml>".Length;
+            var end = text.IndexOf("</fetchxml>", StringComparison.Ordinal);
+            const string fetch = "<fetch><entity name=\"lab_warehouseitem\" /></fetch>";
+            var content = cdata ? $"<![CDATA[{fetch}]]>" : System.Security.SecurityElement.Escape(fetch);
+            File.WriteAllText(viewPath, text[..start] + content + text[end..], new System.Text.UTF8Encoding(true));
+
+            var workspace = new XmlWorkspaceReader().Load(path);
+            var view = Assert.Single(workspace.Views);
+            view.FetchXml = string.Join(newLine, "<fetch>", "  <entity name=\"lab_warehouseitem\" />", "</fetch>");
+            new XmlWorkspaceWriter().Write(workspace, path);
+
+            return File.ReadAllBytes(viewPath);
+        }
+        finally
+        {
+            if (Directory.Exists(path)) Directory.Delete(path, true);
+        }
+    }
+
     private static void AssertCrlfWithBom(byte[] bytes)
     {
         Assert.True(bytes.Length > 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF, "Expected a UTF-8 BOM.");
@@ -1589,6 +1716,19 @@ public class XmlWorkspaceWriterTests
             var destination = Path.Combine(target, Path.GetRelativePath(source, file));
             Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
             File.Copy(file, destination);
+        }
+
+        return target;
+    }
+
+    /// <summary>Copies a fixture and rewrites every XML file in it with the given line break and BOM.</summary>
+    private static string CopyFixture(string source, string newLine, bool withBom)
+    {
+        var target = CopyFixture(source);
+        foreach (var file in Directory.EnumerateFiles(target, "*.xml", SearchOption.AllDirectories))
+        {
+            var text = File.ReadAllText(file).Replace("\r\n", "\n").Replace("\n", newLine);
+            File.WriteAllText(file, text, new System.Text.UTF8Encoding(withBom));
         }
 
         return target;
