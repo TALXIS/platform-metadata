@@ -55,11 +55,12 @@ internal static class FetchXmlViewBuilder
 
         if (builder == null || builder.Length == 0) return null;
         var text = builder.ToString();
-        return element.HasElements && IsWhiteSpace(text) ? null : text;
+        // Only XML whitespace (space, tab, CR, LF) is indentation; a non-breaking space between elements is content.
+        return element.HasElements && IsXmlWhiteSpace(text) ? null : text;
     }
 
     /// <summary>True when the value holds a placeholder such as <c>{0}</c>, which quick-find views use for the search text.</summary>
-    private static bool HasPlaceholder(string value)
+    internal static bool HasPlaceholder(string value)
     {
         for (var open = value.IndexOf('{'); open >= 0; open = value.IndexOf('{', open + 1))
         {
@@ -68,6 +69,13 @@ internal static class FetchXmlViewBuilder
             if (i > open + 1 && i < value.Length && value[i] == '}') return true;
         }
         return false;
+    }
+
+    private static bool IsXmlWhiteSpace(string value)
+    {
+        foreach (var c in value)
+            if (c != ' ' && c != '\t' && c != '\r' && c != '\n') return false;
+        return true;
     }
 
     internal static bool IsWhiteSpace(string value)

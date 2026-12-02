@@ -11,7 +11,7 @@ namespace TALXIS.Platform.Metadata.Query.FetchXml;
 /// Reading is safe for untrusted text: document type definitions are refused, nothing outside the text is ever loaded,
 /// and input over <see cref="FetchXmlReadOptions.MaxLength"/> or nested deeper than <see cref="FetchXmlReadOptions.MaxDepth"/>
 /// is not read, so time and stack use stay bounded. The views describe the XML as written; whether its elements,
-/// attributes and values are valid FetchXML is checked separately.
+/// XML attributes and values are valid FetchXML is checked separately.
 /// </remarks>
 public sealed class FetchXmlDocument
 {

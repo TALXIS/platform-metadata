@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using TALXIS.Platform.Metadata.DataMigration;
+using TALXIS.Platform.Metadata.Query.FetchXml;
 using TALXIS.Platform.Metadata.Validation;
 
 namespace TALXIS.Platform.Metadata.Tests;
@@ -168,6 +169,20 @@ public class CmtValidationTests
         Assert.Empty(validator.ValidateXml(XDocument.Parse("<ImportExportXml><entities /></ImportExportXml>")));
         Assert.Contains(validator.ValidateXml(XDocument.Parse("<entities><entity name=\"a\"><fields /></entity></entities>"), "data_schema.xml"),
             r => r.Code == ValidationDiagnostics.CmtEntityMissingUpdateCompare && r.FilePath == "data_schema.xml");
+    }
+
+    [Fact]
+    public void Filter_ThatIsNotValidFetchXml_IsAWarningWithTheQueryCode()
+    {
+        var schema = new XElement("entities", new XElement("entity", new XAttribute("name", "a"),
+            new XElement("fields", new XElement("field", new XAttribute("name", "aid"), new XAttribute("type", "guid"), new XAttribute("primaryKey", "true"))),
+            new XElement("filter", """<fetch><entity name="a"><filter><condition attribute="statecode" operator="equals" value="0" /></filter></entity></fetch>""")));
+
+        var finding = Assert.Single(new CmtDataSchemaValidator().ValidateXml(new XDocument(schema), "data_schema.xml"),
+            r => r.Code == FetchXmlDiagnosticCodes.UnknownOperator);
+
+        Assert.Equal(ValidationSeverity.Warning, finding.Severity);
+        Assert.Contains("entity 'a'", finding.Message);
     }
 
     [Theory]

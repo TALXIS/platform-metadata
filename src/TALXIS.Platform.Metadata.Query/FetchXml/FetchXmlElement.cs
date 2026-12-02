@@ -30,7 +30,7 @@ public sealed class FetchXmlElement
     /// <summary>The element that contains this one; null for the root.</summary>
     public FetchXmlElement? Parent { get; }
 
-    /// <summary>The attributes in document order. Namespace declarations are left out.</summary>
+    /// <summary>The XML attributes in document order, such as <c>name</c> and <c>alias</c>. Namespace declarations are left out.</summary>
     public IReadOnlyList<FetchXmlAttribute> Attributes => _attributes;
 
     /// <summary>The child elements in document order.</summary>
@@ -42,7 +42,7 @@ public sealed class FetchXmlElement
     /// </summary>
     public string? Text { get; }
 
-    /// <summary>Returns the attribute with this name (case-sensitive, as FetchXML is), or null.</summary>
+    /// <summary>Returns the XML attribute with this name (case-sensitive, as FetchXML is), or null.</summary>
     public FetchXmlAttribute? FindAttribute(string name)
     {
         if (name == null) throw new ArgumentNullException(nameof(name));
