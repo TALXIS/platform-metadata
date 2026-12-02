@@ -6,7 +6,7 @@ namespace TALXIS.Platform.Metadata.Validation;
 
 /// <summary>
 /// Checks the FetchXML of saved queries (views, in <c>SavedQueries/*.xml</c>): that it can be read and uses only FetchXML
-/// elements, attributes, values and operators. Findings carry the <c>TXQ</c> codes of <c>TALXIS.Platform.Metadata.Query</c>
+/// elements, XML attributes, values and operators. Findings carry the <c>TXQ</c> codes of <c>TALXIS.Platform.Metadata.Query</c>
 /// and point at the line and column in the view file. Table and column names are not checked yet.
 /// </summary>
 public sealed class SavedQueryValidator

@@ -27,7 +27,7 @@ public class FetchXmlSyntaxValidatorTests
             """
         },
         {
-            "attributes Dataverse writes into views",
+            "XML attributes Dataverse writes into views",
             """
             <fetch version="1.0" mapping="logical" savedqueryid="x" userqueryid="y" utc-offset="" min-active-row-version="false">
               <entity name="account" enableprefiltering="1" prefilterparametername="CRM_Filtered">
@@ -107,23 +107,23 @@ public class FetchXmlSyntaxValidatorTests
         { "second entity", """<fetch><entity name="a" /><entity name="b" /></fetch>""", FetchXmlDiagnosticCodes.UnexpectedElement, "<entity name=\"b\"" },
         { "child of an empty element", """<fetch><entity name="a"><attribute name="b"><value>1</value></attribute></entity></fetch>""", FetchXmlDiagnosticCodes.UnexpectedElement, "<value" },
         { "element in another namespace", """<fetch xmlns:x="urn:x"><entity name="a"><x:filter /></entity></fetch>""", FetchXmlDiagnosticCodes.UnexpectedElement, "<x:filter" },
-        { "misspelled attribute", """<fetch><entity nmae="x" name="a" /></fetch>""", FetchXmlDiagnosticCodes.UnknownAttribute, "nmae" },
-        { "attribute of another element", """<fetch><entity name="a" link-type="inner" /></fetch>""", FetchXmlDiagnosticCodes.UnknownAttribute, "link-type" },
-        { "entity without name", """<fetch><entity /></fetch>""", FetchXmlDiagnosticCodes.MissingAttribute, "<entity" },
-        { "link-entity without name", """<fetch><entity name="a"><link-entity from="b" to="c" /></entity></fetch>""", FetchXmlDiagnosticCodes.MissingAttribute, "<link-entity" },
-        { "attribute without name", """<fetch><entity name="a"><attribute /></entity></fetch>""", FetchXmlDiagnosticCodes.MissingAttribute, "<attribute" },
-        { "condition without operator", """<fetch><entity name="a"><filter><condition attribute="b" value="1" /></filter></entity></fetch>""", FetchXmlDiagnosticCodes.MissingAttribute, "<condition" },
-        { "condition without attribute", """<fetch><entity name="a"><filter><condition operator="eq" value="1" /></filter></entity></fetch>""", FetchXmlDiagnosticCodes.MissingAttribute, "<condition" },
-        { "order without attribute or alias", """<fetch><entity name="a"><order descending="true" /></entity></fetch>""", FetchXmlDiagnosticCodes.MissingAttribute, "<order" },
-        { "invalid link type", """<fetch><entity name="a"><link-entity name="b" link-type="left" /></entity></fetch>""", FetchXmlDiagnosticCodes.InvalidAttributeValue, "link-type" },
-        { "invalid filter type", """<fetch><entity name="a"><filter type="xor" /></entity></fetch>""", FetchXmlDiagnosticCodes.InvalidAttributeValue, "type" },
-        { "invalid boolean", """<fetch><entity name="a"><order attribute="b" descending="maybe" /></entity></fetch>""", FetchXmlDiagnosticCodes.InvalidAttributeValue, "descending" },
-        { "boolean in another case", """<fetch distinct="True"><entity name="a" /></fetch>""", FetchXmlDiagnosticCodes.InvalidAttributeValue, "distinct" },
-        { "invalid number", """<fetch count="ten"><entity name="a" /></fetch>""", FetchXmlDiagnosticCodes.InvalidAttributeValue, "count" },
-        { "empty number", """<fetch top=""><entity name="a" /></fetch>""", FetchXmlDiagnosticCodes.InvalidAttributeValue, "top" },
-        { "decimal number", """<fetch page="1.5"><entity name="a" /></fetch>""", FetchXmlDiagnosticCodes.InvalidAttributeValue, "page" },
-        { "invalid aggregate", """<fetch aggregate="true"><entity name="a"><attribute name="b" alias="c" aggregate="median" /></entity></fetch>""", FetchXmlDiagnosticCodes.InvalidAttributeValue, "aggregate=\"median\"" },
-        { "invalid date grouping", """<fetch aggregate="true"><entity name="a"><attribute name="b" alias="c" groupby="true" dategrouping="hour" /></entity></fetch>""", FetchXmlDiagnosticCodes.InvalidAttributeValue, "dategrouping" },
+        { "misspelled XML attribute", """<fetch><entity nmae="x" name="a" /></fetch>""", FetchXmlDiagnosticCodes.UnknownXmlAttribute, "nmae" },
+        { "XML attribute of another element", """<fetch><entity name="a" link-type="inner" /></fetch>""", FetchXmlDiagnosticCodes.UnknownXmlAttribute, "link-type" },
+        { "entity without name", """<fetch><entity /></fetch>""", FetchXmlDiagnosticCodes.MissingXmlAttribute, "<entity" },
+        { "link-entity without name", """<fetch><entity name="a"><link-entity from="b" to="c" /></entity></fetch>""", FetchXmlDiagnosticCodes.MissingXmlAttribute, "<link-entity" },
+        { "<attribute> element without name", """<fetch><entity name="a"><attribute /></entity></fetch>""", FetchXmlDiagnosticCodes.MissingXmlAttribute, "<attribute" },
+        { "condition without operator", """<fetch><entity name="a"><filter><condition attribute="b" value="1" /></filter></entity></fetch>""", FetchXmlDiagnosticCodes.MissingXmlAttribute, "<condition" },
+        { "condition without a column", """<fetch><entity name="a"><filter><condition operator="eq" value="1" /></filter></entity></fetch>""", FetchXmlDiagnosticCodes.MissingXmlAttribute, "<condition" },
+        { "order without a column or alias", """<fetch><entity name="a"><order descending="true" /></entity></fetch>""", FetchXmlDiagnosticCodes.MissingXmlAttribute, "<order" },
+        { "invalid link type", """<fetch><entity name="a"><link-entity name="b" link-type="left" /></entity></fetch>""", FetchXmlDiagnosticCodes.InvalidXmlAttributeValue, "link-type" },
+        { "invalid filter type", """<fetch><entity name="a"><filter type="xor" /></entity></fetch>""", FetchXmlDiagnosticCodes.InvalidXmlAttributeValue, "type" },
+        { "invalid boolean", """<fetch><entity name="a"><order attribute="b" descending="maybe" /></entity></fetch>""", FetchXmlDiagnosticCodes.InvalidXmlAttributeValue, "descending" },
+        { "boolean in another case", """<fetch distinct="True"><entity name="a" /></fetch>""", FetchXmlDiagnosticCodes.InvalidXmlAttributeValue, "distinct" },
+        { "invalid number", """<fetch count="ten"><entity name="a" /></fetch>""", FetchXmlDiagnosticCodes.InvalidXmlAttributeValue, "count" },
+        { "empty number", """<fetch top=""><entity name="a" /></fetch>""", FetchXmlDiagnosticCodes.InvalidXmlAttributeValue, "top" },
+        { "decimal number", """<fetch page="1.5"><entity name="a" /></fetch>""", FetchXmlDiagnosticCodes.InvalidXmlAttributeValue, "page" },
+        { "invalid aggregate", """<fetch aggregate="true"><entity name="a"><attribute name="b" alias="c" aggregate="median" /></entity></fetch>""", FetchXmlDiagnosticCodes.InvalidXmlAttributeValue, "aggregate=\"median\"" },
+        { "invalid date grouping", """<fetch aggregate="true"><entity name="a"><attribute name="b" alias="c" groupby="true" dategrouping="hour" /></entity></fetch>""", FetchXmlDiagnosticCodes.InvalidXmlAttributeValue, "dategrouping" },
         { "unknown operator", """<fetch><entity name="a"><filter><condition attribute="b" operator="equals" value="1" /></filter></entity></fetch>""", FetchXmlDiagnosticCodes.UnknownOperator, "operator" },
         { "operator in another case", """<fetch><entity name="a"><filter><condition attribute="b" operator="EQ" value="1" /></filter></entity></fetch>""", FetchXmlDiagnosticCodes.UnknownOperator, "operator" },
         { "text in an element", """<fetch><entity name="a">name</entity></fetch>""", FetchXmlDiagnosticCodes.UnexpectedText, "<entity" },
@@ -154,6 +154,18 @@ public class FetchXmlSyntaxValidatorTests
         Assert.Contains("<all-attributes>, <attribute>, <filter>, <link-entity> or <order>", problem.Message);
     }
 
+    [Theory]
+    [InlineData("""<fetch><entity nmae="a" name="b" /></fetch>""", "<entity> has no XML attribute 'nmae'.")]
+    [InlineData("""<fetch><entity name="a"><attribute /></entity></fetch>""", "<attribute> needs the XML attribute 'name'.")]
+    [InlineData("""<fetch><entity name="a"><filter><condition operator="null" /></filter></entity></fetch>""",
+        "<condition> needs the column or aggregate it tests: set the XML attribute 'attribute', 'column' or 'alias'.")]
+    [InlineData("""<fetch><entity name="a"><order /></entity></fetch>""",
+        "<order> needs the column or aggregate it sorts by: set the XML attribute 'attribute' or 'alias'.")]
+    public void Validate_XmlAttributeProblems_SayXmlAttributeAndNameTheColumn(string fetchXml, string message)
+    {
+        Assert.Equal(message, Assert.Single(FetchXmlSyntaxValidator.Validate(FetchXmlDocument.Parse(fetchXml))).Message);
+    }
+
     [Fact]
     public void Validate_SeveralMistakes_AreAllReportedInDocumentOrder()
     {
@@ -170,7 +182,7 @@ public class FetchXmlSyntaxValidatorTests
         var problems = FetchXmlSyntaxValidator.Validate(document);
 
         Assert.Equal(
-            new[] { FetchXmlDiagnosticCodes.InvalidAttributeValue, FetchXmlDiagnosticCodes.MissingAttribute, FetchXmlDiagnosticCodes.InvalidAttributeValue, FetchXmlDiagnosticCodes.UnknownOperator },
+            new[] { FetchXmlDiagnosticCodes.InvalidXmlAttributeValue, FetchXmlDiagnosticCodes.MissingXmlAttribute, FetchXmlDiagnosticCodes.InvalidXmlAttributeValue, FetchXmlDiagnosticCodes.UnknownOperator },
             problems.Select(problem => problem.Code));
         Assert.Equal(new[] { 1, 2, 3, 4 }, problems.Select(problem => problem.Location!.Line));
     }

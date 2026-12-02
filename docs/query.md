@@ -34,17 +34,17 @@ TALXIS.Platform.Metadata.Query (package)
 keeping its line information. Either way the result is:
 
 - a **kind**: WellFormed, Templated (well-formed, with placeholders such as quick find's `{0}`), Malformed or Empty;
-- read-only **views** of the elements and attributes as written, each with the file, line and column where it starts;
+- read-only **views** of the elements and XML attributes as written, each with the file, line and column where it starts;
 - every problem as a **diagnostic**. Reading never throws on bad input.
 
 Positions point into the file the query came from: pass the file path, and for text read out of a larger file,
-the line and column where the text starts. Positions mark where an element or attribute starts; they are not ranges.
+the line and column where the text starts. Positions mark where an element or XML attribute starts; they are not ranges.
 
 Reading is safe for untrusted text. Document type definitions are refused, so entities never expand and nothing
 outside the text is loaded. Text longer than one million characters or nested more than 256 levels deep is not read,
 because loading XML takes time that grows with the square of its depth. Both limits are options.
 
-The views describe XML, not FetchXML: whether an element, attribute, operator or value is valid FetchXML is checked
+The views describe XML, not FetchXML: whether an element, XML attribute, operator or value is valid FetchXML is checked
 separately.
 
 ## Checking FetchXML
@@ -53,15 +53,15 @@ separately.
 with a code from `FetchXmlDiagnosticCodes`:
 
 - each element is a FetchXML element in a place it is allowed, and `<fetch>` has exactly one `<entity>`;
-- each attribute is defined for its element, and the attributes an element needs are there (`name` on `<entity>`,
-  `<link-entity>` and `<attribute>`; `operator` and one of `attribute`, `column` or `alias` on `<condition>`; `attribute`
-  or `alias` on `<order>`);
+- each XML attribute is defined for its element, and the XML attributes an element needs are there: `name` on
+  `<entity>`, `<link-entity>` and `<attribute>`; `operator` and the column or aggregate it tests (`attribute`, `column`
+  or `alias`) on `<condition>`; the column or aggregate it sorts by (`attribute` or `alias`) on `<order>`;
 - values are one of the allowed choices (`link-type`, filter `type`, aggregates, date grouping, booleans as `true`,
   `false`, `1` or `0`), whole numbers (`count`, `page`, `top`, `aggregatelimit`), or a condition operator;
 - only `<value>` contains text.
 
-The vocabulary is the FetchXML reference on Microsoft Learn plus the attributes Dataverse writes into saved views (such
-as `build`, `addedby` and `uiname`), so queries Dataverse accepts or exports pass. Names and values are case-sensitive,
+The vocabulary is the FetchXML reference on Microsoft Learn plus the XML attributes Dataverse writes into saved views
+(such as `build`, `addedby` and `uiname`), so queries Dataverse accepts or exports pass. Names and values are case-sensitive,
 as in XML. Values with placeholders such as `{0}` are not checked. Table and column names need metadata and are
 checked later (TXQ300–399). The operator names live in the vocabulary until the operator catalogue takes them over.
 
@@ -91,7 +91,7 @@ a record, it points into the query text and the file path is empty. Workspace va
 | Codes | Problems |
 |---|---|
 | TXQ001–019 | reading a query: syntax, empty, limits, unsupported constructs (shared) |
-| TXQ020–099 | a language's vocabulary; FetchXML uses TXQ020–026: unexpected element, unknown attribute, missing attribute, invalid value, unknown operator, unexpected text, missing element |
+| TXQ020–099 | a language's vocabulary; FetchXML uses TXQ020–026: unexpected element, unknown XML attribute, missing XML attribute, invalid XML attribute value, unknown operator, unexpected text, missing element |
 | TXQ100–149 | binding FetchXML to the query model |
 | TXQ150–199 | semantic checks |
 | TXQ200–299 | profile checks: what a given engine supports |
@@ -111,6 +111,10 @@ behave the same everywhere it runs. The build enforces it:
 
 ## Conventions
 
+- **"Attribute" means two things in FetchXML.** Code and docs say **XML attribute** for markup such as `name="account"`
+  (`FetchXmlAttribute`, `FetchXmlElement.Attributes`, the `…XmlAttribute` codes) and **column** for a Dataverse
+  attribute, as the core model's `AttributeMetadata` is. FetchXML's own names keep the old word: the `<attribute>`
+  element selects a column, and the `attribute` XML attribute of `<condition>` and `<order>` names one.
 - Invalid input produces a result or a diagnostic, not an exception. Exceptions are for programming errors such as a
   null argument.
 - Types are sealed and read-only unless they are options; enums only ever gain values.

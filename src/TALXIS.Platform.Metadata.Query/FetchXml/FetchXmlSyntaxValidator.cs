@@ -3,8 +3,8 @@ using Definitions = TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlVocabulary;
 namespace TALXIS.Platform.Metadata.Query.FetchXml;
 
 /// <summary>
-/// Checks that a read FetchXML document uses only FetchXML: the elements where they belong, their attributes, the
-/// attributes they need, the values those take and the condition operators. It needs no table metadata, so it does not
+/// Checks that a read FetchXML document uses only FetchXML: the elements where they belong, their XML attributes, the
+/// XML attributes they need, the values those take and the condition operators. It needs no table metadata, so it does not
 /// check table or column names.
 /// </summary>
 public static class FetchXmlSyntaxValidator
@@ -30,7 +30,7 @@ public static class FetchXmlSyntaxValidator
         {
             var element = pending.Pop();
             var definition = Definitions.FindElement(element.Name)!;
-            CheckAttributes(element, definition, problems);
+            CheckXmlAttributes(element, definition, problems);
             CheckText(element, definition, problems);
 
             var allowed = AllowedChildren(element, definition, problems);
@@ -78,57 +78,58 @@ public static class FetchXmlSyntaxValidator
         return allowed;
     }
 
-    private static void CheckAttributes(FetchXmlElement element, Definitions.ElementDefinition definition, List<Diagnostic> problems)
+    private static void CheckXmlAttributes(FetchXmlElement element, Definitions.ElementDefinition definition, List<Diagnostic> problems)
     {
-        foreach (var attribute in element.Attributes)
+        foreach (var xmlAttribute in element.Attributes)
         {
-            var attributeDefinition = definition.FindAttribute(attribute.Name);
-            if (attributeDefinition == null)
+            var xmlAttributeDefinition = definition.FindXmlAttribute(xmlAttribute.Name);
+            if (xmlAttributeDefinition == null)
             {
-                problems.Add(Error(FetchXmlDiagnosticCodes.UnknownAttribute,
-                    $"<{element.Name}> has no attribute '{attribute.Name}'.", attribute.Location ?? element.Location));
+                problems.Add(Error(FetchXmlDiagnosticCodes.UnknownXmlAttribute,
+                    $"<{element.Name}> has no XML attribute '{xmlAttribute.Name}'.", xmlAttribute.Location ?? element.Location));
                 continue;
             }
 
-            CheckValue(element, attribute, attributeDefinition, problems);
+            CheckValue(element, xmlAttribute, xmlAttributeDefinition, problems);
         }
 
-        foreach (var name in definition.RequiredAttributes)
+        foreach (var name in definition.RequiredXmlAttributes)
         {
             if (element.FindAttribute(name) == null)
-                problems.Add(Error(FetchXmlDiagnosticCodes.MissingAttribute, $"<{element.Name}> needs the attribute '{name}'.", element.Location));
+                problems.Add(Error(FetchXmlDiagnosticCodes.MissingXmlAttribute, $"<{element.Name}> needs the XML attribute '{name}'.", element.Location));
         }
 
-        if (definition.RequiredOneOf.Count > 0 && !definition.RequiredOneOf.Any(name => element.FindAttribute(name) != null))
+        var oneOf = definition.RequiredOneOf;
+        if (oneOf != null && !oneOf.Names.Any(name => element.FindAttribute(name) != null))
         {
-            problems.Add(Error(FetchXmlDiagnosticCodes.MissingAttribute,
-                $"<{element.Name}> needs one of the attributes {Join(definition.RequiredOneOf.Select(name => $"'{name}'"))}.", element.Location));
+            problems.Add(Error(FetchXmlDiagnosticCodes.MissingXmlAttribute,
+                $"<{element.Name}> needs {oneOf.Purpose}: set the XML attribute {Join(oneOf.Names.Select(name => $"'{name}'"))}.", element.Location));
         }
     }
 
-    private static void CheckValue(FetchXmlElement element, FetchXmlAttribute attribute, Definitions.AttributeDefinition definition, List<Diagnostic> problems)
+    private static void CheckValue(FetchXmlElement element, FetchXmlAttribute xmlAttribute, Definitions.XmlAttributeDefinition definition, List<Diagnostic> problems)
     {
-        if (definition.Kind == Definitions.ValueKind.Text || FetchXmlViewBuilder.HasPlaceholder(attribute.Value)) return;
+        if (definition.Kind == Definitions.ValueKind.Text || FetchXmlViewBuilder.HasPlaceholder(xmlAttribute.Value)) return;
 
         // Typed XML values ignore surrounding whitespace.
-        var value = attribute.Value.Trim(XmlWhiteSpace);
-        var location = attribute.Location ?? element.Location;
+        var value = xmlAttribute.Value.Trim(XmlWhiteSpace);
+        var location = xmlAttribute.Location ?? element.Location;
         switch (definition.Kind)
         {
             case Definitions.ValueKind.Operator:
                 if (!FetchXmlVocabulary.IsOperator(value))
-                    problems.Add(Error(FetchXmlDiagnosticCodes.UnknownOperator, $"'{attribute.Value}' is not a FetchXML condition operator.", location));
+                    problems.Add(Error(FetchXmlDiagnosticCodes.UnknownOperator, $"'{xmlAttribute.Value}' is not a FetchXML condition operator.", location));
                 break;
             case Definitions.ValueKind.Choice:
                 if (!definition.AllowsChoice(value))
-                    problems.Add(Error(FetchXmlDiagnosticCodes.InvalidAttributeValue,
-                        $"<{element.Name} {attribute.Name}=\"{attribute.Value}\"> is not valid. Use one of {Join(definition.Choices.Select(choice => $"'{choice}'"))}.", location));
+                    problems.Add(Error(FetchXmlDiagnosticCodes.InvalidXmlAttributeValue,
+                        $"<{element.Name} {xmlAttribute.Name}=\"{xmlAttribute.Value}\"> is not valid. Use one of {Join(definition.Choices.Select(choice => $"'{choice}'"))}.", location));
                 break;
             case Definitions.ValueKind.Integer:
             case Definitions.ValueKind.IntegerOrEmpty:
                 if (!(IsInteger(value) || (value.Length == 0 && definition.Kind == Definitions.ValueKind.IntegerOrEmpty)))
-                    problems.Add(Error(FetchXmlDiagnosticCodes.InvalidAttributeValue,
-                        $"<{element.Name} {attribute.Name}=\"{attribute.Value}\"> is not valid. Use a whole number.", location));
+                    problems.Add(Error(FetchXmlDiagnosticCodes.InvalidXmlAttributeValue,
+                        $"<{element.Name} {xmlAttribute.Name}=\"{xmlAttribute.Value}\"> is not valid. Use a whole number.", location));
                 break;
         }
     }
@@ -138,7 +139,7 @@ public static class FetchXmlSyntaxValidator
         if (definition.AllowsText || element.Text == null || element.Text.Trim(XmlWhiteSpace).Length == 0) return;
 
         problems.Add(Error(FetchXmlDiagnosticCodes.UnexpectedText,
-            $"<{element.Name}> contains text. Only <value> does; other values go in attributes.", element.Location));
+            $"<{element.Name}> contains text. Only <value> does; other values go in XML attributes.", element.Location));
     }
 
     private static readonly char[] XmlWhiteSpace = { ' ', '\t', '\r', '\n' };

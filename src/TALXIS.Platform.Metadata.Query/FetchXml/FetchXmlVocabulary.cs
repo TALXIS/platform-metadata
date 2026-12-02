@@ -1,10 +1,11 @@
 namespace TALXIS.Platform.Metadata.Query.FetchXml;
 
 /// <summary>
-/// The FetchXML elements, their attributes and the values those take. It is the union of the FetchXML reference on
-/// Microsoft Learn and the attributes Dataverse writes into saved views (<c>build</c>, <c>addedby</c>, <c>ui*</c>,
-/// <c>enableprefiltering</c>, …), so every query Dataverse accepts or exports passes. Element, attribute and value names
-/// are case-sensitive, as in XML.
+/// The FetchXML elements, their XML attributes and the values those take. It is the union of the FetchXML reference on
+/// Microsoft Learn and the XML attributes Dataverse writes into saved views (<c>build</c>, <c>addedby</c>, <c>ui*</c>,
+/// <c>enableprefiltering</c>, …), so every query Dataverse accepts or exports passes. Element, XML attribute and value
+/// names are case-sensitive, as in XML. "Attribute" in an element name (<c>&lt;attribute&gt;</c>) or an XML attribute
+/// name (<c>attribute="…"</c>) is FetchXML's word for a Dataverse column.
 /// </summary>
 internal static class FetchXmlVocabulary
 {
@@ -23,7 +24,7 @@ internal static class FetchXmlVocabulary
             Integer("count"),
             Integer("page"),
             Text("paging-cookie"),
-            new AttributeDefinition("utc-offset", ValueKind.IntegerOrEmpty),
+            new XmlAttributeDefinition("utc-offset", ValueKind.IntegerOrEmpty),
             Boolean("aggregate"),
             Integer("aggregatelimit"),
             Boolean("distinct"),
@@ -65,14 +66,14 @@ internal static class FetchXmlVocabulary
             Boolean("usertimezone"),
             Boolean("distinct"),
             Choice("rowaggregate", RowAggregates)),
-        // Aggregate queries order by alias instead of attribute.
+        // Aggregate queries sort by an aggregate's alias instead of a column.
         new ElementDefinition("order", Array.Empty<string>(),
             Text("attribute"),
             Text("alias"),
             Boolean("descending"),
             Text("entityname"))
         {
-            RequiredOneOf = new[] { "attribute", "alias" },
+            RequiredOneOf = new RequiredOneOf("the column or aggregate it sorts by", "attribute", "alias"),
         },
         new ElementDefinition("filter", new[] { "condition", "filter", "link-entity" },
             Choice("type", "and", "or"),
@@ -80,12 +81,12 @@ internal static class FetchXmlVocabulary
             Text("hint"),
             Text("overridequickfindrecordlimitenabled"),
             Text("overridequickfindrecordlimitdisabled")),
-        // column is the attribute's name in old saved queries; alias names an aggregate in post-aggregate filters.
+        // Old saved queries name the column in column=; alias names an aggregate in post-aggregate filters.
         new ElementDefinition("condition", new[] { "value" },
             Text("column"),
             Text("attribute"),
             Text("entityname"),
-            Required(new AttributeDefinition("operator", ValueKind.Operator)),
+            Required(new XmlAttributeDefinition("operator", ValueKind.Operator)),
             Text("value"),
             Text("valueof"),
             Choice("aggregate", Aggregates),
@@ -95,7 +96,7 @@ internal static class FetchXmlVocabulary
             Text("uitype"),
             Choice("uihidden", "0", "1"))
         {
-            RequiredOneOf = new[] { "attribute", "column", "alias" },
+            RequiredOneOf = new RequiredOneOf("the column or aggregate it tests", "attribute", "column", "alias"),
         },
         new ElementDefinition("value", Array.Empty<string>(),
             Text("uiname"),
@@ -137,15 +138,15 @@ internal static class FetchXmlVocabulary
         return index;
     }
 
-    private static AttributeDefinition Text(string name) => new(name, ValueKind.Text);
+    private static XmlAttributeDefinition Text(string name) => new(name, ValueKind.Text);
 
-    private static AttributeDefinition Boolean(string name) => new(name, ValueKind.Choice, Booleans);
+    private static XmlAttributeDefinition Boolean(string name) => new(name, ValueKind.Choice, Booleans);
 
-    private static AttributeDefinition Integer(string name) => new(name, ValueKind.Integer);
+    private static XmlAttributeDefinition Integer(string name) => new(name, ValueKind.Integer);
 
-    private static AttributeDefinition Choice(string name, params string[] values) => new(name, ValueKind.Choice, values);
+    private static XmlAttributeDefinition Choice(string name, params string[] values) => new(name, ValueKind.Choice, values);
 
-    private static AttributeDefinition Required(AttributeDefinition attribute) => new(attribute.Name, attribute.Kind, attribute.Choices.ToArray(), isRequired: true);
+    private static XmlAttributeDefinition Required(XmlAttributeDefinition xmlAttribute) => new(xmlAttribute.Name, xmlAttribute.Kind, xmlAttribute.Choices.ToArray(), isRequired: true);
 
     internal enum ValueKind
     {
@@ -159,15 +160,15 @@ internal static class FetchXmlVocabulary
     internal sealed class ElementDefinition
     {
         private readonly HashSet<string> _children;
-        private readonly Dictionary<string, AttributeDefinition> _attributes = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, XmlAttributeDefinition> _xmlAttributes = new(StringComparer.Ordinal);
 
-        public ElementDefinition(string name, string[] children, params AttributeDefinition[] attributes)
+        public ElementDefinition(string name, string[] children, params XmlAttributeDefinition[] xmlAttributes)
         {
             Name = name;
             _children = new HashSet<string>(children, StringComparer.Ordinal);
             ChildNames = children.OrderBy(child => child, StringComparer.Ordinal).ToArray();
-            foreach (var attribute in attributes) _attributes.Add(attribute.Name, attribute);
-            RequiredAttributes = attributes.Where(attribute => attribute.IsRequired).Select(attribute => attribute.Name).ToArray();
+            foreach (var xmlAttribute in xmlAttributes) _xmlAttributes.Add(xmlAttribute.Name, xmlAttribute);
+            RequiredXmlAttributes = xmlAttributes.Where(xmlAttribute => xmlAttribute.IsRequired).Select(xmlAttribute => xmlAttribute.Name).ToArray();
         }
 
         public string Name { get; }
@@ -175,23 +176,38 @@ internal static class FetchXmlVocabulary
         /// <summary>The child elements allowed, sorted, for messages.</summary>
         public IReadOnlyList<string> ChildNames { get; }
 
-        public IReadOnlyList<string> RequiredAttributes { get; }
+        /// <summary>The XML attributes the element always needs.</summary>
+        public IReadOnlyList<string> RequiredXmlAttributes { get; }
 
-        /// <summary>Attributes of which the element needs at least one; empty when there is no such rule.</summary>
-        public IReadOnlyList<string> RequiredOneOf { get; init; } = Array.Empty<string>();
+        /// <summary>XML attributes of which the element needs at least one; null when there is no such rule.</summary>
+        public RequiredOneOf? RequiredOneOf { get; init; }
 
         public bool AllowsText { get; init; }
 
         public bool AllowsChild(string name) => _children.Contains(name);
 
-        public AttributeDefinition? FindAttribute(string name) => _attributes.TryGetValue(name, out var attribute) ? attribute : null;
+        public XmlAttributeDefinition? FindXmlAttribute(string name) => _xmlAttributes.TryGetValue(name, out var xmlAttribute) ? xmlAttribute : null;
     }
 
-    internal sealed class AttributeDefinition
+    /// <summary>XML attributes of which an element needs at least one, and what they say, for messages.</summary>
+    internal sealed class RequiredOneOf
+    {
+        public RequiredOneOf(string purpose, params string[] names)
+        {
+            Purpose = purpose;
+            Names = names;
+        }
+
+        public string Purpose { get; }
+
+        public IReadOnlyList<string> Names { get; }
+    }
+
+    internal sealed class XmlAttributeDefinition
     {
         private readonly string[] _choices;
 
-        public AttributeDefinition(string name, ValueKind kind, string[]? choices = null, bool isRequired = false)
+        public XmlAttributeDefinition(string name, ValueKind kind, string[]? choices = null, bool isRequired = false)
         {
             Name = name;
             Kind = kind;

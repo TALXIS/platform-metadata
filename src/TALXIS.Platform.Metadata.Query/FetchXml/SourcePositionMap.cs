@@ -24,7 +24,7 @@ internal readonly struct SourcePositionMap
     public SourceLocation Map(int line, int column) =>
         new(_filePath, _startLine + line - 1, line == 1 ? _startColumn + column - 1 : column);
 
-    /// <summary>Where a node starts, or null when it has no line information. For an attribute, that is its name.</summary>
+    /// <summary>Where a node starts, or null when it has no line information. For an XML attribute, that is its name.</summary>
     public SourceLocation? Of(XObject node) =>
         node is IXmlLineInfo info && info.HasLineInfo() ? Map(info.LineNumber, info.LinePosition) : null;
 
