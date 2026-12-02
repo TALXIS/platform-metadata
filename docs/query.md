@@ -66,8 +66,10 @@ as in XML. Values with placeholders such as `{0}` are not checked. Table and col
 checked later (TXQ300–399). The operator names live in the vocabulary until the operator catalogue takes them over.
 
 Workspace validation runs both steps on every saved query (`SavedQueryValidator`, stage `Query`), in any of the forms a
-view file holds the query in: nested markup, CDATA or escaped text. Findings point at the line and column in the view
-file; in escaped text a column is off by the characters the escapes before it add. `SavedQuery.xsd` no longer checks
+view file holds the query in: nested markup, CDATA sections or escaped text. A `<fetchxml>` holds one FetchXML document,
+so text or a second element next to a nested `<fetch>` is TXQ001. Findings point at the line and column in the view
+file, mapped through each CDATA section on its own; in escaped text a column is off by the characters the escapes
+before it add. `SavedQuery.xsd` no longer checks
 `<fetchxml>`, so a mistake is reported once, and queries using FetchXML the old `Fetch.xsd` lacked (`valueof`,
 `link-type="any"`, `datasource`, …) pass. A CMT data schema's filter gets the same check, as warnings, because CMT uses
 the filter only when exporting data.

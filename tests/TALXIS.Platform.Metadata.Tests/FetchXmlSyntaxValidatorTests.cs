@@ -127,6 +127,7 @@ public class FetchXmlSyntaxValidatorTests
         { "unknown operator", """<fetch><entity name="a"><filter><condition attribute="b" operator="equals" value="1" /></filter></entity></fetch>""", FetchXmlDiagnosticCodes.UnknownOperator, "operator" },
         { "operator in another case", """<fetch><entity name="a"><filter><condition attribute="b" operator="EQ" value="1" /></filter></entity></fetch>""", FetchXmlDiagnosticCodes.UnknownOperator, "operator" },
         { "text in an element", """<fetch><entity name="a">name</entity></fetch>""", FetchXmlDiagnosticCodes.UnexpectedText, "<entity" },
+        { "non-breaking space between elements", """<fetch><entity name="a">&#160;<attribute name="b" /></entity></fetch>""", FetchXmlDiagnosticCodes.UnexpectedText, "<entity" },
         { "fetch without entity", """<fetch top="1" />""", FetchXmlDiagnosticCodes.MissingElement, "<fetch" },
     };
 

@@ -43,6 +43,44 @@ public class SavedQueryValidatorTests
         Assert.True(line == finding.Line && ColumnOf(view, "operator=") == finding.Column, $"{encoding}: {finding.Line},{finding.Column}");
     }
 
+    [Theory]
+    [InlineData("split after <fetch>", "<![CDATA[<fetch>]]><![CDATA[" + "<entity name=\"a\"><filter><condition attribute=\"b\" operator=\"equals\" /></filter></entity></fetch>]]>")]
+    [InlineData("comment with a line break between sections", "<![CDATA[<fetch>]]><!-- a\n b --><![CDATA[" + "<entity name=\"a\"><filter><condition attribute=\"b\" operator=\"equals\" /></filter></entity></fetch>]]>")]
+    [InlineData("line break inside a later section", "<![CDATA[<fetch>]]>\n      <![CDATA[<entity name=\"a\">\n<filter><condition attribute=\"b\" operator=\"equals\" /></filter></entity></fetch>]]>")]
+    public void Mistake_InOneOfSeveralCDataSections_PointsAtItsLineAndColumnInTheView(string layout, string content)
+    {
+        var view = View(content);
+
+        var finding = Assert.Single(Validate(view));
+
+        Assert.Equal(FetchXmlDiagnosticCodes.UnknownOperator, finding.Code);
+        var line = view.Substring(0, view.IndexOf("operator=", StringComparison.Ordinal)).Count(c => c == '\n') + 1;
+        Assert.True(line == finding.Line && ColumnOf(view, "operator=") == finding.Column, $"{layout}: {finding.Line},{finding.Column}");
+    }
+
+    [Theory]
+    [InlineData("garbage<fetch><entity name=\"a\" /></fetch>", "garbage")]
+    [InlineData("<fetch><entity name=\"a\" /></fetch>garbage", "garbage")]
+    [InlineData("<fetch><entity name=\"a\" /></fetch><![CDATA[x]]>", "x]]>")]
+    [InlineData("<fetch><entity name=\"a\" /></fetch><fetch><entity name=\"b\" /></fetch>", "<fetch><entity name=\"b\"")]
+    public void ContentNextToTheNestedQuery_IsReportedAsInvalidSyntax(string content, string at)
+    {
+        var view = View(content);
+
+        var finding = Assert.Single(Validate(view));
+
+        Assert.Equal(QueryDiagnosticCodes.InvalidSyntax, finding.Code);
+        Assert.Equal(ValidationSeverity.Error, finding.Severity);
+        Assert.Equal(3, finding.Line);
+        Assert.Equal(ColumnOf(view, at), finding.Column);
+    }
+
+    [Fact]
+    public void CommentsAndIndentationNextToTheNestedQuery_AreAllowed()
+    {
+        Assert.Empty(Validate(View("\n      <!-- view -->\n      <fetch><entity name=\"a\" /></fetch>\n    ")));
+    }
+
     [Fact]
     public void Mistake_InEscapedText_PointsAtItsLine()
     {

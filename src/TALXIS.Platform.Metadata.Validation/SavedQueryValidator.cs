@@ -1,5 +1,6 @@
 using System.Xml;
 using System.Xml.Linq;
+using TALXIS.Platform.Metadata.Query;
 using TALXIS.Platform.Metadata.Query.FetchXml;
 
 namespace TALXIS.Platform.Metadata.Validation;
@@ -48,41 +49,61 @@ public sealed class SavedQueryValidator
 
         var results = new List<ValidationResult>();
         foreach (var fetchXml in document.Root.Elements("savedquery").Elements("fetchxml"))
-        {
-            var query = Read(fetchXml, sourcePath ?? string.Empty);
-            if (query == null) continue;
-
-            results.AddRange(query.Diagnostics.Concat(FetchXmlSyntaxValidator.Validate(query)).Select(QueryFindings.ToResult));
-        }
+            results.AddRange(Check(fetchXml, sourcePath ?? string.Empty).Select(QueryFindings.ToResult));
 
         return results;
     }
 
     /// <summary>
-    /// Reads a &lt;fetchxml&gt; in any of the forms a view file uses: nested markup (what SolutionPackager writes), a
-    /// CDATA section or escaped text. Returns null when it holds no query. Positions in escaped text are exact for
-    /// lines; a column on a line with escapes before it is off by the escapes' extra characters.
+    /// Reads and checks a &lt;fetchxml&gt; in any of the forms a view file uses: nested markup (what SolutionPackager
+    /// writes), CDATA sections or escaped text. An empty &lt;fetchxml&gt; holds no query and gives no problems.
     /// </summary>
-    private static FetchXmlDocument? Read(XElement fetchXml, string filePath)
+    private static IEnumerable<Diagnostic> Check(XElement fetchXml, string filePath)
     {
+        var options = new FetchXmlReadOptions { FilePath = filePath };
         var element = fetchXml.Elements().FirstOrDefault();
-        if (element != null) return FetchXmlDocument.FromElement(element, new FetchXmlReadOptions { FilePath = filePath });
+        if (element != null)
+        {
+            var query = FetchXmlDocument.FromElement(element, options);
+            return StrayContent(fetchXml, element, filePath)
+                .Concat(query.Diagnostics)
+                .Concat(FetchXmlSyntaxValidator.Validate(query))
+                .OrderBy(problem => problem.Location?.Line ?? int.MaxValue)
+                .ThenBy(problem => problem.Location?.Column ?? int.MaxValue)
+                .ToList();
+        }
 
         var pieces = fetchXml.Nodes().OfType<XText>().ToList(); // XCData derives from XText
         var text = string.Concat(pieces.Select(piece => piece.Value));
-        if (text.Trim().Length == 0) return null;
+        if (text.Trim().Length == 0) return Array.Empty<Diagnostic>();
 
-        var options = new FetchXmlReadOptions { FilePath = filePath };
-        // A text node's position is where its text starts, after "<![CDATA[" for a CDATA section.
-        IXmlLineInfo first = pieces[0];
-        if (first.HasLineInfo())
-        {
-            options.StartLine = first.LineNumber;
-            options.StartColumn = first.LinePosition;
-        }
-
-        return FetchXmlDocument.Parse(text, options);
+        // Read as one text, then each position is moved to the CDATA section or text node it falls in.
+        var parsed = FetchXmlDocument.Parse(text, options);
+        var positions = new EmbeddedTextPositions(pieces);
+        return parsed.Diagnostics.Concat(FetchXmlSyntaxValidator.Validate(parsed)).Select(positions.Relocate).ToList();
     }
+
+    // Text or a second element next to the nested <fetch> makes the stored query something other than one XML document.
+    private static IEnumerable<Diagnostic> StrayContent(XElement fetchXml, XElement query, string filePath)
+    {
+        foreach (var node in fetchXml.Nodes())
+        {
+            string what;
+            if (node is XElement other && other != query) what = $"a second element, <{other.Name}>,";
+            else if (node is XText text && (text is XCData || !IsXmlWhiteSpace(text.Value))) what = "text";
+            else continue;
+
+            IXmlLineInfo info = node;
+            // An element's position is just after its '<'.
+            var location = info.HasLineInfo()
+                ? new SourceLocation(filePath, info.LineNumber, node is XElement ? Math.Max(1, info.LinePosition - 1) : info.LinePosition)
+                : null;
+            yield return new Diagnostic(QueryDiagnosticCodes.InvalidSyntax, DiagnosticSeverity.Error,
+                $"The <fetchxml> holds {what} next to <{query.Name}>. It holds one FetchXML document and nothing else.", location);
+        }
+    }
+
+    private static bool IsXmlWhiteSpace(string value) => value.All(c => c is ' ' or '\t' or '\r' or '\n');
 
     private static string? RootElementName(string filePath)
     {
