@@ -987,7 +987,7 @@ public class XmlWorkspaceWriterTests
                     <formid>{11111111-1111-1111-1111-111111111111}</formid>
                     <form>
                       <tabs>
-                        <tab id="base-tab">
+                        <tab id="added-tab" solutionaction="Added" ordinalvalue="10">
                           <labels>
                             <label description="General" languagecode="1033" />
                           </labels>

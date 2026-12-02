@@ -1962,14 +1962,17 @@ public sealed class XmlWorkspaceWriter
             existing.ReplaceWith(replacement);
     }
 
-    // Same rules as MergeableNodeXmlConverter: name, ordered attributes, child elements, and text only on leaves.
+    // Same rules as MergeableNodeXmlConverter: name, attributes, child elements, and text only on leaves.
     private static bool HasSameContent(XElement left, XElement right)
     {
         if (left.Name != right.Name) return false;
 
-        var leftAttributes = left.Attributes().Select(a => (a.Name, a.Value));
-        var rightAttributes = right.Attributes().Select(a => (a.Name, a.Value));
-        if (!leftAttributes.SequenceEqual(rightAttributes)) return false;
+        var leftAttributes = left.Attributes().ToDictionary(a => a.Name, a => a.Value);
+        var rightAttributes = right.Attributes().ToDictionary(a => a.Name, a => a.Value);
+        if (leftAttributes.Count != rightAttributes.Count
+            || leftAttributes.Any(attribute =>
+                !rightAttributes.TryGetValue(attribute.Key, out var value) || value != attribute.Value))
+            return false;
 
         var leftChildren = left.Elements().ToList();
         var rightChildren = right.Elements().ToList();
