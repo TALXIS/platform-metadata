@@ -6,8 +6,7 @@ using TALXIS.Platform.Metadata.Validation;
 namespace TALXIS.Platform.Metadata.Tests;
 
 /// <summary>
-/// Flow definition problems are reported as core <see cref="Diagnostic"/>s, mapped to <see cref="ValidationResult"/>s,
-/// and still readable for one release through the obsolete <c>FlowDiagnostic</c>.
+/// Flow definition problems are reported as core <see cref="Diagnostic"/>s and mapped to <see cref="ValidationResult"/>s.
 /// </summary>
 public class FlowDiagnosticMappingTests
 {
@@ -53,44 +52,9 @@ public class FlowDiagnosticMappingTests
         Assert.Equal(9, error.Diagnostic.Location.Line);
         Assert.Equal("properties.definition.actions.Compose.runAfter.Missing_action", error.JsonPath);
         Assert.Equal("Missing_action", error.RelatedName);
-        Assert.Equal(error.Diagnostic.ToString(), error.ToString());
 
         Assert.Equal(2, flow.Findings.Count);
     }
-
-#pragma warning disable CS0618 // The obsolete FlowDiagnostic API is what these tests cover.
-    [Fact]
-    public void ObsoleteDiagnostics_CarryTheSameValuesAsFindings()
-    {
-        using var solution = new TempFlowSolution(FlowJson);
-
-        var flow = Assert.Single(new XmlWorkspaceReader().Load(solution.Root).FlowDefinitions);
-
-        Assert.Equal(flow.Findings.Count, flow.Diagnostics.Count);
-        foreach (var (finding, legacy) in flow.Findings.Zip(flow.Diagnostics))
-        {
-            Assert.Equal(finding.Diagnostic.Code, legacy.Code);
-            Assert.Equal(finding.Diagnostic.Message, legacy.Message);
-            Assert.Equal(finding.Diagnostic.Location!.FilePath, legacy.FilePath);
-            Assert.Equal(finding.Diagnostic.Location.Line, legacy.Line);
-            Assert.Equal(finding.Diagnostic.Location.Column, legacy.Column);
-            Assert.Equal(finding.JsonPath, legacy.JsonPath);
-            Assert.Equal(finding.RelatedName, legacy.RelatedName);
-        }
-    }
-
-    [Fact]
-    public void ObsoleteDiagnostics_MapSeverityByMeaningNotByNumber()
-    {
-        // FlowDiagnosticSeverity is ordered Warning, Error and DiagnosticSeverity Error, Warning: a cast would swap them.
-        using var solution = new TempFlowSolution(FlowJson);
-
-        var flow = Assert.Single(new XmlWorkspaceReader().Load(solution.Root).FlowDefinitions);
-
-        Assert.Equal(FlowDiagnosticSeverity.Warning, Assert.Single(flow.Diagnostics, d => d.Code == "FLOW005").Severity);
-        Assert.Equal(FlowDiagnosticSeverity.Error, Assert.Single(flow.Diagnostics, d => d.Code == "FLOW009").Severity);
-    }
-#pragma warning restore CS0618
 
     [Theory]
     [InlineData(DiagnosticSeverity.Error, ValidationSeverity.Error)]
@@ -115,29 +79,6 @@ public class FlowDiagnosticMappingTests
         Assert.Equal(7, result.Column);
         Assert.Equal(ValidationStage.Flow, result.Stage);
         Assert.Equal(ValidationDiagnostics.Unclassified, result.Code);
-    }
-
-    [Fact]
-    public void Diagnostic_WithoutLocation_MapsToResultWithoutLocation()
-    {
-        var result = DiagnosticResults.FromDiagnostic(new Diagnostic("FLOW001", DiagnosticSeverity.Warning, "m"), "message");
-
-        Assert.Equal(ValidationSeverity.Warning, result.Severity);
-        Assert.Equal("message", result.Message);
-        Assert.Null(result.FilePath);
-        Assert.Null(result.Line);
-        Assert.Null(result.Column);
-    }
-
-    [Fact]
-    public void Diagnostic_InTextWithoutFile_MapsToResultWithoutFilePath()
-    {
-        var result = DiagnosticResults.FromDiagnostic(
-            new Diagnostic("TXQ001", DiagnosticSeverity.Error, "m", new SourceLocation("", 1, 5)), "message");
-
-        Assert.Null(result.FilePath);
-        Assert.Equal(1, result.Line);
-        Assert.Equal(5, result.Column);
     }
 
     [Fact]

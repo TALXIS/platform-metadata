@@ -11,26 +11,15 @@ internal static class DiagnosticResults
     /// results always have.
     /// </summary>
     internal static ValidationResult FromFlowDiagnostic(Diagnostic diagnostic) =>
-        FromDiagnostic(diagnostic, $"Flow {diagnostic.Code}: {diagnostic.Message}") with { Stage = ValidationStage.Flow };
+        new(ToValidationSeverity(diagnostic.Severity),
+            $"Flow {diagnostic.Code}: {diagnostic.Message}",
+            diagnostic.Location?.FilePath,
+            diagnostic.Location?.Line,
+            diagnostic.Location?.Column) { Stage = ValidationStage.Flow };
 
     /// <summary>
-    /// Copies the severity and location of <paramref name="diagnostic"/> into a result with <paramref name="message"/>.
-    /// An empty file path, which a diagnostic uses for text that did not come from a file, becomes no file path.
-    /// </summary>
-    internal static ValidationResult FromDiagnostic(Diagnostic diagnostic, string message)
-    {
-        var location = diagnostic.Location;
-        return new ValidationResult(
-            ToValidationSeverity(diagnostic.Severity),
-            message,
-            string.IsNullOrEmpty(location?.FilePath) ? null : location!.FilePath,
-            location?.Line,
-            location?.Column);
-    }
-
-    /// <summary>
-    /// Maps by meaning, not by number: <see cref="DiagnosticSeverity"/> and <see cref="ValidationSeverity"/> are both
-    /// ordered Error, Warning today, but neither promises to stay in step. A severity added later reports as a warning.
+    /// Maps by meaning, not by number, so the two enums need not stay in step. A severity added later reports as a
+    /// warning.
     /// </summary>
     internal static ValidationSeverity ToValidationSeverity(DiagnosticSeverity severity) =>
         severity == DiagnosticSeverity.Error ? ValidationSeverity.Error : ValidationSeverity.Warning;

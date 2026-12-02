@@ -62,38 +62,10 @@ public sealed class FlowDefinitionMetadata : MetadataBase
     /// </summary>
     public IReadOnlyList<FlowFinding> Findings => _findings;
 
-    /// <summary>
-    /// Gets non-fatal diagnostics produced while projecting the flow JSON.
-    /// </summary>
-    /// <remarks>
-    /// Kept for one release. It returns new copies of <see cref="Findings"/> on each call, so changing them changes
-    /// nothing on the flow.
-    /// </remarks>
-    [Obsolete("Use Findings: each FlowFinding holds a core Diagnostic plus the JSON path and related name.")]
-    public IReadOnlyList<FlowDiagnostic> Diagnostics => _findings.Select(ToFlowDiagnostic).ToArray();
-
     internal void AddConnectionReference(FlowConnectionReferenceMetadata connectionReference) => _connectionReferences.Add(connectionReference);
     internal void AddTrigger(FlowNodeMetadata trigger) => _triggers.Add(trigger);
     internal void AddAction(FlowNodeMetadata action) => _actions.Add(action);
     internal void AddFinding(FlowFinding finding) => _findings.Add(finding);
-
-    [Obsolete("Converts to the obsolete FlowDiagnostic.")]
-    private static FlowDiagnostic ToFlowDiagnostic(FlowFinding finding)
-    {
-        var diagnostic = finding.Diagnostic;
-        return new FlowDiagnostic
-        {
-            // Map by name: FlowDiagnosticSeverity is ordered Warning, Error and DiagnosticSeverity Error, Warning.
-            Severity = diagnostic.Severity == DiagnosticSeverity.Error ? FlowDiagnosticSeverity.Error : FlowDiagnosticSeverity.Warning,
-            Code = diagnostic.Code,
-            Message = diagnostic.Message,
-            FilePath = diagnostic.Location?.FilePath,
-            JsonPath = finding.JsonPath,
-            Line = diagnostic.Location?.Line,
-            Column = diagnostic.Location?.Column,
-            RelatedName = finding.RelatedName
-        };
-    }
 
     /// <summary>
     /// Enumerates triggers, top-level actions, and nested action descendants.
@@ -318,71 +290,4 @@ public sealed class FlowFinding
 
     /// <summary>The trigger, action, connection reference or switch case the problem is about, when known.</summary>
     public string? RelatedName { get; }
-
-    /// <inheritdoc />
-    public override string ToString() => Diagnostic.ToString();
-}
-
-/// <summary>
-/// Non-fatal diagnostic produced while projecting a parseable flow JSON document.
-/// </summary>
-[Obsolete("Use FlowFinding, which holds a core TALXIS.Platform.Metadata.Diagnostic plus the JSON path and related name.")]
-public sealed class FlowDiagnostic
-{
-    /// <summary>
-    /// Gets or sets the diagnostic severity.
-    /// </summary>
-    public FlowDiagnosticSeverity Severity { get; set; }
-
-    /// <summary>
-    /// Gets or sets the diagnostic code.
-    /// </summary>
-    public required string Code { get; set; }
-
-    /// <summary>
-    /// Gets or sets the diagnostic message.
-    /// </summary>
-    public required string Message { get; set; }
-
-    /// <summary>
-    /// Gets or sets the source file path.
-    /// </summary>
-    public string? FilePath { get; set; }
-
-    /// <summary>
-    /// Gets or sets the JSON path associated with the diagnostic.
-    /// </summary>
-    public string? JsonPath { get; set; }
-
-    /// <summary>
-    /// Gets or sets the 1-based line number, when available.
-    /// </summary>
-    public int? Line { get; set; }
-
-    /// <summary>
-    /// Gets or sets the 1-based column number, when available.
-    /// </summary>
-    public int? Column { get; set; }
-
-    /// <summary>
-    /// Gets or sets an optional related component or node name.
-    /// </summary>
-    public string? RelatedName { get; set; }
-}
-
-/// <summary>
-/// Severity for flow projection diagnostics.
-/// </summary>
-[Obsolete("Use TALXIS.Platform.Metadata.DiagnosticSeverity. Its values are ordered Error, Warning, so do not cast between the two.")]
-public enum FlowDiagnosticSeverity
-{
-    /// <summary>
-    /// Warning diagnostic.
-    /// </summary>
-    Warning,
-
-    /// <summary>
-    /// Error diagnostic.
-    /// </summary>
-    Error
 }
