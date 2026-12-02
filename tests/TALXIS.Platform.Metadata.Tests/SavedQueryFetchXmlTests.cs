@@ -51,6 +51,26 @@ public class SavedQueryFetchXmlTests
         Assert.True(Fetch == LoadView(workspace.Path).FetchXml, encoding);
     }
 
+    public static TheoryData<string, string> MultilineEncodings => new()
+    {
+        { "element", MultilineFetch },
+        { "element-crlf", MultilineFetch.Replace("\n", "\r\n") },
+        { "cdata", $"<![CDATA[{MultilineFetch}]]>" },
+        { "text", EscapeText(MultilineFetch) },
+    };
+
+    private const string MultilineFetch =
+        "<fetch version=\"1.0\" mapping=\"logical\">\n  <entity name=\"lab_warehouseitem\">\n    <attribute name=\"lab_name\" />\n  </entity>\n</fetch>";
+
+    [Theory]
+    [MemberData(nameof(MultilineEncodings))]
+    public void Reader_MultilineQuery_HasLineFeedsOnEveryPlatformAndEncoding(string encoding, string content)
+    {
+        using var workspace = TempWorkspace.WithFetchXml(content);
+
+        Assert.True(MultilineFetch == LoadView(workspace.Path).FetchXml, encoding);
+    }
+
     [Theory]
     [InlineData("\n      <![CDATA[" + Fetch + "]]>\n    ", Fetch)]
     [InlineData("", "")]
