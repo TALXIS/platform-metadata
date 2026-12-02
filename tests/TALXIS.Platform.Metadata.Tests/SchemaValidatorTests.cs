@@ -193,6 +193,152 @@ public class SchemaValidatorTests
     }
 
     [Fact]
+    public void SolutionXml_MissingDependencyWithAlternateKeyAttributes_ProducesNoErrorsOrWarnings()
+    {
+        var xml = ValidSolutionXml.Replace("<MissingDependencies />", """
+            <MissingDependencies>
+                  <MissingDependency>
+                    <Required type="SettingDefinition" displayName="AppChannel" solution="msdyn_AppFrameworkInfraExtensions (1.0.0.27)" id.uniquename="AppChannel" />
+                    <Dependent type="AppSetting" displayName="AppChannel" id.parentappmoduleid.uniquename="test_app" id.settingdefinitionid.uniquename="AppChannel" />
+                  </MissingDependency>
+                </MissingDependencies>
+            """);
+
+        var doc = XDocument.Parse(xml);
+        var results = _validator.ValidateXml(doc, "Solution.xml");
+
+        Assert.Empty(results);
+    }
+
+    [Fact]
+    public void CustomizationsXml_WithConnectionReferences_ProducesNoErrorsOrWarnings()
+    {
+        var xml = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <ImportExportXml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+              <connectionreferences>
+                <connectionreference connectionreferencelogicalname="ntg_sharedcommondataserviceforapps_dataverse">
+                  <connectionreferencedisplayname>Common Data Service (current environment)</connectionreferencedisplayname>
+                  <connectorid>/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps</connectorid>
+                  <iscustomizable>1</iscustomizable>
+                  <statecode>0</statecode>
+                  <statuscode>1</statuscode>
+                </connectionreference>
+                <connectionreference connectionreferencelogicalname="ntg_sharedcustomconnector_execution">
+                  <connectionreferencedisplayname>Custom connector</connectionreferencedisplayname>
+                  <connectorid>/providers/Microsoft.PowerApps/apis/shared_ntg-5fcustom-5fconnector</connectorid>
+                  <customconnectorid>
+                    <connectorid>459eb939-4dec-4a58-9959-3595796a1ea9</connectorid>
+                  </customconnectorid>
+                  <description>Used by the execution flows</description>
+                  <iscustomizable>1</iscustomizable>
+                  <promptingbehavior>0</promptingbehavior>
+                  <statecode>0</statecode>
+                  <statuscode>1</statuscode>
+                </connectionreference>
+              </connectionreferences>
+              <Languages>
+                <Language>1033</Language>
+              </Languages>
+            </ImportExportXml>
+            """;
+
+        var doc = XDocument.Parse(xml);
+        var results = _validator.ValidateXml(doc, "Customizations.xml");
+
+        Assert.Empty(results);
+    }
+
+    [Fact]
+    public void CustomizationsXml_WithAIModels_ProducesNoErrors()
+    {
+        // Dataverse exports AI Builder prompts inline in customizations.xml, between EntityDataProviders and Languages.
+        var xml = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <ImportExportXml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+              <EntityDataProviders />
+              <AIModels>
+                <AIModel>
+                  <msdyn_aimodelid>{185d6793-8d6a-423c-b3f9-c7ee32fce974}</msdyn_aimodelid>
+                  <msdyn_name>Classifier - Email case needed</msdyn_name>
+                  <msdyn_templateid>{edfdb190-3791-45d8-9a6c-8f90a37c278a}</msdyn_templateid>
+                  <statecode>1</statecode>
+                  <statuscode>1</statuscode>
+                  <IsCustomizable>1</IsCustomizable>
+                  <AIConfigurations>
+                    <AIConfiguration>
+                      <msdyn_aiconfigurationid>{70a72ace-bc3d-45dd-9e66-0d35ec81aa25}</msdyn_aiconfigurationid>
+                      <msdyn_majoriterationnumber>2</msdyn_majoriterationnumber>
+                    </AIConfiguration>
+                  </AIConfigurations>
+                </AIModel>
+              </AIModels>
+              <Languages>
+                <Language>1033</Language>
+              </Languages>
+            </ImportExportXml>
+            """;
+
+        var doc = XDocument.Parse(xml);
+        var results = _validator.ValidateXml(doc, "Customizations.xml");
+
+        Assert.DoesNotContain(results, r => r.Severity == ValidationSeverity.Error);
+    }
+
+    [Fact]
+    public void CustomizationsXml_ConnectionReferenceWithoutLogicalName_FailsValidation()
+    {
+        var xml = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <ImportExportXml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+              <connectionreferences>
+                <connectionreference>
+                  <connectorid>/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps</connectorid>
+                </connectionreference>
+              </connectionreferences>
+            </ImportExportXml>
+            """;
+
+        var doc = XDocument.Parse(xml);
+        var results = _validator.ValidateXml(doc, "Customizations.xml");
+
+        Assert.Contains(results, r => r.Severity == ValidationSeverity.Error && r.Message.Contains("connectionreferencelogicalname"));
+    }
+
+    [Fact]
+    public void CustomControlDataXml_PassesValidation()
+    {
+        var xml = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <CustomControl xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+              <Name>fx_Fx.SampleControl</Name>
+              <FileName>/Controls/fx_Fx.SampleControl/ControlManifest.xml</FileName>
+            </CustomControl>
+            """;
+
+        var doc = XDocument.Parse(xml);
+        var results = _validator.ValidateXml(doc, "Controls/fx_Fx.SampleControl/ControlManifest.xml.data.xml");
+
+        Assert.Empty(results);
+    }
+
+    [Fact]
+    public void CustomControlDataXml_WithoutName_FailsValidation()
+    {
+        var xml = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <CustomControl>
+              <FileName>/Controls/fx_Fx.SampleControl/ControlManifest.xml</FileName>
+            </CustomControl>
+            """;
+
+        var doc = XDocument.Parse(xml);
+        var results = _validator.ValidateXml(doc, "Controls/fx_Fx.SampleControl/ControlManifest.xml.data.xml");
+
+        Assert.Contains(results, r => r.Severity == ValidationSeverity.Error);
+    }
+
+    [Fact]
     public void SkeletalRelationshipXml_PassesValidation()
     {
         var xml = """
@@ -801,5 +947,76 @@ public class SchemaValidatorTests
 
         var errors = results.Where(r => r.Severity == ValidationSeverity.Error).ToList();
         Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void EntityKey_WithIsSynchronousAndIsExportKey_PassesValidation()
+    {
+        // Solution-aware tables export their export key with IsExportKey; IsSynchronous also
+        // appears on plain keys. Element order matches a Dataverse export.
+        var xml = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <Entity xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+              <Name OriginalName="test_widget" LocalizedName="Widget">test_widget</Name>
+              <EntityInfo>
+                <entity Name="test_widget">
+                  <attributes />
+                  <EntitySetName>test_widgets</EntitySetName>
+                  <EntityKeys>
+                    <EntityKey>
+                      <Name>test_unique_name</Name>
+                      <LogicalName>test_unique_name</LogicalName>
+                      <IntroducedVersion>1.0.0.0</IntroducedVersion>
+                      <IsSynchronous>1</IsSynchronous>
+                      <IsExportKey>1</IsExportKey>
+                      <IsCustomizable>1</IsCustomizable>
+                      <EntityKeyAttributes>
+                        <AttributeName>test_unique_name</AttributeName>
+                      </EntityKeyAttributes>
+                      <displaynames>
+                        <displayname description="Unique name" languagecode="1033" />
+                      </displaynames>
+                    </EntityKey>
+                  </EntityKeys>
+                  <IsSolutionAware>1</IsSolutionAware>
+                </entity>
+              </EntityInfo>
+            </Entity>
+            """;
+
+        var doc = XDocument.Parse(xml);
+        var results = _validator.ValidateXml(doc, "Entity.xml");
+
+        Assert.Empty(results);
+    }
+
+    [Fact]
+    public void EntityKey_WithNonBooleanIsExportKey_FailsValidation()
+    {
+        var xml = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <Entity xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+              <Name OriginalName="test_widget" LocalizedName="Widget">test_widget</Name>
+              <EntityInfo>
+                <entity Name="test_widget">
+                  <attributes />
+                  <EntityKeys>
+                    <EntityKey>
+                      <Name>test_unique_name</Name>
+                      <IsExportKey>yes</IsExportKey>
+                      <EntityKeyAttributes>
+                        <AttributeName>test_unique_name</AttributeName>
+                      </EntityKeyAttributes>
+                    </EntityKey>
+                  </EntityKeys>
+                </entity>
+              </EntityInfo>
+            </Entity>
+            """;
+
+        var doc = XDocument.Parse(xml);
+        var results = _validator.ValidateXml(doc, "Entity.xml");
+
+        Assert.Contains(results, r => r.Severity == ValidationSeverity.Error && r.Message.Contains("IsExportKey"));
     }
 }
