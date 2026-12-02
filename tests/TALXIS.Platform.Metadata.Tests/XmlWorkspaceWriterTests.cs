@@ -1425,6 +1425,315 @@ public class XmlWorkspaceWriterTests
         return null;
     }
 
+    private static readonly string CrlfBomPath = Path.Combine(AppContext.BaseDirectory, "TestData", "CrlfBomWorkspace");
+
+    public static TheoryData<string> CrlfBomFiles => new()
+    {
+        Path.Combine("Other", "Solution.xml"),
+        Path.Combine("Entities", "lab_warehouseitem", "Entity.xml"),
+        Path.Combine("Entities", "lab_warehouseitem", "SavedQueries", "{bb01fb09-4170-4450-a3d5-5e320048ecb2}.xml"),
+        Path.Combine("Entities", "lab_warehouseitem", "FormXml", "main", "{6f1d3b6e-2c4a-4f5e-9b1d-7a8c9e0f1a2b}.xml"),
+    };
+
+    [Theory]
+    [MemberData(nameof(CrlfBomFiles))]
+    public void Roundtrip_InPlace_KeepsCrlfAndBomByteForByte(string relativePath)
+    {
+        var path = CopyFixture(CrlfBomPath);
+        try
+        {
+            var original = File.ReadAllBytes(Path.Combine(path, relativePath));
+            AssertCrlfWithBom(original);
+
+            var workspace = new XmlWorkspaceReader().Load(path);
+            Assert.Empty(workspace.LoadErrors);
+            new XmlWorkspaceWriter().Write(workspace, path);
+
+            Assert.Equal(original, File.ReadAllBytes(Path.Combine(path, relativePath)));
+        }
+        finally
+        {
+            if (Directory.Exists(path)) Directory.Delete(path, true);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(CrlfBomFiles))]
+    public void Roundtrip_ToNewDirectory_KeepsCrlfAndBomByteForByte(string relativePath)
+    {
+        var outputPath = Path.Combine(Path.GetTempPath(), $"roundtrip-crlf-{Guid.NewGuid():N}");
+        try
+        {
+            var workspace = new XmlWorkspaceReader().Load(CrlfBomPath);
+            new XmlWorkspaceWriter().Write(workspace, outputPath);
+
+            Assert.Equal(
+                File.ReadAllBytes(Path.Combine(CrlfBomPath, relativePath)),
+                File.ReadAllBytes(Path.Combine(outputPath, relativePath)));
+        }
+        finally
+        {
+            if (Directory.Exists(outputPath)) Directory.Delete(outputPath, true);
+        }
+    }
+
+    [Fact]
+    public void Roundtrip_ChangedCrlfView_WritesNewNodesWithCrlf()
+    {
+        var path = CopyFixture(CrlfBomPath);
+        try
+        {
+            var viewPath = Path.Combine(path, "Entities", "lab_warehouseitem", "SavedQueries", "{bb01fb09-4170-4450-a3d5-5e320048ecb2}.xml");
+            const string createdOn = "<attribute name=\"createdon\" />";
+            var expected = File.ReadAllText(viewPath).Replace(
+                createdOn,
+                createdOn + "\r\n          <attribute name=\"modifiedon\" />");
+
+            var workspace = new XmlWorkspaceReader().Load(path);
+            var view = Assert.Single(workspace.Views);
+            view.FetchXml = view.FetchXml!.Replace(createdOn, createdOn + "\n          <attribute name=\"modifiedon\" />");
+            new XmlWorkspaceWriter().Write(workspace, path);
+
+            var written = File.ReadAllBytes(viewPath);
+            AssertCrlfWithBom(written);
+            Assert.Equal(expected, System.Text.Encoding.UTF8.GetString(written, 3, written.Length - 3));
+        }
+        finally
+        {
+            if (Directory.Exists(path)) Directory.Delete(path, true);
+        }
+    }
+
+    [Fact]
+    public void Roundtrip_InPlace_KeepsLfWithoutBomByteForByte()
+    {
+        var path = CopyFixture(Path.Combine(AppContext.BaseDirectory, "TestData", "SavedQueryWorkspace"));
+        try
+        {
+            var viewPath = Path.Combine(path, "Entities", "lab_warehouseitem", "SavedQueries", "{bb01fb09-4170-4450-a3d5-5e320048ecb2}.xml");
+            var original = File.ReadAllBytes(viewPath);
+            Assert.DoesNotContain((byte)'\r', original);
+
+            new XmlWorkspaceWriter().Write(new XmlWorkspaceReader().Load(path), path);
+
+            Assert.Equal(original, File.ReadAllBytes(viewPath));
+        }
+        finally
+        {
+            if (Directory.Exists(path)) Directory.Delete(path, true);
+        }
+    }
+
+    [Theory]
+    [InlineData("\r\n")]
+    [InlineData("\n")]
+    public void Roundtrip_InPlace_KeepsCharacterReferenceCarriageReturns(string newLine)
+    {
+        var path = CopyFixture(CrlfBomPath);
+        try
+        {
+            var entityPath = Path.Combine(path, "Entities", "lab_warehouseitem", "Entity.xml");
+            // &#xA; loads the same as a literal line break, so only &#xD; can come back byte-for-byte.
+            var text = File.ReadAllText(entityPath)
+                .Replace("<EntityColor></EntityColor>", "<EntityColor>one&#xD;two&#xD;\r\nthree</EntityColor>")
+                .Replace("\r\n", newLine);
+            File.WriteAllText(entityPath, text, new System.Text.UTF8Encoding(true));
+            var original = File.ReadAllBytes(entityPath);
+
+            new XmlWorkspaceWriter().Write(new XmlWorkspaceReader().Load(path), path);
+
+            Assert.Equal(original, File.ReadAllBytes(entityPath));
+            Assert.Equal("one\rtwo\r\nthree", XDocument.Load(entityPath).Descendants("EntityColor").Single().Value);
+        }
+        finally
+        {
+            if (Directory.Exists(path)) Directory.Delete(path, true);
+        }
+    }
+
+    [Fact]
+    public void Write_IndentedDocument_KeepsCharacterReferenceCarriageReturns()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"roundtrip-cr-{Guid.NewGuid():N}");
+        try
+        {
+            WriteMinimalEntityWorkspace(path, "TestSolution", "Account");
+            var entityPath = Path.Combine(path, "Entities", "account", "Entity.xml");
+            File.WriteAllText(entityPath,
+                """<?xml version="1.0" encoding="utf-8"?><Entity><EntityInfo><entity Name="account"><EntitySetName>accounts</EntitySetName><EntityColor>one&#xD;two&#xD;&#xA;three</EntityColor><attributes /></entity></EntityInfo></Entity>""");
+
+            new XmlWorkspaceWriter().Write(new XmlWorkspaceReader().Load(path), path);
+
+            Assert.Equal("one\rtwo\r\nthree", XDocument.Load(entityPath).Descendants("EntityColor").Single().Value);
+        }
+        finally
+        {
+            if (Directory.Exists(path)) Directory.Delete(path, true);
+        }
+    }
+
+    // The same repository checked out on Windows (CRLF) and on macOS or Linux (LF), with and without a BOM.
+    [Theory]
+    [InlineData("\r\n", true)]
+    [InlineData("\r\n", false)]
+    [InlineData("\n", true)]
+    [InlineData("\n", false)]
+    public void Roundtrip_InPlace_AnyCheckout_KeepsEveryFileByteForByte(string newLine, bool withBom)
+    {
+        var path = CopyFixture(CrlfBomPath, newLine, withBom);
+        try
+        {
+            var files = Directory.GetFiles(path, "*.xml", SearchOption.AllDirectories);
+            var original = files.ToDictionary(file => file, File.ReadAllBytes);
+
+            new XmlWorkspaceWriter().Write(new XmlWorkspaceReader().Load(path), path);
+
+            Assert.Equal(files.OrderBy(f => f), Directory.GetFiles(path, "*.xml", SearchOption.AllDirectories).OrderBy(f => f));
+            Assert.All(files, file => Assert.Equal(original[file], File.ReadAllBytes(file)));
+        }
+        finally
+        {
+            if (Directory.Exists(path)) Directory.Delete(path, true);
+        }
+    }
+
+    // A caller on Windows builds values with Environment.NewLine (CRLF); the file must not depend on that.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Write_ValueWithWindowsLineBreaks_WritesSameBytesAsWithLineFeeds(bool cdata)
+    {
+        var fromWindows = WriteViewWithFetchXml(cdata, "\r\n");
+        var fromUnix = WriteViewWithFetchXml(cdata, "\n");
+
+        Assert.Equal(fromUnix, fromWindows);
+        AssertCrlfWithBom(fromWindows);
+        Assert.DoesNotContain("&#xD;", System.Text.Encoding.UTF8.GetString(fromWindows));
+    }
+
+    [Fact]
+    public void Write_NewFilesInWorkspaceWithoutFiles_UseCrlfWithBom()
+    {
+        var workspace = new Workspace("in-memory");
+        workspace.AddSolution(new Solution
+        {
+            UniqueName = "InMemorySolution",
+            Version = "1.0",
+            Publisher = new Publisher { UniqueName = "test", Prefix = "test" }
+        });
+        workspace.AddEntity(NewEntity("test_contact"));
+
+        var outputPath = Path.Combine(Path.GetTempPath(), $"writer-new-{Guid.NewGuid():N}");
+        try
+        {
+            new XmlWorkspaceWriter().Write(workspace, outputPath);
+
+            AssertCrlfWithBom(File.ReadAllBytes(Path.Combine(outputPath, "Other", "Solution.xml")));
+            AssertCrlfWithBom(File.ReadAllBytes(Path.Combine(outputPath, "Entities", "test_contact", "Entity.xml")));
+        }
+        finally
+        {
+            if (Directory.Exists(outputPath)) Directory.Delete(outputPath, true);
+        }
+    }
+
+    [Theory]
+    [InlineData("\r\n", true)]
+    [InlineData("\n", false)]
+    public void Write_NewFileInLoadedWorkspace_FollowsTheWorkspaceFiles(string newLine, bool withBom)
+    {
+        var path = CopyFixture(CrlfBomPath, newLine, withBom);
+        try
+        {
+            var workspace = new XmlWorkspaceReader().Load(path);
+            workspace.AddEntity(NewEntity("lab_shelf"));
+            new XmlWorkspaceWriter().Write(workspace, path);
+
+            var written = File.ReadAllBytes(Path.Combine(path, "Entities", "lab_shelf", "Entity.xml"));
+            Assert.Equal(withBom, written.Length >= 3 && written[0] == 0xEF && written[1] == 0xBB && written[2] == 0xBF);
+            var text = System.Text.Encoding.UTF8.GetString(written);
+            Assert.Contains(newLine, text);
+            Assert.Equal(newLine == "\n", text.IndexOf('\r') < 0);
+        }
+        finally
+        {
+            if (Directory.Exists(path)) Directory.Delete(path, true);
+        }
+    }
+
+    private static EntityMetadata NewEntity(string logicalName) => new()
+    {
+        LogicalName = logicalName,
+        SchemaName = logicalName,
+        DisplayName = new Label("New Table"),
+        PluralName = new Label("New Tables"),
+        EntitySetName = logicalName + "s",
+        Ownership = OwnershipType.UserOwned,
+        IsCustomEntity = true
+    };
+
+    /// <summary>Rewrites the fixture view's fetchxml as escaped text or CDATA, then sets it from the model.</summary>
+    private static byte[] WriteViewWithFetchXml(bool cdata, string newLine)
+    {
+        var path = CopyFixture(CrlfBomPath);
+        try
+        {
+            var viewPath = Path.Combine(path, "Entities", "lab_warehouseitem", "SavedQueries", "{bb01fb09-4170-4450-a3d5-5e320048ecb2}.xml");
+            var text = File.ReadAllText(viewPath);
+            var start = text.IndexOf("<fetchxml>", StringComparison.Ordinal) + "<fetchxml>".Length;
+            var end = text.IndexOf("</fetchxml>", StringComparison.Ordinal);
+            const string fetch = "<fetch><entity name=\"lab_warehouseitem\" /></fetch>";
+            var content = cdata ? $"<![CDATA[{fetch}]]>" : System.Security.SecurityElement.Escape(fetch);
+            File.WriteAllText(viewPath, text[..start] + content + text[end..], new System.Text.UTF8Encoding(true));
+
+            var workspace = new XmlWorkspaceReader().Load(path);
+            var view = Assert.Single(workspace.Views);
+            view.FetchXml = string.Join(newLine, "<fetch>", "  <entity name=\"lab_warehouseitem\" />", "</fetch>");
+            new XmlWorkspaceWriter().Write(workspace, path);
+
+            return File.ReadAllBytes(viewPath);
+        }
+        finally
+        {
+            if (Directory.Exists(path)) Directory.Delete(path, true);
+        }
+    }
+
+    private static void AssertCrlfWithBom(byte[] bytes)
+    {
+        Assert.True(bytes.Length > 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF, "Expected a UTF-8 BOM.");
+        var text = System.Text.Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3);
+        Assert.Contains("\r\n", text);
+        Assert.DoesNotContain("\n", text.Replace("\r\n", string.Empty));
+        Assert.DoesNotContain("\r", text.Replace("\r\n", string.Empty));
+    }
+
+    private static string CopyFixture(string source)
+    {
+        var target = Path.Combine(Path.GetTempPath(), $"roundtrip-fixture-{Guid.NewGuid():N}");
+        foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+        {
+            var destination = Path.Combine(target, Path.GetRelativePath(source, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            File.Copy(file, destination);
+        }
+
+        return target;
+    }
+
+    /// <summary>Copies a fixture and rewrites every XML file in it with the given line break and BOM.</summary>
+    private static string CopyFixture(string source, string newLine, bool withBom)
+    {
+        var target = CopyFixture(source);
+        foreach (var file in Directory.EnumerateFiles(target, "*.xml", SearchOption.AllDirectories))
+        {
+            var text = File.ReadAllText(file).Replace("\r\n", "\n").Replace("\n", newLine);
+            File.WriteAllText(file, text, new System.Text.UTF8Encoding(withBom));
+        }
+
+        return target;
+    }
+
     private static void WriteMinimalEntityWorkspace(string path, string solutionName, string entityDisplayName)
     {
         Directory.CreateDirectory(Path.Combine(path, "Other"));
