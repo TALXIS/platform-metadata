@@ -1109,4 +1109,49 @@ public class SchemaValidatorTests
 
         Assert.Contains(results, r => r.Severity == ValidationSeverity.Error && r.Message.Contains("IsExportKey"));
     }
+
+    private static XDocument OneToManyRelationship(string extraElements) => XDocument.Parse($"""
+        <EntityRelationships xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+          <EntityRelationship Name="lk_udpp_fileexplorerconfiguration_createdby">
+            <EntityRelationshipType>OneToMany</EntityRelationshipType>
+            <IsCustomizable>1</IsCustomizable>
+            <IntroducedVersion>1.0.0.0</IntroducedVersion>
+            <IsHierarchical>0</IsHierarchical>
+            <ReferencingEntityName>udpp_FileExplorerConfiguration</ReferencingEntityName>
+            <ReferencedEntityName>SystemUser</ReferencedEntityName>
+            {extraElements}
+            <CascadeAssign>NoCascade</CascadeAssign>
+            <CascadeDelete>NoCascade</CascadeDelete>
+            <CascadeArchive>NoCascade</CascadeArchive>
+            <CascadeReparent>NoCascade</CascadeReparent>
+            <CascadeShare>NoCascade</CascadeShare>
+            <CascadeUnshare>NoCascade</CascadeUnshare>
+            <ReferencingAttributeName>CreatedBy</ReferencingAttributeName>
+          </EntityRelationship>
+        </EntityRelationships>
+        """);
+
+    [Theory]
+    [InlineData("<RelationshipBehavior>None</RelationshipBehavior>")]
+    [InlineData("<RelationshipBehavior>Append, Pointer</RelationshipBehavior>")]
+    [InlineData("<RelationshipBehavior>ParentChild</RelationshipBehavior><RelationType>ParentChild</RelationType>")]
+    [InlineData("<RelationType>Append|Pointer</RelationType>")]
+    public void Relationship_WithRelationshipBehavior_PassesValidation(string extraElements)
+    {
+        // Exports of solution-aware tables write the relationship's RelationshipTypes flags.
+        var results = _validator.ValidateXml(OneToManyRelationship(extraElements), "SystemUser.xml");
+
+        Assert.Empty(results);
+    }
+
+    [Theory]
+    [InlineData("<RelationshipBehavior>Parental</RelationshipBehavior>", "RelationshipBehavior")]
+    [InlineData("<RelationshipBehavior>Append|Pointer</RelationshipBehavior>", "RelationshipBehavior")]
+    [InlineData("<RelationType>Append, Pointer</RelationType>", "RelationType")]
+    public void Relationship_WithUnknownRelationshipBehavior_FailsValidation(string extraElements, string expectedInMessage)
+    {
+        var results = _validator.ValidateXml(OneToManyRelationship(extraElements), "SystemUser.xml");
+
+        Assert.Contains(results, r => r.Severity == ValidationSeverity.Error && r.Message.Contains(expectedInMessage));
+    }
 }
