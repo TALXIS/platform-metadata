@@ -1,6 +1,7 @@
 using System.Xml;
 using System.Xml.Linq;
 using TALXIS.Platform.Metadata.DataMigration;
+using TALXIS.Platform.Metadata.Query.FetchXml;
 
 namespace TALXIS.Platform.Metadata.Validation;
 
@@ -210,21 +211,13 @@ public sealed class CmtDataSchemaValidator
     {
         if (entity.FetchXmlFilter == null) return;
 
-        string? problem = null;
-        try
-        {
-            var root = XDocument.Parse(entity.FetchXmlFilter).Root;
-            if (root == null || root.Name.LocalName != "fetch") problem = $"its root element is <{root?.Name.LocalName}> instead of <fetch>";
-        }
-        catch (XmlException ex)
-        {
-            problem = $"it is not well-formed XML ({ex.Message})";
-        }
+        var filter = FetchXmlDocument.Parse(entity.FetchXmlFilter);
+        if (filter.Root != null) return;
 
-        if (problem == null) return;
-
+        // The filter's position inside data_schema.xml is not kept, so the finding points at the entity.
+        var problem = string.Join(" ", filter.Diagnostics.Select(diagnostic => diagnostic.Message));
         results.Add(CmtFindings.Warning(entity, ValidationDiagnostics.CmtFilterNotFetchXml,
-            $"CMT data_schema.xml entity '{entity.Name}' has a filter that is not FetchXML: {problem}. The CMT GUI cannot open the schema; fix or remove the filter."));
+            $"CMT data_schema.xml entity '{entity.Name}' has a filter that is not FetchXML. {problem} The CMT GUI cannot open the schema; fix or remove the filter."));
     }
 
     private static void ValidateDuplicateFields(CmtSchemaEntity entity, List<ValidationResult> results)

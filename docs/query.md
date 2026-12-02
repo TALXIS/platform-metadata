@@ -1,0 +1,91 @@
+# Query
+
+`TALXIS.Platform.Metadata.Query` works with stored queries (FetchXML in views, rules and filters) without running
+them: reading them, checking them and analysing them. It grows one piece at a time. This note records the rules every
+piece follows. The public API itself is described by the XML documentation and tracked in
+`src/TALXIS.Platform.Metadata.Query/PublicAPI.*.txt`.
+
+## Layout
+
+```
+TALXIS.Platform.Metadata                   core model: EntityMetadata, AttributeMetadata, SourceLocation, Diagnostic,
+                                           IEntityMetadataProvider
+TALXIS.Platform.Metadata.Query (package)
+├── namespace ….Query                      language-neutral: the TXQ codes every query language shares
+└── namespace ….Query.FetchXml             FetchXML: FetchXmlDocument reads text or an XElement into read-only views
+```
+
+- **Reuse the core model.** Query code uses the core's table, column, relationship, position and diagnostic types,
+  and looks tables up through the core's `IEntityMetadataProvider`. When it needs more, the core gains it.
+- **One namespace per language, one language-neutral namespace.** Anything every language needs goes into `.Query`,
+  not into a language's namespace, and language code never depends on another language.
+- **One package while the languages need only the base library.** FetchXML is how Dataverse stores queries, so nearly
+  every consumer needs it. A language that needs a third-party library, such as a SQL or OData parser, gets its own
+  package so FetchXML users don't carry that library.
+- The package references only the core and the base library, which
+  `FetchXmlDocumentTests.QueryPackage_ReferencesOnlyTheBaseLibraryAndTheMetadataCore` checks.
+- The same package serves design time (build validation, tools, an editor) and run time (TALXIS/platform-runtime
+  evaluating stored rules, including in the plug-in sandbox). Nothing in it assumes a file system or a build.
+
+## Reading FetchXML
+
+`FetchXmlDocument.Parse` reads text; `FetchXmlDocument.FromElement` reads a `<fetch>` element that is already loaded,
+keeping its line information. Either way the result is:
+
+- a **kind**: WellFormed, Templated (well-formed, with placeholders such as quick find's `{0}`), Malformed or Empty;
+- read-only **views** of the elements and attributes as written, each with the file, line and column where it starts;
+- every problem as a **diagnostic**. Reading never throws on bad input.
+
+Positions point into the file the query came from: pass the file path, and for text read out of a larger file,
+the line and column where the text starts. Positions mark where an element or attribute starts; they are not ranges.
+
+Reading is safe for untrusted text. Document type definitions are refused, so entities never expand and nothing
+outside the text is loaded. Text longer than one million characters or nested more than 256 levels deep is not read,
+because loading XML takes time that grows with the square of its depth. Both limits are options.
+
+The views describe XML, not FetchXML: whether an element, attribute, operator or value is valid FetchXML is checked
+separately.
+
+## Diagnostics
+
+Problems are reported with the core `Diagnostic`: a stable code, a severity (Error or Warning), a message and an
+optional `SourceLocation`. At design time the location points into a solution file; at run time, for a query stored in
+a record, it points into the query text and the file path is empty. Workspace validation reports them as
+`ValidationResult`s; the CMT filter check is the first to do so.
+
+- **Callers decide from the code, never the message.** Codes use the `TXQ` prefix (`TXR` belongs to platform-runtime
+  and `TXM` to `TALXIS.Platform.Metadata.Validation`) and keep their meaning forever.
+- **Codes are language-neutral.** A problem any query language can have gets one code in `QueryDiagnosticCodes`, and
+  every language reports it with that code: invalid syntax (TXQ001), empty (TXQ002), over a limit (TXQ003), not
+  supported (TXQ004). The message says what exactly is wrong. A problem that exists in only one language gets a code
+  registered in that language's namespace.
+- **No exceptions for bad queries.** Reading and checking return diagnostics. A caller that has to fail, such as an
+  API, decides that at its own boundary.
+
+| Codes | Problems |
+|---|---|
+| TXQ001–019 | reading a query: syntax, empty, limits, unsupported constructs (shared) |
+| TXQ020–099 | a language's vocabulary, for FetchXML its elements, attributes, enum values and operator names |
+| TXQ100–149 | binding FetchXML to the query model |
+| TXQ150–199 | semantic checks |
+| TXQ200–299 | profile checks: what a given engine supports |
+| TXQ300–399 | checks against table and column metadata |
+| TXQ600–619 | rewriting a query for a server-side check |
+
+## Runs in the plug-in sandbox
+
+The package targets `netstandard2.0` and `net462`, the framework of the Dataverse plug-in sandbox, and must
+behave the same everywhere it runs. The build enforces it:
+
+| Rule | Enforced by |
+|---|---|
+| No dynamic code, file or network I/O, ambient clock or time zone, culture-sensitive string APIs, Regex without a timeout, random numbers, generated ids or threads of their own | `src/TALXIS.Platform.Metadata.Query/BannedSymbols.txt` (RS0030 is an error) |
+| Every public API change is deliberate | `PublicAPI.Shipped.txt` / `PublicAPI.Unshipped.txt` (RS0016 and RS0017 are errors) |
+| No package dependencies | every `PackageReference` in the project is `PrivateAssets="all"` |
+
+## Conventions
+
+- Invalid input produces a result or a diagnostic, not an exception. Exceptions are for programming errors such as a
+  null argument.
+- Types are sealed and read-only unless they are options; enums only ever gain values.
+- The package ships with the regular releases of this repository, versioned together with the other packages.

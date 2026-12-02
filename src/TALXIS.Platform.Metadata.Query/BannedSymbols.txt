@@ -1,0 +1,82 @@
+# APIs the query package must not use, so it stays safe in the Dataverse plug-in sandbox and deterministic
+# (BannedApiAnalyzers; RS0030 is an error). See docs/query.md.
+# Format: <DocumentationCommentId>;<reason>.
+
+# --- No dynamic code generation ---
+N:System.Reflection.Emit;Dynamic code generation is not allowed in the Dataverse plug-in sandbox or AOT/WASM hosts
+M:System.Linq.Expressions.LambdaExpression.Compile;Compiling expression trees emits code; interpret the model instead
+M:System.Linq.Expressions.LambdaExpression.Compile(System.Boolean);Compiling expression trees emits code; interpret the model instead
+M:System.Linq.Expressions.Expression`1.Compile;Compiling expression trees emits code; interpret the model instead
+M:System.Linq.Expressions.Expression`1.Compile(System.Boolean);Compiling expression trees emits code; interpret the model instead
+M:System.Reflection.Assembly.Load(System.Byte[]);Loading assemblies at run time is not allowed
+M:System.Reflection.Assembly.LoadFrom(System.String);Loading assemblies at run time is not allowed
+M:System.Reflection.Assembly.LoadFile(System.String);Loading assemblies at run time is not allowed
+
+# --- No I/O: callers pass text, streams of their own, or ports ---
+T:System.IO.File;No file system access; take text or a port from the caller
+T:System.IO.FileInfo;No file system access; take text or a port from the caller
+T:System.IO.FileStream;No file system access; take text or a port from the caller
+T:System.IO.Directory;No file system access; take text or a port from the caller
+T:System.IO.DirectoryInfo;No file system access; take text or a port from the caller
+M:System.Xml.Linq.XDocument.Load(System.String);No file system or network access; parse text instead
+M:System.Xml.Linq.XDocument.Load(System.String,System.Xml.Linq.LoadOptions);No file system or network access; parse text instead
+M:System.Xml.Linq.XElement.Load(System.String);No file system or network access; parse text instead
+M:System.Xml.Linq.XElement.Load(System.String,System.Xml.Linq.LoadOptions);No file system or network access; parse text instead
+M:System.Xml.XmlReader.Create(System.String);No file system or network access; read from a TextReader instead
+M:System.Xml.XmlReader.Create(System.String,System.Xml.XmlReaderSettings);No file system or network access; read from a TextReader instead
+T:System.Net.WebClient;No network access; use a port
+T:System.Net.WebRequest;No network access; use a port
+T:System.Net.Http.HttpClient;No network access; use a port
+M:System.Environment.GetEnvironmentVariable(System.String);No ambient configuration; take options from the caller
+T:System.Console;No console output; report diagnostics instead
+
+# --- Deterministic time: take the clock and time zone from the evaluation context ---
+P:System.DateTime.Now;Take the current time from the caller's context
+P:System.DateTime.UtcNow;Take the current time from the caller's context
+P:System.DateTime.Today;Take the current time from the caller's context
+P:System.DateTimeOffset.Now;Take the current time from the caller's context
+P:System.DateTimeOffset.UtcNow;Take the current time from the caller's context
+P:System.TimeZoneInfo.Local;Take the time zone from the caller's context
+
+# --- Culture-invariant: never depend on the thread culture ---
+P:System.Globalization.CultureInfo.CurrentCulture;Use CultureInfo.InvariantCulture or an explicit culture/collation
+P:System.Globalization.CultureInfo.CurrentUICulture;Use CultureInfo.InvariantCulture or an explicit culture/collation
+M:System.String.ToLower;Use ToLowerInvariant or an explicit culture
+M:System.String.ToUpper;Use ToUpperInvariant or an explicit culture
+M:System.Char.ToLower(System.Char);Use char.ToLowerInvariant
+M:System.Char.ToUpper(System.Char);Use char.ToUpperInvariant
+M:System.String.Compare(System.String,System.String);Pass a StringComparison
+M:System.String.Compare(System.String,System.String,System.Boolean);Pass a StringComparison
+M:System.String.StartsWith(System.String);Pass a StringComparison
+M:System.String.EndsWith(System.String);Pass a StringComparison
+M:System.String.IndexOf(System.String);Pass a StringComparison
+M:System.String.CompareTo(System.String);Use string.CompareOrdinal or a StringComparer
+M:System.String.Format(System.String,System.Object);Pass CultureInfo.InvariantCulture
+M:System.String.Format(System.String,System.Object,System.Object);Pass CultureInfo.InvariantCulture
+M:System.String.Format(System.String,System.Object,System.Object,System.Object);Pass CultureInfo.InvariantCulture
+M:System.String.Format(System.String,System.Object[]);Pass CultureInfo.InvariantCulture
+
+# --- Regex only with a timeout ---
+M:System.Text.RegularExpressions.Regex.#ctor(System.String);Pass a match timeout
+M:System.Text.RegularExpressions.Regex.#ctor(System.String,System.Text.RegularExpressions.RegexOptions);Pass a match timeout
+M:System.Text.RegularExpressions.Regex.IsMatch(System.String,System.String);Use an overload with a match timeout
+M:System.Text.RegularExpressions.Regex.IsMatch(System.String,System.String,System.Text.RegularExpressions.RegexOptions);Use an overload with a match timeout
+M:System.Text.RegularExpressions.Regex.Match(System.String,System.String);Use an overload with a match timeout
+M:System.Text.RegularExpressions.Regex.Match(System.String,System.String,System.Text.RegularExpressions.RegexOptions);Use an overload with a match timeout
+M:System.Text.RegularExpressions.Regex.Matches(System.String,System.String);Use an overload with a match timeout
+M:System.Text.RegularExpressions.Regex.Matches(System.String,System.String,System.Text.RegularExpressions.RegexOptions);Use an overload with a match timeout
+M:System.Text.RegularExpressions.Regex.Replace(System.String,System.String,System.String);Use an overload with a match timeout
+M:System.Text.RegularExpressions.Regex.Replace(System.String,System.String,System.String,System.Text.RegularExpressions.RegexOptions);Use an overload with a match timeout
+M:System.Text.RegularExpressions.Regex.Split(System.String,System.String);Use an overload with a match timeout
+M:System.Text.RegularExpressions.Regex.Split(System.String,System.String,System.Text.RegularExpressions.RegexOptions);Use an overload with a match timeout
+
+# --- Deterministic: the same input gives the same output ---
+M:System.Guid.NewGuid;Take identifiers from the input or the caller; generated ids make results differ between runs
+T:System.Random;Results must not depend on random numbers
+
+# --- No threads of our own: the sandbox and the callers own scheduling ---
+T:System.Threading.Thread;Do not create or block threads; the host owns scheduling
+M:System.Threading.Tasks.Task.Run(System.Action);Do not schedule work on the thread pool; the host owns scheduling
+M:System.Threading.Tasks.Task.Run``1(System.Func{``0});Do not schedule work on the thread pool; the host owns scheduling
+M:System.Threading.Tasks.Task.Run(System.Func{System.Threading.Tasks.Task});Do not schedule work on the thread pool; the host owns scheduling
+M:System.Threading.Tasks.Task.Run``1(System.Func{System.Threading.Tasks.Task{``0}});Do not schedule work on the thread pool; the host owns scheduling

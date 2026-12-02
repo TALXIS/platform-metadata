@@ -1,0 +1,43 @@
+#nullable enable
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlAttribute
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlAttribute.Location.get -> TALXIS.Platform.Metadata.SourceLocation?
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlAttribute.Name.get -> string!
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlAttribute.Value.get -> string!
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocument
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocument.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Diagnostic!>!
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocument.Kind.get -> TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocumentKind
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocument.Root.get -> TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlElement?
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocumentKind
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocumentKind.Empty = 3 -> TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocumentKind
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocumentKind.Malformed = 2 -> TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocumentKind
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocumentKind.Templated = 1 -> TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocumentKind
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocumentKind.WellFormed = 0 -> TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocumentKind
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlElement
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlElement.Attributes.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlAttribute!>!
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlElement.Children.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlElement!>!
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlElement.FindAttribute(string! name) -> TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlAttribute?
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlElement.Location.get -> TALXIS.Platform.Metadata.SourceLocation?
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlElement.Name.get -> string!
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlElement.Parent.get -> TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlElement?
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlElement.Text.get -> string?
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.FetchXmlReadOptions() -> void
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.FilePath.get -> string!
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.FilePath.set -> void
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.MaxDepth.get -> int
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.MaxDepth.set -> void
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.MaxLength.get -> int
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.MaxLength.set -> void
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.StartColumn.get -> int
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.StartColumn.set -> void
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.StartLine.get -> int
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.StartLine.set -> void
+TALXIS.Platform.Metadata.Query.QueryDiagnosticCodes
+const TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.DefaultMaxDepth = 256 -> int
+const TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.DefaultMaxLength = 1000000 -> int
+const TALXIS.Platform.Metadata.Query.QueryDiagnosticCodes.Empty = "TXQ002" -> string!
+const TALXIS.Platform.Metadata.Query.QueryDiagnosticCodes.InvalidSyntax = "TXQ001" -> string!
+const TALXIS.Platform.Metadata.Query.QueryDiagnosticCodes.LimitExceeded = "TXQ003" -> string!
+const TALXIS.Platform.Metadata.Query.QueryDiagnosticCodes.NotSupported = "TXQ004" -> string!
+static TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocument.FromElement(System.Xml.Linq.XElement! element, TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions? options = null) -> TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocument!
+static TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocument.Parse(string? text, TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions? options = null) -> TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocument!
