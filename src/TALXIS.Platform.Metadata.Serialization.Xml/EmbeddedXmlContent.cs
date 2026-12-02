@@ -1,3 +1,4 @@
+using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -19,7 +20,7 @@ internal static class EmbeddedXmlContent
     {
         var content = ContentNodes(host.Nodes());
         if (host.Elements().Any())
-            return string.Concat(content.Select(node => node.ToString(SaveOptions.DisableFormatting)));
+            return string.Concat(content.Select(Serialize));
 
         return string.Concat(content.OfType<XText>().Select(text => text.Value)); // XCData derives from XText
     }
@@ -59,6 +60,29 @@ internal static class EmbeddedXmlContent
         }
 
         ReplaceContent(content, replacement);
+    }
+
+    /// <summary>
+    /// Serializes a node without reformatting and with line feeds, unlike <see cref="XNode.ToString(SaveOptions)"/>,
+    /// which writes <see cref="Environment.NewLine"/> and so returns CRLF on Windows.
+    /// </summary>
+    private static string Serialize(XNode node)
+    {
+        var settings = new XmlWriterSettings
+        {
+            OmitXmlDeclaration = true,
+            ConformanceLevel = ConformanceLevel.Fragment,
+            NewLineChars = "\n",
+            NewLineHandling = NewLineHandling.Replace,
+        };
+
+        var builder = new StringBuilder();
+        using (var writer = XmlWriter.Create(builder, settings))
+        {
+            node.WriteTo(writer);
+        }
+
+        return builder.ToString();
     }
 
     /// <summary>Swaps the content nodes for <paramref name="replacement"/>, keeping the indentation around them.</summary>

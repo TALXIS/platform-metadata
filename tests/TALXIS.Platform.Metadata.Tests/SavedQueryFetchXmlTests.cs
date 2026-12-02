@@ -51,6 +51,26 @@ public class SavedQueryFetchXmlTests
         Assert.True(Fetch == LoadView(workspace.Path).FetchXml, encoding);
     }
 
+    public static TheoryData<string, string> MultilineEncodings => new()
+    {
+        { "element", MultilineFetch },
+        { "element-crlf", MultilineFetch.Replace("\n", "\r\n") },
+        { "cdata", $"<![CDATA[{MultilineFetch}]]>" },
+        { "text", EscapeText(MultilineFetch) },
+    };
+
+    private const string MultilineFetch =
+        "<fetch version=\"1.0\" mapping=\"logical\">\n  <entity name=\"lab_warehouseitem\">\n    <attribute name=\"lab_name\" />\n  </entity>\n</fetch>";
+
+    [Theory]
+    [MemberData(nameof(MultilineEncodings))]
+    public void Reader_MultilineQuery_HasLineFeedsOnEveryPlatformAndEncoding(string encoding, string content)
+    {
+        using var workspace = TempWorkspace.WithFetchXml(content);
+
+        Assert.True(MultilineFetch == LoadView(workspace.Path).FetchXml, encoding);
+    }
+
     [Theory]
     [InlineData("\n      <![CDATA[" + Fetch + "]]>\n    ", Fetch)]
     [InlineData("", "")]
@@ -142,7 +162,7 @@ public class SavedQueryFetchXmlTests
         var fetchXml = WriteChanged("\n      <![CDATA[<fetch>]]>&lt;entity name=\"account\" /&gt;<![CDATA[</fetch>]]>\n    ", ChangedFetch);
 
         Assert.Equal(ChangedFetch, Assert.Single(fetchXml.Nodes().OfType<XCData>()).Value);
-        Assert.Empty(fetchXml.Nodes().OfType<XText>().Where(text => text is not XCData && !string.IsNullOrWhiteSpace(text.Value)));
+        Assert.DoesNotContain(fetchXml.Nodes().OfType<XText>(), text => text is not XCData && !string.IsNullOrWhiteSpace(text.Value));
     }
 
     [Fact]
