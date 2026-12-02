@@ -1,9 +1,8 @@
 # Query
 
 The query packages work with stored queries (FetchXML in views, rules and filters) without running them: reading
-them, checking them and analysing them. They are in **preview** and grow one piece at a time. This note records the
-rules every piece follows. The public API itself is described by the XML documentation and tracked in each project's
-`PublicAPI.*.txt`.
+them, checking them and analysing them. They grow one piece at a time. This note records the rules every piece
+follows. The public API itself is described by the XML documentation and tracked in each project's `PublicAPI.*.txt`.
 
 ## Packages
 

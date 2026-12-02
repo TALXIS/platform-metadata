@@ -9,7 +9,7 @@
     <RootNamespace>TALXIS.Platform.Metadata.Query.FetchXml</RootNamespace>
     <PackageId>TALXIS.Platform.Metadata.Query.FetchXml</PackageId>
     <Title>TALXIS Platform Metadata Query FetchXml</Title>
-    <Description>Preview. Reads FetchXML (the query language of Dataverse views and rules) into read-only views with file positions, reporting problems as diagnostics instead of throwing. Safe to load in the Dataverse plug-in sandbox.</Description>
+    <Description>Reads FetchXML (the query language of Dataverse views and rules) into read-only views with file positions, reporting problems as diagnostics instead of throwing. Safe to load in the Dataverse plug-in sandbox.</Description>
     <!-- Public API changes must be declared in PublicAPI.*.txt; banned APIs keep the package sandbox-safe (docs/query.md). -->
     <WarningsAsErrors>$(WarningsAsErrors);RS0016;RS0017;RS0030</WarningsAsErrors>
   </PropertyGroup>
