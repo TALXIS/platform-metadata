@@ -248,14 +248,10 @@ public sealed class XmlWorkspaceReader
         entity.ExternalCollectionName = entityInfo.Element("ExternalCollectionName")?.Value;
         entity.EntityColor = entityInfo.Element("EntityColor")?.Value;
 
+        // A missing mask keeps the model default; one Dataverse is not known to write is left unspecified, not guessed.
         var ownership = entityInfo.Element("OwnershipTypeMask")?.Value;
-        entity.Ownership = ownership switch
-        {
-            "UserOwned" => OwnershipType.UserOwned,
-            "OrganizationOwned" => OwnershipType.OrganizationOwned,
-            "None" => OwnershipType.None,
-            _ => OwnershipType.UserOwned
-        };
+        if (ownership != null)
+            entity.Ownership = OwnershipTypeXml.Parse(ownership) ?? OwnershipTypeXml.Unrecognized;
 
         // Determine IsCustomEntity from entity name convention (has publisher prefix)
         entity.IsCustomEntity = logicalName.Contains('_');
@@ -1396,7 +1392,22 @@ public sealed class XmlWorkspaceReader
         return int.TryParse(value, out var result) ? result : null;
     }
 
-    private static XDocument LoadDocument(string filePath) => XDocument.Load(filePath, XmlLoadOptions);
+    /// <summary>
+    /// Loads an XML file and records its BOM and line break on the document, so the writer can give the file
+    /// back with the same bytes.
+    /// </summary>
+    private static XDocument LoadDocument(string filePath)
+    {
+        var bytes = File.ReadAllBytes(filePath);
+        XDocument doc;
+        using (var stream = new MemoryStream(bytes, writable: false))
+        {
+            doc = XDocument.Load(stream, XmlLoadOptions);
+        }
+
+        XmlFileFormat.Detect(bytes, doc).AttachTo(doc);
+        return doc;
+    }
 
     private static SourceLocation CreateSourceLocation(string filePath, XObject? source)
     {
