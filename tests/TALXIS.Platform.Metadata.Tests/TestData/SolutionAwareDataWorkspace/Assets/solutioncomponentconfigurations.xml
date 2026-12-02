@@ -1,0 +1,11 @@
+<solutioncomponentconfigurations>
+  <solutioncomponentconfiguration entityid.logicalname="udpp_fileexplorerconfiguration">
+    <allowexportkeywithoutprefix>0</allowexportkeywithoutprefix>
+    <fileformat>0</fileformat>
+    <filescope>1</filescope>
+    <iscustomizable>1</iscustomizable>
+    <name>udpp_fileexplorerconfiguration</name>
+    <statecode>0</statecode>
+    <statuscode>1</statuscode>
+  </solutioncomponentconfiguration>
+</solutioncomponentconfigurations>

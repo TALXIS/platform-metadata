@@ -162,5 +162,10 @@ public enum OwnershipType
     /// <summary>
     /// Records are owned by the organization.
     /// </summary>
-    OrganizationOwned
+    OrganizationOwned,
+
+    /// <summary>
+    /// Records belong to a business unit. Only system tables, such as systemuser and team, use it.
+    /// </summary>
+    BusinessOwned
 }
