@@ -162,7 +162,7 @@ public class SavedQueryFetchXmlTests
         var fetchXml = WriteChanged("\n      <![CDATA[<fetch>]]>&lt;entity name=\"account\" /&gt;<![CDATA[</fetch>]]>\n    ", ChangedFetch);
 
         Assert.Equal(ChangedFetch, Assert.Single(fetchXml.Nodes().OfType<XCData>()).Value);
-        Assert.Empty(fetchXml.Nodes().OfType<XText>().Where(text => text is not XCData && !string.IsNullOrWhiteSpace(text.Value)));
+        Assert.DoesNotContain(fetchXml.Nodes().OfType<XText>(), text => text is not XCData && !string.IsNullOrWhiteSpace(text.Value));
     }
 
     [Fact]
