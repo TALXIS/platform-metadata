@@ -18,7 +18,6 @@
     <ProjectReference Include="../../src/TALXIS.Platform.Metadata/TALXIS.Platform.Metadata.csproj" />
     <ProjectReference Include="../../src/TALXIS.Platform.Metadata.DataMigration/TALXIS.Platform.Metadata.DataMigration.csproj" />
     <ProjectReference Include="../../src/TALXIS.Platform.Metadata.Packaging/TALXIS.Platform.Metadata.Packaging.csproj" />
-    <ProjectReference Include="../../src/TALXIS.Platform.Metadata.Query.FetchXml/TALXIS.Platform.Metadata.Query.FetchXml.csproj" />
     <ProjectReference Include="../../src/TALXIS.Platform.Metadata.Query/TALXIS.Platform.Metadata.Query.csproj" />
     <ProjectReference Include="../../src/TALXIS.Platform.Metadata.Serialization.Xml/TALXIS.Platform.Metadata.Serialization.Xml.csproj" />
     <ProjectReference Include="../../src/TALXIS.Platform.Metadata.Validation/TALXIS.Platform.Metadata.Validation.csproj" />

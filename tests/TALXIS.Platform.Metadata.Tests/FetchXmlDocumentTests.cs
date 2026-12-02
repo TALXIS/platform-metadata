@@ -419,14 +419,13 @@ public class FetchXmlDocumentTests
         Assert.All(codes, code => Assert.InRange(int.Parse(code.Substring(3)), 1, 19));
     }
 
-    [Theory]
-    [InlineData(typeof(QueryDiagnosticCodes), new[] { "netstandard" })]
-    [InlineData(typeof(FetchXmlDocument), new[] { "netstandard", "TALXIS.Platform.Metadata", "TALXIS.Platform.Metadata.Query" })]
-    public void QueryPackages_ReferenceOnlyTheBaseLibraryAndThisRepository(Type type, string[] allowed)
+    [Fact]
+    public void QueryPackage_ReferencesOnlyTheBaseLibraryAndTheMetadataCore()
     {
-        var references = type.Assembly.GetReferencedAssemblies().Select(name => name.Name).ToList();
+        var references = typeof(FetchXmlDocument).Assembly.GetReferencedAssemblies().Select(name => name.Name).ToList();
 
-        Assert.All(references, name => Assert.True(allowed.Contains(name),
-            $"{type.Assembly.GetName().Name} references {name}; it may depend only on {string.Join(", ", allowed)}."));
+        Assert.Same(typeof(QueryDiagnosticCodes).Assembly, typeof(FetchXmlDocument).Assembly);
+        Assert.All(references, name => Assert.True(name is "netstandard" or "TALXIS.Platform.Metadata",
+            $"TALXIS.Platform.Metadata.Query references {name}; it may depend only on the base library and the metadata core."));
     }
 }

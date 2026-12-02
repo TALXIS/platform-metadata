@@ -1,4 +1,4 @@
-# APIs the query packages must not use, so they stay safe in the Dataverse plug-in sandbox and deterministic
+# APIs the query package must not use, so it stays safe in the Dataverse plug-in sandbox and deterministic
 # (BannedApiAnalyzers; RS0030 is an error). See docs/query.md.
 # Format: <DocumentationCommentId>;<reason>.
 

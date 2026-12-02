@@ -9,9 +9,8 @@
     <RootNamespace>TALXIS.Platform.Metadata.Query</RootNamespace>
     <PackageId>TALXIS.Platform.Metadata.Query</PackageId>
     <Title>TALXIS Platform Metadata Query</Title>
-    <Description>Language-neutral building blocks for working with stored queries without running them, starting with the codes of problems that any query language can have. Safe to load in the Dataverse plug-in sandbox.</Description>
-    <!-- Public API changes must be declared in PublicAPI.*.txt; banned APIs keep the package sandbox-safe (docs/query.md).
-         The FetchXml project links this project's BannedSymbols.txt, so both follow one list. -->
+    <Description>Works with stored queries without running them: reads FetchXML (the query language of Dataverse views and rules) into read-only views with file positions, reporting problems as diagnostics with language-neutral codes instead of throwing. Built on the TALXIS.Platform.Metadata model and safe to load in the Dataverse plug-in sandbox.</Description>
+    <!-- Public API changes must be declared in PublicAPI.*.txt; banned APIs keep the package sandbox-safe (docs/query.md). -->
     <WarningsAsErrors>$(WarningsAsErrors);RS0016;RS0017;RS0030</WarningsAsErrors>
   </PropertyGroup>
 
@@ -31,6 +30,10 @@
   <ItemGroup>
     <!-- System.Net.Http is not part of net462. -->
     <Using Remove="System.Net.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../TALXIS.Platform.Metadata/TALXIS.Platform.Metadata.csproj" />
   </ItemGroup>
 
 </Project>
