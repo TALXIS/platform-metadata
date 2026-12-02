@@ -12,46 +12,35 @@ internal static class EmbeddedXmlContent
 {
     /// <summary>
     /// Returns the embedded document: the nested markup serialized without reformatting (so the file's own whitespace
-    /// is kept), else the CDATA content, else the text. An element with only whitespace returns an empty string.
+    /// is kept), else the character content (CDATA sections and escaped text, concatenated). Indentation around the
+    /// document is ignored, so an element with only whitespace returns an empty string.
     /// </summary>
     public static string Read(XElement host)
     {
+        var content = ContentNodes(host.Nodes());
         if (host.Elements().Any())
-            return string.Concat(ContentNodes(host.Nodes()).Select(node => node.ToString(SaveOptions.DisableFormatting)));
+            return string.Concat(content.Select(node => node.ToString(SaveOptions.DisableFormatting)));
 
-        if (host.Nodes().OfType<XCData>().Any())
-            return string.Concat(host.Nodes().OfType<XCData>().Select(cdata => cdata.Value));
-
-        return string.IsNullOrWhiteSpace(host.Value) ? string.Empty : host.Value;
+        return string.Concat(content.OfType<XText>().Select(text => text.Value)); // XCData derives from XText
     }
 
     /// <summary>
     /// Stores <paramref name="value"/> in <paramref name="host"/>, leaving the element untouched when the value is unchanged.
-    /// CDATA and escaped text keep their encoding. Nested or empty content is written as nested markup, so the value must be
-    /// well-formed XML with at least one element.
+    /// Character content keeps its encoding: one CDATA section if the file used CDATA (escaped text when the value contains
+    /// <c>]]&gt;</c>), else escaped text. Nested or empty content is written as nested markup, so the value must be a
+    /// well-formed XML document: exactly one root element and no text outside it.
     /// </summary>
-    /// <exception cref="ArgumentException">The value has to be written as nested markup but is not well-formed XML.</exception>
+    /// <exception cref="ArgumentException">The value has to be written as nested markup but is not a well-formed XML document.</exception>
     public static void Write(XElement host, string value)
     {
         if (value == null) throw new ArgumentNullException(nameof(value));
         if (string.Equals(Read(host), value, StringComparison.Ordinal)) return;
 
-        if (!host.Elements().Any() && host.Nodes().OfType<XCData>().ToList() is { Count: > 0 } sections)
+        var content = ContentNodes(host.Nodes());
+        if (!host.Elements().Any() && content.OfType<XText>().Any())
         {
-            if (value.IndexOf("]]>", StringComparison.Ordinal) >= 0)
-            {
-                host.Value = value; // CDATA cannot hold "]]>"; escaped text carries the same value.
-                return;
-            }
-
-            sections[0].Value = value;
-            foreach (var extra in sections.Skip(1)) extra.Remove();
-            return;
-        }
-
-        if (!host.Elements().Any() && !string.IsNullOrWhiteSpace(host.Value))
-        {
-            host.Value = value;
+            var useCData = content.OfType<XCData>().Any() && value.IndexOf("]]>", StringComparison.Ordinal) < 0;
+            ReplaceContent(content, new[] { useCData ? new XCData(value) : new XText(value) });
             return;
         }
 
@@ -61,18 +50,22 @@ internal static class EmbeddedXmlContent
             return;
         }
 
-        var replacement = ParseFragment(value);
-        var existing = ContentNodes(host.Nodes());
-        if (existing.Count == 0)
+        var replacement = ParseDocument(value);
+        if (content.Count == 0)
         {
             host.RemoveNodes();
             host.Add(replacement);
             return;
         }
 
-        // Keep the indentation around the nested markup and swap only the markup itself.
-        existing[0].AddBeforeSelf(replacement);
-        foreach (var node in existing) node.Remove();
+        ReplaceContent(content, replacement);
+    }
+
+    /// <summary>Swaps the content nodes for <paramref name="replacement"/>, keeping the indentation around them.</summary>
+    private static void ReplaceContent(List<XNode> content, IEnumerable<XNode> replacement)
+    {
+        content[0].AddBeforeSelf(replacement);
+        foreach (var node in content) node.Remove();
     }
 
     /// <summary>The nodes without the leading and trailing whitespace-only text that only indents nested markup.</summary>
@@ -89,8 +82,11 @@ internal static class EmbeddedXmlContent
     private static bool IsWhitespaceText(XNode node) =>
         node is XText text && node is not XCData && string.IsNullOrWhiteSpace(text.Value);
 
-    /// <summary>Parses an XML fragment with DTDs prohibited, without its surrounding whitespace.</summary>
-    private static List<XNode> ParseFragment(string value)
+    /// <summary>
+    /// Parses a value that must be an XML document (exactly one root element, no text outside it, DTDs prohibited) and
+    /// returns its nodes without surrounding whitespace.
+    /// </summary>
+    private static List<XNode> ParseDocument(string value)
     {
         var settings = new XmlReaderSettings
         {
@@ -113,9 +109,13 @@ internal static class EmbeddedXmlContent
             throw new ArgumentException($"The value is not well-formed XML: {ex.Message}", nameof(value), ex);
         }
 
-        if (!nodes.OfType<XElement>().Any())
-            throw new ArgumentException("The value contains no XML element.", nameof(value));
+        var content = ContentNodes(nodes);
+        var roots = content.OfType<XElement>().Count();
+        if (roots != 1)
+            throw new ArgumentException($"The value has {roots} root elements; exactly one is required.", nameof(value));
+        if (content.OfType<XText>().Any(text => text is XCData || !string.IsNullOrWhiteSpace(text.Value)))
+            throw new ArgumentException("The value has text outside its root element.", nameof(value));
 
-        return ContentNodes(nodes);
+        return content;
     }
 }

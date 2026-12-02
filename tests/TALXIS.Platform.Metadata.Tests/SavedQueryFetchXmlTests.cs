@@ -129,6 +129,23 @@ public class SavedQueryFetchXmlTests
     }
 
     [Fact]
+    public void Reader_MixedCDataAndText_ReturnsAllCharacterContent()
+    {
+        using var workspace = TempWorkspace.WithFetchXml("<![CDATA[<fetch>]]>&lt;entity name=\"account\" /&gt;<![CDATA[</fetch>]]>");
+
+        Assert.Equal("<fetch><entity name=\"account\" /></fetch>", LoadView(workspace.Path).FetchXml);
+    }
+
+    [Fact]
+    public void Writer_ChangedMixedCDataAndText_BecomesOneCDataSection()
+    {
+        var fetchXml = WriteChanged("\n      <![CDATA[<fetch>]]>&lt;entity name=\"account\" /&gt;<![CDATA[</fetch>]]>\n    ", ChangedFetch);
+
+        Assert.Equal(ChangedFetch, Assert.Single(fetchXml.Nodes().OfType<XCData>()).Value);
+        Assert.Empty(fetchXml.Nodes().OfType<XText>().Where(text => text is not XCData && !string.IsNullOrWhiteSpace(text.Value)));
+    }
+
+    [Fact]
     public void Writer_EmptyElement_GetsNestedMarkupThatPassesValidation()
     {
         using var input = TempWorkspace.WithFetchXml("");
@@ -161,7 +178,10 @@ public class SavedQueryFetchXmlTests
 
     [Theory]
     [InlineData("<fetch><entity name=\"lab_warehouseitem\"></fetch>", "not well-formed")]
-    [InlineData("not a query", "no XML element")]
+    [InlineData("not a query", "0 root elements")]
+    [InlineData("<fetch /><fetch />", "2 root elements")]
+    [InlineData("garbage<fetch />", "text outside its root element")]
+    [InlineData("<fetch /><![CDATA[x]]>", "text outside its root element")]
     [InlineData("<!DOCTYPE fetch [<!ENTITY x \"boom\">]><fetch>&x;</fetch>", "not well-formed")]
     public void Writer_ValueThatCannotBeNested_Throws(string value, string reason)
     {
