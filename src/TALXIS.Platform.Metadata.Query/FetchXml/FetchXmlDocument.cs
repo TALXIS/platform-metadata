@@ -43,7 +43,8 @@ public sealed class FetchXmlDocument
         options ??= new FetchXmlReadOptions();
         var positions = new SourcePositionMap(options.FilePath, options.StartLine, options.StartColumn);
 
-        if (text == null || FetchXmlViewBuilder.IsWhiteSpace(text))
+        // Text over the limit goes straight to the loader, which refuses it without scanning it.
+        if (text == null || (text.Length <= options.MaxLength && FetchXmlViewBuilder.IsWhiteSpace(text)))
             return Failed(FetchXmlDocumentKind.Empty, new Diagnostic(QueryDiagnosticCodes.Empty, DiagnosticSeverity.Error, "The FetchXML is empty.", positions.Start));
 
         var document = FetchXmlTextLoader.Load(text, options, positions, out var problem);

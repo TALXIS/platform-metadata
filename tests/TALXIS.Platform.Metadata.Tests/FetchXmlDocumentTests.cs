@@ -191,6 +191,7 @@ public class FetchXmlDocumentTests
         Assert.Equal(FetchXmlDocumentKind.Malformed, document.Kind);
         var diagnostic = Assert.Single(document.Diagnostics);
         Assert.Equal(QueryDiagnosticCodes.NotSupported, diagnostic.Code);
+        Assert.Equal(new SourceLocation("", 2, 1), diagnostic.Location);
     }
 
     [Theory]
@@ -211,7 +212,28 @@ public class FetchXmlDocumentTests
 
         var diagnostic = Assert.Single(document.Diagnostics);
         Assert.Equal(QueryDiagnosticCodes.NotSupported, diagnostic.Code);
-        Assert.Equal(new SourceLocation("", 1, 1), diagnostic.Location);
+        Assert.Equal(new SourceLocation("", 3, 1), diagnostic.Location);
+    }
+
+    [Theory]
+    [InlineData("<!-- note -->")]
+    [InlineData("<?xml version=\"1.0\"?>")]
+    [InlineData("<?xml version=\"1.0\"?>\n<!-- <!DOCTYPE fetch> -->\n")]
+    [InlineData("<?pi data?>")]
+    public void Parse_NoRootElement_IsASyntaxErrorNotADtd(string text)
+    {
+        var document = FetchXmlDocument.Parse(text);
+
+        Assert.Equal(FetchXmlDocumentKind.Malformed, document.Kind);
+        Assert.Equal(QueryDiagnosticCodes.InvalidSyntax, Assert.Single(document.Diagnostics).Code);
+    }
+
+    [Fact]
+    public void Parse_DtdPosition_CountsEveryKindOfLineBreak()
+    {
+        var document = FetchXmlDocument.Parse("<!-- a -->\r\n<!-- b -->\r<!-- c -->\n  <!DOCTYPE fetch><fetch />", new FetchXmlReadOptions { StartLine = 10, StartColumn = 5 });
+
+        Assert.Equal(new SourceLocation("", 13, 3), Assert.Single(document.Diagnostics).Location);
     }
 
     [Fact]
@@ -233,6 +255,17 @@ public class FetchXmlDocumentTests
         var diagnostic = Assert.Single(document.Diagnostics);
         Assert.Equal(QueryDiagnosticCodes.LimitExceeded, diagnostic.Code);
         Assert.Equal(FetchXmlDocumentKind.WellFormed, FetchXmlDocument.Parse(text).Kind);
+    }
+
+    [Theory]
+    [InlineData(" <fetch />")]
+    [InlineData("  ")]
+    public void Parse_OverTheLimit_IsRefusedBeforeLookingForWhitespace(string tail)
+    {
+        var document = FetchXmlDocument.Parse(new string(' ', 100) + tail, new FetchXmlReadOptions { MaxLength = 50 });
+
+        Assert.Equal(FetchXmlDocumentKind.Malformed, document.Kind);
+        Assert.Equal(QueryDiagnosticCodes.LimitExceeded, Assert.Single(document.Diagnostics).Code);
     }
 
     [Theory]

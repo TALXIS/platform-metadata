@@ -21,7 +21,6 @@ internal static class FetchXmlTextLoader
             return null;
         }
 
-        var elementRead = false;
         try
         {
             // Loading XML takes time that grows with the square of its nesting depth, so a quick linear pass first
@@ -30,9 +29,7 @@ internal static class FetchXmlTextLoader
             {
                 while (reader.Read())
                 {
-                    if (reader.NodeType != XmlNodeType.Element) continue;
-                    elementRead = true;
-                    if (reader.Depth >= options.MaxDepth)
+                    if (reader.NodeType == XmlNodeType.Element && reader.Depth >= options.MaxDepth)
                     {
                         problem = Error(QueryDiagnosticCodes.LimitExceeded, string.Format(CultureInfo.InvariantCulture,
                             "The FetchXML nests elements more than {0} levels deep, so it was not read.", options.MaxDepth),
@@ -48,13 +45,13 @@ internal static class FetchXmlTextLoader
         }
         catch (XmlException exception)
         {
-            // The reader refuses a document type definition before the root element and, unlike every other error,
-            // without a position. Text that only looks like one, inside a comment or CDATA, never gets here.
-            // A DTD can only stand before the root, so the start of the text is where to look.
-            if (!elementRead && exception.LineNumber == 0)
+            // The reader refuses a document type definition without saying so in a way code can rely on (its
+            // message is localized, and other errors, such as a missing root element, also come without a
+            // position). A DTD can only stand before the root element, so look for one there.
+            if (FindDocumentTypeDeclaration(text) is { } dtd)
             {
                 problem = Error(QueryDiagnosticCodes.NotSupported,
-                    "The FetchXML contains a document type definition (<!DOCTYPE>), which is not allowed.", positions.Start);
+                    "The FetchXML contains a document type definition (<!DOCTYPE>), which is not allowed.", positions.Map(dtd.Key, dtd.Value));
                 return null;
             }
 
@@ -62,6 +59,56 @@ internal static class FetchXmlTextLoader
             problem = Error(QueryDiagnosticCodes.InvalidSyntax, "The FetchXML is not well-formed XML: " + WithoutPosition(exception.Message), location);
             return null;
         }
+    }
+
+    /// <summary>
+    /// Returns the 1-based line and column of a <c>&lt;!DOCTYPE</c> that starts a document type declaration, or null.
+    /// It skips what may come before one: whitespace, the XML declaration, processing instructions and comments, so
+    /// <c>&lt;!DOCTYPE</c> inside a comment does not count. Linear in the length of that prolog.
+    /// </summary>
+    internal static KeyValuePair<int, int>? FindDocumentTypeDeclaration(string text)
+    {
+        var i = 0;
+        while (i < text.Length)
+        {
+            var c = text[i];
+            if (c == '\uFEFF' || c == ' ' || c == '\t' || c == '\r' || c == '\n') { i++; continue; }
+
+            if (string.CompareOrdinal(text, i, "<?", 0, 2) == 0)
+            {
+                var end = text.IndexOf("?>", i + 2, StringComparison.Ordinal);
+                if (end < 0) return null;
+                i = end + 2;
+                continue;
+            }
+
+            if (string.CompareOrdinal(text, i, "<!--", 0, 4) == 0)
+            {
+                var end = text.IndexOf("-->", i + 4, StringComparison.Ordinal);
+                if (end < 0) return null;
+                i = end + 3;
+                continue;
+            }
+
+            return string.CompareOrdinal(text, i, "<!DOCTYPE", 0, 9) == 0 ? PositionOf(text, i) : null;
+        }
+
+        return null;
+    }
+
+    /// <summary>The 1-based line and column of an index, counting line breaks the way XML does (CRLF, CR and LF).</summary>
+    private static KeyValuePair<int, int> PositionOf(string text, int index)
+    {
+        int line = 1, lineStart = 0;
+        for (var i = 0; i < index; i++)
+        {
+            if (text[i] == '\n' || (text[i] == '\r' && (i + 1 >= text.Length || text[i + 1] != '\n')))
+            {
+                line++;
+                lineStart = i + 1;
+            }
+        }
+        return new KeyValuePair<int, int>(line, index - lineStart + 1);
     }
 
     private static XmlReader CreateReader(string text) =>
