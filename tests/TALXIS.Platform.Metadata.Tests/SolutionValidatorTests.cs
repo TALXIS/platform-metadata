@@ -158,6 +158,8 @@ public class SolutionValidatorTests
         """<tst_widget tst_name="Default widget"><statecode>0</statecode></tst_widget>""")]
     [InlineData("tst_widgets/tst_code=W1,tst_region=EU/tst_widget.xml",
         """<tst_widget tst_region="EU" tst_code="W1"><statecode>0</statecode></tst_widget>""")]
+    [InlineData("tst_widgets/tst_code=W1,tst_region=EU/tst_widget.xml",
+        """<tst_widget componenttype="0" tst_region="EU" tst_code="W1"><statecode>0</statecode></tst_widget>""")]
     [InlineData("Assets/tst_widgets.xml",
         """<tst_widgets><tst_widget tst_code="W1"><statecode>0</statecode></tst_widget></tst_widgets>""")]
     public void ComponentDataFile_IsNotSchemaValidated(string path, string xml)
@@ -172,6 +174,8 @@ public class SolutionValidatorTests
     [InlineData("udpp_fileexplorerconfigurations/udpp_other_files/udpp_fileexplorerconfiguration.xml", "no root attribute matches the folder")]
     [InlineData("udpp_fileexplorerconfigurations/udpp_fileexplorerconfiguration.xml", "not in a <folder>/<key> subfolder")]
     [InlineData("Assets/udpp_other.xml", "root element differs from the Assets file name")]
+    [InlineData("udpp_fileexplorerconfigurations/udpp_sharepoint_account_files/UDPP_FileExplorerConfiguration.xml", "root element differs from the file name in case")]
+    [InlineData("udpp_more/udpp_fileexplorerconfigurations/udpp_sharepoint_account_files/udpp_fileexplorerconfiguration.xml", "even number of segments: no <entity set>/<key> pair layout")]
     public void UndeclaredRootOutsideComponentDataLayout_ReportsNoSchemaWarning(string path, string because)
     {
         var results = ValidateFiles((path, RecordXml));
@@ -179,6 +183,16 @@ public class SolutionValidatorTests
         var finding = Assert.Single(results, r => r.FilePath != null && r.FilePath.EndsWith(Path.GetFileName(path)));
         Assert.True(finding.Severity == ValidationSeverity.Warning, because);
         Assert.Equal(ValidationDiagnostics.SchemaNotFound, finding.Code);
+    }
+
+    [Theory]
+    [InlineData("Assets/tst_widgets.xml", """<x:tst_widgets xmlns:x="urn:tst"><x:tst_widget /></x:tst_widgets>""")]
+    [InlineData("Assets/solutioncomponentconfigurations.xml", """<SolutionComponentConfigurations />""")]
+    public void ComponentDataLayout_WithNamespacedOrMiscasedRoot_ReportsNoSchemaWarning(string path, string xml)
+    {
+        var results = ValidateFiles((path, xml));
+
+        Assert.Contains(results, r => r.Code == ValidationDiagnostics.SchemaNotFound && r.FilePath!.EndsWith(Path.GetFileName(path)));
     }
 
     [Fact]

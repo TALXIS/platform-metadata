@@ -102,14 +102,24 @@ public sealed class SolutionValidator
     }
 
     /// <summary>
-    /// XSD and JSON checks only, optionally restricted to files matching <paramref name="includeFile"/>.
+    /// XSD and JSON checks of one solution root. Solution component data files are skipped.
     /// </summary>
-    internal void CollectSchemaAndJsonFindings(string directory, List<ValidationResult> results, Func<string, bool>? includeFile = null)
+    internal void CollectSchemaAndJsonFindings(string solutionRootPath, List<ValidationResult> results) =>
+        CollectSchemaAndJsonFindings(solutionRootPath, results, includeFile: null, isSolutionRoot: true);
+
+    /// <summary>
+    /// XSD and JSON checks of the files under <paramref name="directory"/> that belong to no solution and match
+    /// <paramref name="includeFile"/>. Outside a solution no layout marks a file as solution component data.
+    /// </summary>
+    internal void CollectSchemaAndJsonFindingsOutsideSolutions(string directory, List<ValidationResult> results, Func<string, bool> includeFile) =>
+        CollectSchemaAndJsonFindings(directory, results, includeFile, isSolutionRoot: false);
+
+    private void CollectSchemaAndJsonFindings(string directory, List<ValidationResult> results, Func<string, bool>? includeFile, bool isSolutionRoot)
     {
         ValidateFiles(directory, "*.xml", ValidationStage.Schema,
             file => WorkspaceFiles.IsWebResourcePayload(file)
                 ? Array.Empty<ValidationResult>()
-                : _schemaValidator.ValidateFile(file, root => WorkspaceFiles.IsComponentDataFile(directory, file, root)),
+                : _schemaValidator.ValidateFile(file, isSolutionRoot ? root => WorkspaceFiles.IsComponentDataFile(directory, file, root) : null),
             results, includeFile);
 
         ValidateFiles(directory, "*.json", ValidationStage.Json, _jsonValidator.ValidateFile, results, includeFile);

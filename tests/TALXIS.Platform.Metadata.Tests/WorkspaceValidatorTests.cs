@@ -199,6 +199,26 @@ public class WorkspaceValidatorTests
     }
 
     [Fact]
+    public void ValidateDirectory_ComponentDataLayoutOutsideSolutionRoots_ReportsNoSchemaWarning()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"ws-test-scf-outside-{Guid.NewGuid():N}");
+        try
+        {
+            WriteSolution(tempDir, "SolA");
+            Directory.CreateDirectory(Path.Combine(tempDir, "Assets"));
+            File.WriteAllText(Path.Combine(tempDir, "Assets", "settings.xml"), "<settings />");
+
+            var report = new WorkspaceValidator().ValidateDirectory(tempDir);
+
+            Assert.Contains(report.Results, r => r.Code == ValidationDiagnostics.SchemaNotFound && r.FilePath!.EndsWith("settings.xml"));
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
+        }
+    }
+
+    [Fact]
     public void ValidateDirectory_CmtDataSchemaOutsideSolutionRoots_ReportsUpdateCompareError()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"ws-test-cmt-{Guid.NewGuid():N}");

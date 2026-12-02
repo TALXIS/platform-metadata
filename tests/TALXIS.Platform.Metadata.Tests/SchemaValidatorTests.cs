@@ -1080,6 +1080,24 @@ public class SchemaValidatorTests
         Assert.Contains(results, r => r.Severity == ValidationSeverity.Error && r.Message.Contains("entityid.logicalname"));
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void SolutionComponentConfigurations_BlankEntityReference_FailsValidation(string logicalName)
+    {
+        var doc = XDocument.Parse($"""
+            <solutioncomponentconfigurations>
+              <solutioncomponentconfiguration entityid.logicalname="{logicalName}">
+                <name>tst_widget</name>
+              </solutioncomponentconfiguration>
+            </solutioncomponentconfigurations>
+            """);
+
+        var results = _validator.ValidateXml(doc, "solutioncomponentconfigurations.xml");
+
+        Assert.Contains(results, r => r.Severity == ValidationSeverity.Error && r.Message.Contains("entityid.logicalname"));
+    }
+
     [Fact]
     public void EntityKey_WithNonBooleanIsExportKey_FailsValidation()
     {

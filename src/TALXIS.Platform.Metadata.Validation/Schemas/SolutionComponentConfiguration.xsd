@@ -31,7 +31,7 @@
 							<xs:element name="utcconversiontimezonecode" type="xs:int" minOccurs="0" maxOccurs="1" />
 						</xs:all>
 						<!-- Logical name of the configured table (the entityid lookup). -->
-						<xs:attribute name="entityid.logicalname" type="xs:string" use="required" />
+						<xs:attribute name="entityid.logicalname" type="SolutionComponentConfigurationTableNameType" use="required" />
 					</xs:complexType>
 				</xs:element>
 			</xs:sequence>
@@ -74,6 +74,12 @@
 	<xs:simpleType name="SolutionComponentConfigurationNameType">
 		<xs:restriction base="xs:string">
 			<xs:maxLength value="100" />
+		</xs:restriction>
+	</xs:simpleType>
+
+	<xs:simpleType name="SolutionComponentConfigurationTableNameType">
+		<xs:restriction base="xs:token">
+			<xs:minLength value="1" />
 		</xs:restriction>
 	</xs:simpleType>
 

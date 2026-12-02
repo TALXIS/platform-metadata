@@ -50,7 +50,7 @@ public sealed class WorkspaceValidator
                 .Select(root => Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar)
                 .ToArray();
 
-            solutionValidator.CollectSchemaAndJsonFindings(workspacePath, results,
+            solutionValidator.CollectSchemaAndJsonFindingsOutsideSolutions(workspacePath, results,
                 file =>
                 {
                     var fullFile = Path.GetFullPath(file);
