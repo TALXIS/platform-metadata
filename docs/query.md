@@ -12,7 +12,8 @@ TALXIS.Platform.Metadata                   core model: EntityMetadata, Attribute
                                            IEntityMetadataProvider
 TALXIS.Platform.Metadata.Query (package)
 ├── namespace ….Query                      language-neutral: the TXQ codes every query language shares
-└── namespace ….Query.FetchXml             FetchXML: FetchXmlDocument reads text or an XElement into read-only views
+└── namespace ….Query.FetchXml             FetchXML: FetchXmlDocument reads text or an XElement into read-only views;
+                                           FetchXmlSyntaxValidator checks that they use only FetchXML
 ```
 
 - **Reuse the core model.** Query code uses the core's table, column, relationship, position and diagnostic types,
@@ -46,12 +47,37 @@ because loading XML takes time that grows with the square of its depth. Both lim
 The views describe XML, not FetchXML: whether an element, attribute, operator or value is valid FetchXML is checked
 separately.
 
+## Checking FetchXML
+
+`FetchXmlSyntaxValidator.Validate` checks a read document against the FetchXML vocabulary and reports every problem
+with a code from `FetchXmlDiagnosticCodes`:
+
+- each element is a FetchXML element in a place it is allowed, and `<fetch>` has exactly one `<entity>`;
+- each attribute is defined for its element, and the attributes an element needs are there (`name` on `<entity>`,
+  `<link-entity>` and `<attribute>`; `operator` and one of `attribute`, `column` or `alias` on `<condition>`; `attribute`
+  or `alias` on `<order>`);
+- values are one of the allowed choices (`link-type`, filter `type`, aggregates, date grouping, booleans as `true`,
+  `false`, `1` or `0`), whole numbers (`count`, `page`, `top`, `aggregatelimit`), or a condition operator;
+- only `<value>` contains text.
+
+The vocabulary is the FetchXML reference on Microsoft Learn plus the attributes Dataverse writes into saved views (such
+as `build`, `addedby` and `uiname`), so queries Dataverse accepts or exports pass. Names and values are case-sensitive,
+as in XML. Values with placeholders such as `{0}` are not checked. Table and column names need metadata and are
+checked later (TXQ300–399). The operator names live in the vocabulary until the operator catalogue takes them over.
+
+Workspace validation runs both steps on every saved query (`SavedQueryValidator`, stage `Query`), in any of the forms a
+view file holds the query in: nested markup, CDATA or escaped text. Findings point at the line and column in the view
+file; in escaped text a column is off by the characters the escapes before it add. `SavedQuery.xsd` no longer checks
+`<fetchxml>`, so a mistake is reported once, and queries using FetchXML the old `Fetch.xsd` lacked (`valueof`,
+`link-type="any"`, `datasource`, …) pass. A CMT data schema's filter gets the same check, as warnings, because CMT uses
+the filter only when exporting data.
+
 ## Diagnostics
 
 Problems are reported with the core `Diagnostic`: a stable code, a severity (Error or Warning), a message and an
 optional `SourceLocation`. At design time the location points into a solution file; at run time, for a query stored in
 a record, it points into the query text and the file path is empty. Workspace validation reports them as
-`ValidationResult`s; the CMT filter check is the first to do so.
+`ValidationResult`s with the diagnostic's code.
 
 - **Callers decide from the code, never the message.** Codes use the `TXQ` prefix (`TXR` belongs to platform-runtime
   and `TXM` to `TALXIS.Platform.Metadata.Validation`) and keep their meaning forever.
@@ -65,7 +91,7 @@ a record, it points into the query text and the file path is empty. Workspace va
 | Codes | Problems |
 |---|---|
 | TXQ001–019 | reading a query: syntax, empty, limits, unsupported constructs (shared) |
-| TXQ020–099 | a language's vocabulary, for FetchXML its elements, attributes, enum values and operator names |
+| TXQ020–099 | a language's vocabulary; FetchXML uses TXQ020–026: unexpected element, unknown attribute, missing attribute, invalid value, unknown operator, unexpected text, missing element |
 | TXQ100–149 | binding FetchXML to the query model |
 | TXQ150–199 | semantic checks |
 | TXQ200–299 | profile checks: what a given engine supports |

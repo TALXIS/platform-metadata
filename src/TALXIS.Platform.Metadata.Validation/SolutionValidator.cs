@@ -5,7 +5,7 @@ namespace TALXIS.Platform.Metadata.Validation;
 
 /// <summary>
 /// Validates a single solution root with every rule that needs no cross-solution knowledge:
-/// XSD and JSON schema checks, duplicate GUID detection, model load, flow and solution manifest
+/// XSD and JSON schema checks, saved query FetchXML checks, duplicate GUID detection, model load, flow and solution manifest
 /// rules. Relationship rules are workspace-scoped (a relationship and the entity it references
 /// may ship in different solutions), so they live in <see cref="WorkspaceValidator"/>.
 /// <see cref="WorkspaceValidator"/> composes this validator over each solution it discovers;
@@ -15,6 +15,7 @@ public sealed class SolutionValidator
 {
     private readonly SchemaValidator _schemaValidator;
     private readonly JsonValidator _jsonValidator;
+    private readonly SavedQueryValidator _savedQueryValidator = new();
 
     /// <summary>
     /// Creates a validator with freshly compiled embedded schema sets.
@@ -93,33 +94,37 @@ public sealed class SolutionValidator
     }
 
     /// <summary>
-    /// File-level checks for one solution root: XSD schemas, JSON schemas, duplicate GUIDs.
+    /// File-level checks for one solution root: XSD schemas, saved query FetchXML, JSON schemas, duplicate GUIDs.
     /// </summary>
     internal void CollectFileFindings(string solutionRootPath, List<ValidationResult> results)
     {
-        CollectSchemaAndJsonFindings(solutionRootPath, results);
+        CollectFileContentFindings(solutionRootPath, results);
         results.AddRange(WithStage(new GuidValidator().ValidateDirectory(solutionRootPath), ValidationStage.DuplicateGuid));
     }
 
     /// <summary>
-    /// XSD and JSON checks of one solution root. Solution component data files are skipped.
+    /// XSD, saved query FetchXML and JSON checks of one solution root. Solution component data files are skipped by the XSD check.
     /// </summary>
-    internal void CollectSchemaAndJsonFindings(string solutionRootPath, List<ValidationResult> results) =>
-        CollectSchemaAndJsonFindings(solutionRootPath, results, includeFile: null, isSolutionRoot: true);
+    internal void CollectFileContentFindings(string solutionRootPath, List<ValidationResult> results) =>
+        CollectFileContentFindings(solutionRootPath, results, includeFile: null, isSolutionRoot: true);
 
     /// <summary>
-    /// XSD and JSON checks of the files under <paramref name="directory"/> that belong to no solution and match
+    /// XSD, saved query FetchXML and JSON checks of the files under <paramref name="directory"/> that belong to no solution and match
     /// <paramref name="includeFile"/>. Outside a solution no layout marks a file as solution component data.
     /// </summary>
-    internal void CollectSchemaAndJsonFindingsOutsideSolutions(string directory, List<ValidationResult> results, Func<string, bool> includeFile) =>
-        CollectSchemaAndJsonFindings(directory, results, includeFile, isSolutionRoot: false);
+    internal void CollectFileContentFindingsOutsideSolutions(string directory, List<ValidationResult> results, Func<string, bool> includeFile) =>
+        CollectFileContentFindings(directory, results, includeFile, isSolutionRoot: false);
 
-    private void CollectSchemaAndJsonFindings(string directory, List<ValidationResult> results, Func<string, bool>? includeFile, bool isSolutionRoot)
+    private void CollectFileContentFindings(string directory, List<ValidationResult> results, Func<string, bool>? includeFile, bool isSolutionRoot)
     {
         ValidateFiles(directory, "*.xml", ValidationStage.Schema,
             file => WorkspaceFiles.IsWebResourcePayload(file)
                 ? Array.Empty<ValidationResult>()
                 : _schemaValidator.ValidateFile(file, isSolutionRoot ? root => WorkspaceFiles.IsComponentDataFile(directory, file, root) : null),
+            results, includeFile);
+
+        ValidateFiles(directory, "*.xml", ValidationStage.Query,
+            file => WorkspaceFiles.IsWebResourcePayload(file) ? Array.Empty<ValidationResult>() : _savedQueryValidator.ValidateFile(file),
             results, includeFile);
 
         ValidateFiles(directory, "*.json", ValidationStage.Json, _jsonValidator.ValidateFile, results, includeFile);

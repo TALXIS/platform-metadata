@@ -1,0 +1,164 @@
+using Definitions = TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlVocabulary;
+
+namespace TALXIS.Platform.Metadata.Query.FetchXml;
+
+/// <summary>
+/// Checks that a read FetchXML document uses only FetchXML: the elements where they belong, their attributes, the
+/// attributes they need, the values those take and the condition operators. It needs no table metadata, so it does not
+/// check table or column names.
+/// </summary>
+public static class FetchXmlSyntaxValidator
+{
+    /// <summary>
+    /// Checks <paramref name="document"/> and returns every problem, in document order, with the codes in
+    /// <see cref="FetchXmlDiagnosticCodes"/>. A document that was not read (Malformed or Empty) gives no problems here:
+    /// its <see cref="FetchXmlDocument.Diagnostics"/> already say why. Values with placeholders are not checked.
+    /// </summary>
+    /// <param name="document">The document to check.</param>
+    public static IReadOnlyList<Diagnostic> Validate(FetchXmlDocument document)
+    {
+        if (document == null) throw new ArgumentNullException(nameof(document));
+        if (document.Root == null) return Array.Empty<Diagnostic>();
+
+        // The root is <fetch>: FetchXmlDocument reports any other root when reading. Only elements the vocabulary allows
+        // are pushed, so every element taken from the stack has a definition. An explicit stack, not recursion:
+        // FromElement reads documents of any depth.
+        var problems = new List<Diagnostic>();
+        var pending = new Stack<FetchXmlElement>();
+        pending.Push(document.Root);
+        while (pending.Count > 0)
+        {
+            var element = pending.Pop();
+            var definition = Definitions.FindElement(element.Name)!;
+            CheckAttributes(element, definition, problems);
+            CheckText(element, definition, problems);
+
+            var allowed = AllowedChildren(element, definition, problems);
+            for (var i = allowed.Count - 1; i >= 0; i--)
+                pending.Push(allowed[i]);
+        }
+
+        return problems;
+    }
+
+    private static List<FetchXmlElement> AllowedChildren(FetchXmlElement element, Definitions.ElementDefinition definition, List<Diagnostic> problems)
+    {
+        var allowed = new List<FetchXmlElement>(element.Children.Count);
+        var entities = 0;
+        foreach (var child in element.Children)
+        {
+            if (!definition.AllowsChild(child.Name))
+            {
+                var expected = definition.ChildNames.Count == 0
+                    ? $"<{element.Name}> has no child elements."
+                    : $"<{element.Name}> contains only {Join(definition.ChildNames.Select(name => $"<{name}>"))}.";
+                var known = Definitions.FindElement(child.Name) == null ? "is not a FetchXML element" : $"is not allowed in <{element.Name}>";
+                problems.Add(Error(FetchXmlDiagnosticCodes.UnexpectedElement, $"<{child.Name}> {known}. {expected}", child.Location));
+                continue;
+            }
+
+            if (element.Name == Definitions.RootElement && child.Name == Definitions.QueryElement && ++entities > 1)
+            {
+                problems.Add(Error(FetchXmlDiagnosticCodes.UnexpectedElement,
+                    $"<{Definitions.RootElement}> has more than one <{Definitions.QueryElement}>. A query has exactly one; join other tables with <link-entity>.",
+                    child.Location));
+                continue;
+            }
+
+            allowed.Add(child);
+        }
+
+        if (element.Name == Definitions.RootElement && entities == 0)
+        {
+            problems.Add(Error(FetchXmlDiagnosticCodes.MissingElement,
+                $"<{Definitions.RootElement}> has no <{Definitions.QueryElement}>. A query names its table in exactly one <{Definitions.QueryElement} name=\"…\">.",
+                element.Location));
+        }
+
+        return allowed;
+    }
+
+    private static void CheckAttributes(FetchXmlElement element, Definitions.ElementDefinition definition, List<Diagnostic> problems)
+    {
+        foreach (var attribute in element.Attributes)
+        {
+            var attributeDefinition = definition.FindAttribute(attribute.Name);
+            if (attributeDefinition == null)
+            {
+                problems.Add(Error(FetchXmlDiagnosticCodes.UnknownAttribute,
+                    $"<{element.Name}> has no attribute '{attribute.Name}'.", attribute.Location ?? element.Location));
+                continue;
+            }
+
+            CheckValue(element, attribute, attributeDefinition, problems);
+        }
+
+        foreach (var name in definition.RequiredAttributes)
+        {
+            if (element.FindAttribute(name) == null)
+                problems.Add(Error(FetchXmlDiagnosticCodes.MissingAttribute, $"<{element.Name}> needs the attribute '{name}'.", element.Location));
+        }
+
+        if (definition.RequiredOneOf.Count > 0 && !definition.RequiredOneOf.Any(name => element.FindAttribute(name) != null))
+        {
+            problems.Add(Error(FetchXmlDiagnosticCodes.MissingAttribute,
+                $"<{element.Name}> needs one of the attributes {Join(definition.RequiredOneOf.Select(name => $"'{name}'"))}.", element.Location));
+        }
+    }
+
+    private static void CheckValue(FetchXmlElement element, FetchXmlAttribute attribute, Definitions.AttributeDefinition definition, List<Diagnostic> problems)
+    {
+        if (definition.Kind == Definitions.ValueKind.Text || FetchXmlViewBuilder.HasPlaceholder(attribute.Value)) return;
+
+        // Typed XML values ignore surrounding whitespace.
+        var value = attribute.Value.Trim(XmlWhiteSpace);
+        var location = attribute.Location ?? element.Location;
+        switch (definition.Kind)
+        {
+            case Definitions.ValueKind.Operator:
+                if (!FetchXmlVocabulary.IsOperator(value))
+                    problems.Add(Error(FetchXmlDiagnosticCodes.UnknownOperator, $"'{attribute.Value}' is not a FetchXML condition operator.", location));
+                break;
+            case Definitions.ValueKind.Choice:
+                if (!definition.AllowsChoice(value))
+                    problems.Add(Error(FetchXmlDiagnosticCodes.InvalidAttributeValue,
+                        $"<{element.Name} {attribute.Name}=\"{attribute.Value}\"> is not valid. Use one of {Join(definition.Choices.Select(choice => $"'{choice}'"))}.", location));
+                break;
+            case Definitions.ValueKind.Integer:
+            case Definitions.ValueKind.IntegerOrEmpty:
+                if (!(IsInteger(value) || (value.Length == 0 && definition.Kind == Definitions.ValueKind.IntegerOrEmpty)))
+                    problems.Add(Error(FetchXmlDiagnosticCodes.InvalidAttributeValue,
+                        $"<{element.Name} {attribute.Name}=\"{attribute.Value}\"> is not valid. Use a whole number.", location));
+                break;
+        }
+    }
+
+    private static void CheckText(FetchXmlElement element, Definitions.ElementDefinition definition, List<Diagnostic> problems)
+    {
+        if (definition.AllowsText || element.Text == null || element.Text.Trim(XmlWhiteSpace).Length == 0) return;
+
+        problems.Add(Error(FetchXmlDiagnosticCodes.UnexpectedText,
+            $"<{element.Name}> contains text. Only <value> does; other values go in attributes.", element.Location));
+    }
+
+    private static readonly char[] XmlWhiteSpace = { ' ', '\t', '\r', '\n' };
+
+    // xs:integer: an optional sign and at least one digit, of any length.
+    private static bool IsInteger(string value)
+    {
+        var start = value.Length > 0 && (value[0] == '+' || value[0] == '-') ? 1 : 0;
+        if (start == value.Length) return false;
+        for (var i = start; i < value.Length; i++)
+            if (value[i] < '0' || value[i] > '9') return false;
+        return true;
+    }
+
+    private static string Join(IEnumerable<string> items)
+    {
+        var list = items.ToList();
+        if (list.Count == 1) return list[0];
+        return string.Join(", ", list.Take(list.Count - 1)) + " or " + list[list.Count - 1];
+    }
+
+    private static Diagnostic Error(string code, string message, SourceLocation? location) => new(code, DiagnosticSeverity.Error, message, location);
+}

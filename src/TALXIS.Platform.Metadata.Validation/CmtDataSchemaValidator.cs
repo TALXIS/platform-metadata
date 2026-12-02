@@ -211,13 +211,22 @@ public sealed class CmtDataSchemaValidator
     {
         if (entity.FetchXmlFilter == null) return;
 
+        // The filter's position inside data_schema.xml is not kept, so findings point at the entity.
         var filter = FetchXmlDocument.Parse(entity.FetchXmlFilter);
-        if (filter.Root != null) return;
+        if (filter.Root == null)
+        {
+            var problem = string.Join(" ", filter.Diagnostics.Select(diagnostic => diagnostic.Message));
+            results.Add(CmtFindings.Warning(entity, ValidationDiagnostics.CmtFilterNotFetchXml,
+                $"CMT data_schema.xml entity '{entity.Name}' has a filter that is not FetchXML. {problem} The CMT GUI cannot open the schema; fix or remove the filter."));
+            return;
+        }
 
-        // The filter's position inside data_schema.xml is not kept, so the finding points at the entity.
-        var problem = string.Join(" ", filter.Diagnostics.Select(diagnostic => diagnostic.Message));
-        results.Add(CmtFindings.Warning(entity, ValidationDiagnostics.CmtFilterNotFetchXml,
-            $"CMT data_schema.xml entity '{entity.Name}' has a filter that is not FetchXML. {problem} The CMT GUI cannot open the schema; fix or remove the filter."));
+        // Warnings, like the filter not being FetchXML at all: CMT uses the filter only when exporting data, not when importing it.
+        foreach (var diagnostic in FetchXmlSyntaxValidator.Validate(filter))
+        {
+            results.Add(CmtFindings.Warning(entity, diagnostic.Code,
+                $"CMT data_schema.xml entity '{entity.Name}' has a filter that is not valid FetchXML: {diagnostic.Message} Exporting data with the filter fails; fix or remove it."));
+        }
     }
 
     private static void ValidateDuplicateFields(CmtSchemaEntity entity, List<ValidationResult> results)

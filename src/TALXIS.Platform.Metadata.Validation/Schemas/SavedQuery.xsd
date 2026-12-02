@@ -13,10 +13,11 @@
                         <xs:element name="IsCustomizable" type="SerializedTrueFalse01Type" minOccurs="0" maxOccurs="1" />
                         <xs:element name="CanBeDeleted" type="TrueFalse01Type" minOccurs="0" maxOccurs="1" />
                         <xs:element name="isquickfindquery" type="SerializedTrueFalse01Type" minOccurs="0" maxOccurs="1" />
+                        <!-- The query is checked by SavedQueryValidator (TXQ codes), not by this schema. -->
                         <xs:element name="fetchxml" minOccurs="0" maxOccurs="1">
-                            <xs:complexType>
+                            <xs:complexType mixed="true">
                                 <xs:sequence>
-                                    <xs:element name="fetch" type="FetchType" minOccurs="0" maxOccurs="1" />
+                                    <xs:any processContents="skip" minOccurs="0" maxOccurs="1" />
                                 </xs:sequence>
                             </xs:complexType>
                         </xs:element>

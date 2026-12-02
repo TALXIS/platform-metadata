@@ -59,7 +59,7 @@ internal static class FetchXmlViewBuilder
     }
 
     /// <summary>True when the value holds a placeholder such as <c>{0}</c>, which quick-find views use for the search text.</summary>
-    private static bool HasPlaceholder(string value)
+    internal static bool HasPlaceholder(string value)
     {
         for (var open = value.IndexOf('{'); open >= 0; open = value.IndexOf('{', open + 1))
         {

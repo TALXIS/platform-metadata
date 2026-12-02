@@ -13,7 +13,7 @@ public sealed class WorkspaceValidator
 {
     /// <summary>
     /// Runs all validation checks on a solution workspace directory:
-    /// per-solution checks (XSD, JSON, GUIDs, model rules) plus cross-solution checks.
+    /// per-solution checks (XSD, saved query FetchXML, JSON, GUIDs, model rules) plus cross-solution checks.
     /// </summary>
     /// <param name="workspacePath">Path to the unpacked SolutionPackager workspace.</param>
     /// <returns>A validation report containing all findings and the loaded workspace when loading succeeded.</returns>
@@ -40,7 +40,7 @@ public sealed class WorkspaceValidator
         // visited exactly once. Duplicate GUID detection stays workspace-wide: its component
         // identity rules already tell cross-solution layering apart from real duplicates.
         foreach (var root in solutionRoots)
-            solutionValidator.CollectSchemaAndJsonFindings(root, results);
+            solutionValidator.CollectFileContentFindings(root, results);
 
         if (!workspaceIsSingleRoot)
         {
@@ -50,7 +50,7 @@ public sealed class WorkspaceValidator
                 .Select(root => Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar)
                 .ToArray();
 
-            solutionValidator.CollectSchemaAndJsonFindingsOutsideSolutions(workspacePath, results,
+            solutionValidator.CollectFileContentFindingsOutsideSolutions(workspacePath, results,
                 file =>
                 {
                     var fullFile = Path.GetFullPath(file);
