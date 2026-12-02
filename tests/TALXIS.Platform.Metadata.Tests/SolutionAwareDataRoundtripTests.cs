@@ -46,6 +46,20 @@ public class SolutionAwareDataRoundtripTests
         AssertSameBytes(Path.Combine(FixturePath, file), Path.Combine(output.Path, file));
     }
 
+    [Theory]
+    [MemberData(nameof(XmlFiles))]
+    public void Roundtrip_CrlfExport_IsByteForByte(string file)
+    {
+        using var workspace = TempDirectory.CopyOf(FixturePath);
+        foreach (var xml in Directory.GetFiles(workspace.Path, "*.xml", SearchOption.AllDirectories))
+            File.WriteAllText(xml, File.ReadAllText(xml).Replace("\n", "\r\n"));
+        var before = File.ReadAllBytes(Path.Combine(workspace.Path, file));
+
+        new XmlWorkspaceWriter().Write(new XmlWorkspaceReader().Load(workspace.Path), workspace.Path);
+
+        Assert.Equal(before, File.ReadAllBytes(Path.Combine(workspace.Path, file)));
+    }
+
     [Fact]
     public void Reader_OrgOwned_IsOrganizationOwned()
     {
