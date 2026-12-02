@@ -196,7 +196,7 @@ public sealed class XmlWorkspaceWriter
         XDocument doc;
         if (original != null)
         {
-            doc = new XDocument(original);
+            doc = CloneDocument(original);
             PatchSolution(doc, solution);
         }
         else
@@ -318,7 +318,7 @@ public sealed class XmlWorkspaceWriter
             XDocument doc;
             if (original != null)
             {
-                doc = new XDocument(original);
+                doc = CloneDocument(original);
                 PatchEntity(doc, entity);
             }
             else
@@ -606,7 +606,7 @@ public sealed class XmlWorkspaceWriter
             XDocument doc;
             if (original != null)
             {
-                doc = new XDocument(original);
+                doc = CloneDocument(original);
                 PatchOptionSet(doc, optionSet);
             }
             else
@@ -735,7 +735,7 @@ public sealed class XmlWorkspaceWriter
         XDocument doc;
         if (original != null)
         {
-            doc = new XDocument(original);
+            doc = CloneDocument(original);
             PatchRelationships(doc, mainRelationships, allModelNames);
         }
         else if (mainRelationships.Length > 0)
@@ -956,7 +956,7 @@ public sealed class XmlWorkspaceWriter
                 XDocument doc;
                 if (workspace.OriginalDocuments.TryGetValue(key, out var original))
                 {
-                    doc = new XDocument(original);
+                    doc = CloneDocument(original);
                     PatchRelationships(doc, group.Value);
                 }
                 else
@@ -1034,7 +1034,7 @@ public sealed class XmlWorkspaceWriter
             if (!workspace.OriginalDocuments.TryGetValue(key, out var origDoc))
                 continue; // Forms have complex XML bodies — skip if no original
 
-            var doc = new XDocument(origDoc);
+            var doc = CloneDocument(origDoc);
             PatchForm(doc, form);
 
             var filePath = TryGetOriginalRelativePath(form.Source, workspace.RootPath, outputPath);
@@ -1090,7 +1090,7 @@ public sealed class XmlWorkspaceWriter
             if (!workspace.OriginalDocuments.TryGetValue(key, out var origDoc))
                 continue; // Views have complex XML bodies — skip if no original
 
-            var doc = new XDocument(origDoc);
+            var doc = CloneDocument(origDoc);
             PatchView(doc, view);
 
             var entityDir = Path.Combine(outputPath, "Entities", view.EntityLogicalName ?? "Unknown", "SavedQueries");
@@ -1134,7 +1134,7 @@ public sealed class XmlWorkspaceWriter
             XDocument doc;
             if (original != null)
             {
-                doc = new XDocument(original);
+                doc = CloneDocument(original);
                 PatchWebResource(doc, webResource);
             }
             else
@@ -1205,7 +1205,7 @@ public sealed class XmlWorkspaceWriter
             if (!workspace.OriginalDocuments.TryGetValue(key, out var origDoc))
                 continue; // Workflows have complex XAML bodies — skip if no original
 
-            var doc = new XDocument(origDoc);
+            var doc = CloneDocument(origDoc);
             PatchWorkflow(doc, workflow);
 
             // Preserve original file path when available for roundtrip fidelity
@@ -1269,7 +1269,7 @@ public sealed class XmlWorkspaceWriter
             XDocument doc;
             if (original != null)
             {
-                doc = new XDocument(original);
+                doc = CloneDocument(original);
                 PatchPluginAssembly(doc, assembly);
             }
             else
@@ -1392,7 +1392,7 @@ public sealed class XmlWorkspaceWriter
             XDocument doc;
             if (original != null)
             {
-                doc = new XDocument(original);
+                doc = CloneDocument(original);
                 PatchSdkMessageProcessingStep(doc, step);
             }
             else
@@ -1537,7 +1537,7 @@ public sealed class XmlWorkspaceWriter
             XDocument doc;
             if (original != null)
             {
-                doc = new XDocument(original);
+                doc = CloneDocument(original);
                 PatchSecurityRole(doc, role);
             }
             else
@@ -1610,7 +1610,7 @@ public sealed class XmlWorkspaceWriter
             if (!workspace.OriginalDocuments.TryGetValue(key, out var origDoc))
                 continue; // AppModules have complex XML bodies — skip if no original
 
-            var doc = new XDocument(origDoc);
+            var doc = CloneDocument(origDoc);
             PatchAppModule(doc, appModule);
 
             var filePath = TryGetOriginalRelativePath(appModule.Source, workspace.RootPath, outputPath);
@@ -1684,7 +1684,7 @@ public sealed class XmlWorkspaceWriter
             if (!workspace.OriginalDocuments.TryGetValue(key, out var origDoc))
                 continue; // SiteMaps have complex XML bodies — skip if no original
 
-            var doc = new XDocument(origDoc);
+            var doc = CloneDocument(origDoc);
             PatchSiteMap(doc, siteMap);
 
             var filePath = TryGetOriginalRelativePath(siteMap.Source, workspace.RootPath, outputPath);
@@ -1729,7 +1729,7 @@ public sealed class XmlWorkspaceWriter
         {
             var key = $"Ribbon:{ribbon.EntityLogicalName}";
             var doc = workspace.OriginalDocuments.TryGetValue(key, out var original)
-                ? new XDocument(original)
+                ? CloneDocument(original)
                 : BuildRibbonFromScratch(ribbon);
 
             PatchRibbon(doc, ribbon);
@@ -1847,7 +1847,7 @@ public sealed class XmlWorkspaceWriter
 
             if (workspace.OriginalDocuments.TryGetValue(key, out var origDoc))
             {
-                doc = new XDocument(origDoc);
+                doc = CloneDocument(origDoc);
             }
             else if (component.SerializedContent != null)
             {
@@ -1978,37 +1978,38 @@ public sealed class XmlWorkspaceWriter
             && leftChildren.Zip(rightChildren, HasSameContent).All(same => same);
     }
 
+    /// <summary>
+    /// Copies a loaded document for patching, keeping the BOM and line break recorded when it was loaded.
+    /// </summary>
+    private static XDocument CloneDocument(XDocument original)
+    {
+        var copy = new XDocument(original);
+        XmlFileFormat.Of(original)?.AttachTo(copy);
+        return copy;
+    }
+
+    /// <summary>
+    /// Saves a document with the BOM and line break of the file it was loaded from. A document built in memory
+    /// takes them from the file it replaces, if there is one.
+    /// </summary>
     private static void SaveDocument(XDocument doc, string filePath)
     {
-        var encoding = new System.Text.UTF8Encoding(StartsWithUtf8Bom(filePath));
-
-        if (HasPreservedWhitespace(doc))
-        {
-            using var stream = File.Create(filePath);
-            using var textWriter = new StreamWriter(stream, encoding);
-            doc.Save(textWriter, SaveOptions.DisableFormatting);
-            return;
-        }
+        var format = XmlFileFormat.Of(doc) ?? XmlFileFormat.Detect(filePath);
+        var preservedWhitespace = HasPreservedWhitespace(doc);
 
         var settings = new XmlWriterSettings
         {
-            Indent = true,
+            Indent = !preservedWhitespace,
             IndentChars = "  ",
-            Encoding = encoding,
-            OmitXmlDeclaration = false
+            Encoding = new System.Text.UTF8Encoding(format?.HasByteOrderMark ?? false),
+            OmitXmlDeclaration = false,
+            // XmlReader turned every line break into LF on load; Replace writes each one as the file's own.
+            NewLineHandling = NewLineHandling.Replace,
+            NewLineChars = format?.NewLine ?? Environment.NewLine
         };
 
         using var writer = XmlWriter.Create(filePath, settings);
         doc.Save(writer);
-    }
-
-    private static bool StartsWithUtf8Bom(string filePath)
-    {
-        if (!File.Exists(filePath)) return false;
-
-        using var stream = File.OpenRead(filePath);
-        var prefix = new byte[3];
-        return stream.Read(prefix, 0, 3) == 3 && prefix[0] == 0xEF && prefix[1] == 0xBB && prefix[2] == 0xBF;
     }
 
     private static bool HasPreservedWhitespace(XDocument doc)

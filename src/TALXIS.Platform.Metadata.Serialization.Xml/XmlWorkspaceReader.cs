@@ -1396,7 +1396,22 @@ public sealed class XmlWorkspaceReader
         return int.TryParse(value, out var result) ? result : null;
     }
 
-    private static XDocument LoadDocument(string filePath) => XDocument.Load(filePath, XmlLoadOptions);
+    /// <summary>
+    /// Loads an XML file and records its BOM and line break on the document, so the writer can give the file
+    /// back with the same bytes.
+    /// </summary>
+    private static XDocument LoadDocument(string filePath)
+    {
+        var bytes = File.ReadAllBytes(filePath);
+        XDocument doc;
+        using (var stream = new MemoryStream(bytes, writable: false))
+        {
+            doc = XDocument.Load(stream, XmlLoadOptions);
+        }
+
+        XmlFileFormat.Detect(bytes).AttachTo(doc);
+        return doc;
+    }
 
     private static SourceLocation CreateSourceLocation(string filePath, XObject? source)
     {
