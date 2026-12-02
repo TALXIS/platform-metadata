@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -56,6 +57,7 @@ public sealed class FetchXmlDocument
                 positions.Map(1, 1));
 
         XDocument document;
+        var elementRead = false;
         try
         {
             // A quick pass first: it finds well-formedness errors and stops at the depth limit before the slower load.
@@ -63,6 +65,7 @@ public sealed class FetchXmlDocument
             {
                 while (reader.Read())
                 {
+                    elementRead |= reader.NodeType == XmlNodeType.Element;
                     if (reader.NodeType == XmlNodeType.Element && reader.Depth >= options.MaxDepth)
                         return Failed(FetchXmlDocumentKind.Malformed, QueryDiagnosticCodes.FetchXmlTooDeep, QueryDiagnosticCategory.Unsupported,
                             string.Format(CultureInfo.InvariantCulture,
@@ -71,13 +74,18 @@ public sealed class FetchXmlDocument
                 }
             }
 
+            // Whitespace is kept so that a value such as <value> </value> reads as written; OwnText drops indentation.
             using (var reader = CreateReader(text))
-                document = XDocument.Load(reader, LoadOptions.SetLineInfo);
+                document = XDocument.Load(reader, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace);
         }
         catch (XmlException exception)
         {
             var location = exception.LineNumber > 0 ? positions.Map(exception.LineNumber, Math.Max(1, exception.LinePosition)) : positions.Map(1, 1);
-            if (text.IndexOf("<!DOCTYPE", StringComparison.Ordinal) >= 0)
+
+            // The reader refuses a document type definition before the root element and, unlike every other error,
+            // without a position. Text that only looks like one, inside a comment or CDATA, never gets here.
+            // A DTD can only stand before the root, so the start of the document is where to look.
+            if (!elementRead && exception.LineNumber == 0)
                 return Failed(FetchXmlDocumentKind.Malformed, QueryDiagnosticCodes.FetchXmlDtdNotAllowed, QueryDiagnosticCategory.Unsupported,
                     "The FetchXML contains a document type definition (<!DOCTYPE>), which is not allowed.", location);
 
@@ -157,13 +165,15 @@ public sealed class FetchXmlDocument
     /// <summary>Text and CDATA directly inside the element; null when there is none, or only whitespace around child elements.</summary>
     private static string? OwnText(XElement element)
     {
-        string? text = null;
+        // Joined once with a builder: many small text or CDATA pieces must not cost quadratic copying.
+        StringBuilder? builder = null;
         foreach (var node in element.Nodes())
             if (node is XText part) // XCData derives from XText
-                text = text == null ? part.Value : text + part.Value;
+                (builder ??= new StringBuilder()).Append(part.Value);
 
-        if (string.IsNullOrEmpty(text)) return null;
-        return element.HasElements && IsWhiteSpace(text!) ? null : text;
+        if (builder == null || builder.Length == 0) return null;
+        var text = builder.ToString();
+        return element.HasElements && IsWhiteSpace(text) ? null : text;
     }
 
     /// <summary>True when the value holds a placeholder such as <c>{0}</c>, which quick-find views use for the search text.</summary>

@@ -55,6 +55,44 @@ public class FetchXmlDocumentTests
         Assert.Equal("5", root.FindAttribute("Top")!.Value);
     }
 
+    [Theory]
+    [InlineData(" ")]
+    [InlineData("  \t ")]
+    public void Parse_WhitespaceValue_IsKeptAndMatchesFromElement(string value)
+    {
+        var text = $"<fetch><entity name=\"a\"><filter><condition attribute=\"name\" operator=\"in\"><value>{value}</value></condition></filter></entity></fetch>";
+
+        var parsed = FetchXmlDocument.Parse(text).Root!.Children[0].Children[0].Children[0].Children[0];
+        var fromElement = FetchXmlDocument.FromElement(XElement.Parse(text, LoadOptions.PreserveWhitespace)).Root!.Children[0].Children[0].Children[0].Children[0];
+
+        Assert.Equal(value, parsed.Text);
+        Assert.Equal(value, fromElement.Text);
+    }
+
+    [Fact]
+    public void Parse_IndentationAroundChildren_IsNotText()
+    {
+        var root = FetchXmlDocument.Parse("<fetch>\n  <entity name=\"a\">\n    <attribute name=\"b\" />\n  </entity>\n</fetch>").Root!;
+
+        Assert.Null(root.Text);
+        Assert.Null(root.Children[0].Text);
+    }
+
+    [Fact]
+    public void Parse_ManyTextPieces_AreJoinedInOrderQuickly()
+    {
+        const int pieces = 50_000;
+        var text = "<fetch><entity name=\"a\"><filter><condition attribute=\"b\" operator=\"eq\"><value>"
+            + string.Concat(Enumerable.Range(0, pieces).Select(i => $"<![CDATA[{i % 10}]]>")) + "</value></condition></filter></entity></fetch>";
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+
+        var value = FetchXmlDocument.Parse(text).Root!.Children[0].Children[0].Children[0].Children[0].Text!;
+
+        Assert.Equal(pieces, value.Length);
+        Assert.StartsWith("0123456789", value);
+        Assert.InRange(stopwatch.ElapsedMilliseconds, 0, 5_000);
+    }
+
     [Fact]
     public void Parse_EscapedValues_AreResolved()
     {
@@ -155,6 +193,27 @@ public class FetchXmlDocumentTests
         var diagnostic = Assert.Single(document.Diagnostics);
         Assert.Equal(QueryDiagnosticCodes.FetchXmlDtdNotAllowed, diagnostic.Code);
         Assert.Equal(QueryDiagnosticCategory.Unsupported, diagnostic.Category);
+    }
+
+    [Theory]
+    [InlineData("<!-- <!DOCTYPE fetch> --><fetch><entity></fetch>")]
+    [InlineData("<fetch><![CDATA[<!DOCTYPE x>]]><entity></fetch>")]
+    [InlineData("<fetch><!DOCTYPE x></fetch>")]
+    public void Parse_DoctypeTextThatIsNotADeclaration_IsASyntaxError(string text)
+    {
+        var document = FetchXmlDocument.Parse(text);
+
+        Assert.Equal(QueryDiagnosticCodes.FetchXmlNotWellFormed, Assert.Single(document.Diagnostics).Code);
+    }
+
+    [Fact]
+    public void Parse_DtdAfterDeclarationAndComment_IsRefused()
+    {
+        var document = FetchXmlDocument.Parse("<?xml version=\"1.0\"?>\n<!-- note -->\n<!DOCTYPE fetch>\n<fetch />");
+
+        var diagnostic = Assert.Single(document.Diagnostics);
+        Assert.Equal(QueryDiagnosticCodes.FetchXmlDtdNotAllowed, diagnostic.Code);
+        Assert.Equal(new SourceLocation("", 1, 1), diagnostic.Location);
     }
 
     [Fact]
