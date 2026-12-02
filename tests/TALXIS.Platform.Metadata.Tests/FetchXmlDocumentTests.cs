@@ -136,7 +136,7 @@ public class FetchXmlDocumentTests
 
         Assert.Equal(FetchXmlDocumentKind.Empty, document.Kind);
         Assert.Null(document.Root);
-        Assert.Equal(QueryDiagnosticCodes.FetchXmlEmpty, Assert.Single(document.Diagnostics).Code);
+        Assert.Equal(QueryDiagnosticCodes.Empty, Assert.Single(document.Diagnostics).Code);
     }
 
     [Theory]
@@ -152,9 +152,8 @@ public class FetchXmlDocumentTests
         Assert.Equal(FetchXmlDocumentKind.Malformed, document.Kind);
         Assert.Null(document.Root);
         var diagnostic = Assert.Single(document.Diagnostics);
-        Assert.Equal(QueryDiagnosticCodes.FetchXmlNotWellFormed, diagnostic.Code);
-        Assert.Equal(QueryDiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.Equal(QueryDiagnosticCategory.Invalid, diagnostic.Category);
+        Assert.Equal(QueryDiagnosticCodes.InvalidSyntax, diagnostic.Code);
+        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Equal(new SourceLocation("", line, column), diagnostic.Location);
         Assert.DoesNotContain(", position ", diagnostic.Message);
     }
@@ -169,7 +168,7 @@ public class FetchXmlDocumentTests
 
         Assert.Equal(FetchXmlDocumentKind.Malformed, document.Kind);
         var diagnostic = Assert.Single(document.Diagnostics);
-        Assert.Equal(QueryDiagnosticCodes.FetchXmlRootNotFetch, diagnostic.Code);
+        Assert.Equal(QueryDiagnosticCodes.InvalidSyntax, diagnostic.Code);
         Assert.Contains($"<{name}>", diagnostic.Message);
         Assert.Equal(new SourceLocation("", 1, 1), diagnostic.Location);
     }
@@ -191,8 +190,7 @@ public class FetchXmlDocumentTests
 
         Assert.Equal(FetchXmlDocumentKind.Malformed, document.Kind);
         var diagnostic = Assert.Single(document.Diagnostics);
-        Assert.Equal(QueryDiagnosticCodes.FetchXmlDtdNotAllowed, diagnostic.Code);
-        Assert.Equal(QueryDiagnosticCategory.Unsupported, diagnostic.Category);
+        Assert.Equal(QueryDiagnosticCodes.NotSupported, diagnostic.Code);
     }
 
     [Theory]
@@ -203,7 +201,7 @@ public class FetchXmlDocumentTests
     {
         var document = FetchXmlDocument.Parse(text);
 
-        Assert.Equal(QueryDiagnosticCodes.FetchXmlNotWellFormed, Assert.Single(document.Diagnostics).Code);
+        Assert.Equal(QueryDiagnosticCodes.InvalidSyntax, Assert.Single(document.Diagnostics).Code);
     }
 
     [Fact]
@@ -212,7 +210,7 @@ public class FetchXmlDocumentTests
         var document = FetchXmlDocument.Parse("<?xml version=\"1.0\"?>\n<!-- note -->\n<!DOCTYPE fetch>\n<fetch />");
 
         var diagnostic = Assert.Single(document.Diagnostics);
-        Assert.Equal(QueryDiagnosticCodes.FetchXmlDtdNotAllowed, diagnostic.Code);
+        Assert.Equal(QueryDiagnosticCodes.NotSupported, diagnostic.Code);
         Assert.Equal(new SourceLocation("", 1, 1), diagnostic.Location);
     }
 
@@ -221,7 +219,7 @@ public class FetchXmlDocumentTests
     {
         var document = FetchXmlDocument.Parse("<!DOCTYPE fetch SYSTEM \"file:///etc/passwd\"><fetch />");
 
-        Assert.Equal(QueryDiagnosticCodes.FetchXmlDtdNotAllowed, Assert.Single(document.Diagnostics).Code);
+        Assert.Equal(QueryDiagnosticCodes.NotSupported, Assert.Single(document.Diagnostics).Code);
     }
 
     [Fact]
@@ -233,8 +231,7 @@ public class FetchXmlDocumentTests
 
         Assert.Equal(FetchXmlDocumentKind.Malformed, document.Kind);
         var diagnostic = Assert.Single(document.Diagnostics);
-        Assert.Equal(QueryDiagnosticCodes.FetchXmlTooLarge, diagnostic.Code);
-        Assert.Equal(QueryDiagnosticCategory.Unsupported, diagnostic.Category);
+        Assert.Equal(QueryDiagnosticCodes.LimitExceeded, diagnostic.Code);
         Assert.Equal(FetchXmlDocumentKind.WellFormed, FetchXmlDocument.Parse(text).Kind);
     }
 
@@ -249,8 +246,7 @@ public class FetchXmlDocumentTests
         if (kind == FetchXmlDocumentKind.Malformed)
         {
             var diagnostic = Assert.Single(document.Diagnostics);
-            Assert.Equal(QueryDiagnosticCodes.FetchXmlTooDeep, diagnostic.Code);
-            Assert.Equal(QueryDiagnosticCategory.Unsupported, diagnostic.Category);
+            Assert.Equal(QueryDiagnosticCodes.LimitExceeded, diagnostic.Code);
             Assert.Equal(new SourceLocation("", 1, 7 + 8 * 255 + 1), diagnostic.Location); // the <filter> at level 257
         }
     }
@@ -264,7 +260,7 @@ public class FetchXmlDocumentTests
 
         var document = FetchXmlDocument.Parse(text, new FetchXmlReadOptions { MaxLength = text.Length });
 
-        Assert.Equal(QueryDiagnosticCodes.FetchXmlTooDeep, Assert.Single(document.Diagnostics).Code);
+        Assert.Equal(QueryDiagnosticCodes.LimitExceeded, Assert.Single(document.Diagnostics).Code);
         Assert.InRange(stopwatch.ElapsedMilliseconds, 0, 5_000);
     }
 
@@ -361,7 +357,7 @@ public class FetchXmlDocumentTests
     {
         var document = FetchXmlDocument.FromElement(new XElement("fetchxml"));
 
-        Assert.Equal(QueryDiagnosticCodes.FetchXmlRootNotFetch, Assert.Single(document.Diagnostics).Code);
+        Assert.Equal(QueryDiagnosticCodes.InvalidSyntax, Assert.Single(document.Diagnostics).Code);
     }
 
     [Fact]
@@ -397,7 +393,7 @@ public class FetchXmlDocumentTests
             {
                 Assert.Null(document.Root);
                 var diagnostic = Assert.Single(document.Diagnostics);
-                Assert.Equal(QueryDiagnosticSeverity.Error, diagnostic.Severity);
+                Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
                 Assert.NotNull(diagnostic.Location);
                 Assert.InRange(diagnostic.Location!.Line, 1, text.Count(c => c == '\n') + 1);
             }
@@ -407,14 +403,15 @@ public class FetchXmlDocumentTests
     [Fact]
     public void Diagnostic_ToString_LooksLikeACompilerMessage()
     {
-        var diagnostic = new QueryDiagnostic("TXQ001", QueryDiagnosticSeverity.Error, QueryDiagnosticCategory.Invalid, "Broken.", new SourceLocation("q.xml", 3, 7));
+        var located = new Diagnostic("TXQ001", DiagnosticSeverity.Error, "Broken.", new SourceLocation("q.xml", 3, 7));
+        var unlocated = new Diagnostic("TXQ001", DiagnosticSeverity.Warning, "Broken.");
 
-        Assert.Equal("q.xml(3,7): TXQ001 Error: Broken.", diagnostic.ToString());
-        Assert.Equal("TXQ001 Error: Broken.", new QueryDiagnostic("TXQ001", QueryDiagnosticSeverity.Error, QueryDiagnosticCategory.Invalid, "Broken.").ToString());
+        Assert.Equal("q.xml(3,7): TXQ001 Error: Broken.", located.ToString());
+        Assert.Equal("TXQ001 Warning: Broken.", unlocated.ToString());
     }
 
     [Fact]
-    public void DiagnosticCodes_AreUniqueAndInTheReadingRange()
+    public void SharedQueryCodes_AreUniqueAndInTheReadingRange()
     {
         var codes = typeof(QueryDiagnosticCodes).GetFields().Select(field => (string)field.GetRawConstantValue()!).ToList();
 
@@ -423,7 +420,7 @@ public class FetchXmlDocumentTests
     }
 
     [Theory]
-    [InlineData(typeof(QueryDiagnostic), new[] { "netstandard", "TALXIS.Platform.Metadata" })]
+    [InlineData(typeof(QueryDiagnosticCodes), new[] { "netstandard" })]
     [InlineData(typeof(FetchXmlDocument), new[] { "netstandard", "TALXIS.Platform.Metadata", "TALXIS.Platform.Metadata.Query" })]
     public void QueryPackages_ReferenceOnlyTheBaseLibraryAndThisRepository(Type type, string[] allowed)
     {

@@ -62,6 +62,7 @@ public class CmtValidationTests
         { "timestamp invalid", (s, d) => d.Root!.SetAttributeValue("timestamp", "notadate"), ValidationDiagnostics.CmtDataTimestampInvalid, ValidationSeverity.Error },
         { "filter not well-formed", (s, d) => Entity(s, "cmtl_child").Element("filter")!.Value = "<fetch>", ValidationDiagnostics.CmtFilterNotFetchXml, ValidationSeverity.Warning },
         { "filter without a fetch root", (s, d) => Entity(s, "cmtl_child").Element("filter")!.Value = "<query />", ValidationDiagnostics.CmtFilterNotFetchXml, ValidationSeverity.Warning },
+        { "filter with a DTD", (s, d) => Entity(s, "cmtl_child").Element("filter")!.Value = "<!DOCTYPE fetch><fetch />", ValidationDiagnostics.CmtFilterNotFetchXml, ValidationSeverity.Warning },
         { "lookupentity missing", (s, d) => Value(d, "cmtl_child", "cmtl_parentid").Attribute("lookupentity")!.Remove(), ValidationDiagnostics.CmtDataLookupIncomplete, ValidationSeverity.Warning },
         { "lookupentityname missing", (s, d) => Value(d, "cmtl_child", "cmtl_customerid").Attribute("lookupentityname")!.Remove(), ValidationDiagnostics.CmtDataLookupIncomplete, ValidationSeverity.Warning },
         { "lookupentity names the wrong table", (s, d) => Value(d, "cmtl_child", "cmtl_parentid").SetAttributeValue("lookupentity", "cmtl_child"), ValidationDiagnostics.CmtDataLookupIncomplete, ValidationSeverity.Warning },

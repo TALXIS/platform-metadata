@@ -7,18 +7,21 @@ follows. The public API itself is described by the XML documentation and tracked
 ## Packages
 
 ```
-TALXIS.Platform.Metadata                   core model: EntityMetadata, AttributeMetadata, SourceLocation, IEntityMetadataProvider
-        ^
-TALXIS.Platform.Metadata.Query             language-neutral pieces: QueryDiagnostic and the TXQ code registry
-        ^
-TALXIS.Platform.Metadata.Query.FetchXml    FetchXML: FetchXmlDocument reads text or an XElement into read-only views
+TALXIS.Platform.Metadata                   core model: EntityMetadata, AttributeMetadata, SourceLocation, Diagnostic,
+                                           IEntityMetadataProvider
+TALXIS.Platform.Metadata.Query             language-neutral pieces: the TXQ codes every query language shares
+TALXIS.Platform.Metadata.Query.FetchXml    FetchXML: FetchXmlDocument reads text or an XElement into read-only views;
+                                           references the two above
 ```
 
-- **Reuse the core model.** Query code uses the core's table, column, relationship and position types, and looks
-  tables up through the core's `IEntityMetadataProvider`. When it needs more, the core gains it.
+- **Reuse the core model.** Query code uses the core's table, column, relationship, position and diagnostic types,
+  and looks tables up through the core's `IEntityMetadataProvider`. When it needs more, the core gains it.
+- **One package per language, one language-neutral package.** A future SQL or OData reader is a sibling of
+  `.Query.FetchXml`; anything every language needs goes into `.Query`, not into one of them.
 - Dependencies point down only, and each package references nothing outside this repository and the base library,
   which `FetchXmlDocumentTests.QueryPackages_ReferenceOnlyTheBaseLibraryAndThisRepository` checks.
-- Query evaluation and record matching live in TALXIS/platform-runtime, which builds on these packages.
+- The same packages serve design time (build validation, tools, an editor) and run time (TALXIS/platform-runtime
+  evaluating stored rules, including in the plug-in sandbox). Nothing in them assumes a file system or a build.
 
 ## Reading FetchXML
 
@@ -41,14 +44,24 @@ separately.
 
 ## Diagnostics
 
-Every finding is a `QueryDiagnostic` with a stable code, a severity (Error, Warning, Info), a category and an optional
-`SourceLocation`. Codes use the `TXQ` prefix (`TXR` belongs to platform-runtime and `TXM` to
-`TALXIS.Platform.Metadata.Validation`). A code keeps its meaning forever and is registered in `QueryDiagnosticCodes`.
+Problems are reported with the core `Diagnostic`: a stable code, a severity (Error or Warning), a message and an
+optional `SourceLocation`. At design time the location points into a solution file; at run time, for a query stored in
+a record, it points into the query text and the file path is empty. Workspace validation reports them as
+`ValidationResult`s; the CMT filter check is the first to do so.
 
-| Codes | Reported by |
+- **Callers decide from the code, never the message.** Codes use the `TXQ` prefix (`TXR` belongs to platform-runtime
+  and `TXM` to `TALXIS.Platform.Metadata.Validation`) and keep their meaning forever.
+- **Codes are language-neutral.** A problem any query language can have gets one code in `QueryDiagnosticCodes`, and
+  every language reports it with that code: invalid syntax (TXQ001), empty (TXQ002), over a limit (TXQ003), not
+  supported (TXQ004). The message says what exactly is wrong. A problem that exists in only one language gets a code
+  registered by that language's package.
+- **No exceptions for bad queries.** Reading and checking return diagnostics. A caller that has to fail, such as an
+  API, decides that at its own boundary.
+
+| Codes | Problems |
 |---|---|
-| TXQ001–019 | reading a FetchXML document |
-| TXQ020–099 | checking FetchXML vocabulary: elements, attributes, enum values, operator names |
+| TXQ001–019 | reading a query: syntax, empty, limits, unsupported constructs (shared) |
+| TXQ020–099 | a language's vocabulary, for FetchXML its elements, attributes, enum values and operator names |
 | TXQ100–149 | binding FetchXML to the query model |
 | TXQ150–199 | semantic checks |
 | TXQ200–299 | profile checks: what a given engine supports |

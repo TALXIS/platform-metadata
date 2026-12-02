@@ -1,23 +1,6 @@
 #nullable enable
-TALXIS.Platform.Metadata.Query.QueryDiagnostic
-TALXIS.Platform.Metadata.Query.QueryDiagnostic.Category.get -> TALXIS.Platform.Metadata.Query.QueryDiagnosticCategory
-TALXIS.Platform.Metadata.Query.QueryDiagnostic.Code.get -> string!
-TALXIS.Platform.Metadata.Query.QueryDiagnostic.Location.get -> TALXIS.Platform.Metadata.SourceLocation?
-TALXIS.Platform.Metadata.Query.QueryDiagnostic.Message.get -> string!
-TALXIS.Platform.Metadata.Query.QueryDiagnostic.QueryDiagnostic(string! code, TALXIS.Platform.Metadata.Query.QueryDiagnosticSeverity severity, TALXIS.Platform.Metadata.Query.QueryDiagnosticCategory category, string! message, TALXIS.Platform.Metadata.SourceLocation? location = null) -> void
-TALXIS.Platform.Metadata.Query.QueryDiagnostic.Severity.get -> TALXIS.Platform.Metadata.Query.QueryDiagnosticSeverity
-TALXIS.Platform.Metadata.Query.QueryDiagnosticCategory
-TALXIS.Platform.Metadata.Query.QueryDiagnosticCategory.Invalid = 0 -> TALXIS.Platform.Metadata.Query.QueryDiagnosticCategory
-TALXIS.Platform.Metadata.Query.QueryDiagnosticCategory.Unsupported = 1 -> TALXIS.Platform.Metadata.Query.QueryDiagnosticCategory
 TALXIS.Platform.Metadata.Query.QueryDiagnosticCodes
-TALXIS.Platform.Metadata.Query.QueryDiagnosticSeverity
-TALXIS.Platform.Metadata.Query.QueryDiagnosticSeverity.Error = 0 -> TALXIS.Platform.Metadata.Query.QueryDiagnosticSeverity
-TALXIS.Platform.Metadata.Query.QueryDiagnosticSeverity.Info = 2 -> TALXIS.Platform.Metadata.Query.QueryDiagnosticSeverity
-TALXIS.Platform.Metadata.Query.QueryDiagnosticSeverity.Warning = 1 -> TALXIS.Platform.Metadata.Query.QueryDiagnosticSeverity
-const TALXIS.Platform.Metadata.Query.QueryDiagnosticCodes.FetchXmlDtdNotAllowed = "TXQ004" -> string!
-const TALXIS.Platform.Metadata.Query.QueryDiagnosticCodes.FetchXmlEmpty = "TXQ002" -> string!
-const TALXIS.Platform.Metadata.Query.QueryDiagnosticCodes.FetchXmlNotWellFormed = "TXQ001" -> string!
-const TALXIS.Platform.Metadata.Query.QueryDiagnosticCodes.FetchXmlRootNotFetch = "TXQ003" -> string!
-const TALXIS.Platform.Metadata.Query.QueryDiagnosticCodes.FetchXmlTooDeep = "TXQ006" -> string!
-const TALXIS.Platform.Metadata.Query.QueryDiagnosticCodes.FetchXmlTooLarge = "TXQ005" -> string!
-override TALXIS.Platform.Metadata.Query.QueryDiagnostic.ToString() -> string!
+const TALXIS.Platform.Metadata.Query.QueryDiagnosticCodes.Empty = "TXQ002" -> string!
+const TALXIS.Platform.Metadata.Query.QueryDiagnosticCodes.InvalidSyntax = "TXQ001" -> string!
+const TALXIS.Platform.Metadata.Query.QueryDiagnosticCodes.LimitExceeded = "TXQ003" -> string!
+const TALXIS.Platform.Metadata.Query.QueryDiagnosticCodes.NotSupported = "TXQ004" -> string!

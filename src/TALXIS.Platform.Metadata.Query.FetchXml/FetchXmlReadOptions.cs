@@ -18,7 +18,7 @@ public sealed class FetchXmlReadOptions
     /// <summary>For <see cref="FetchXmlDocument.Parse"/>: the 1-based column on <see cref="StartLine"/> where the text starts. Defaults to 1.</summary>
     public int StartColumn { get; set; } = 1;
 
-    /// <summary>For <see cref="FetchXmlDocument.Parse"/>: longer text is not read and is reported as <see cref="QueryDiagnosticCodes.FetchXmlTooLarge"/>.</summary>
+    /// <summary>For <see cref="FetchXmlDocument.Parse"/>: longer text is not read and is reported as <see cref="QueryDiagnosticCodes.LimitExceeded"/>.</summary>
     public int MaxLength { get; set; } = DefaultMaxLength;
 
     /// <summary>The default for <see cref="MaxDepth"/>: 256 levels, far more than any real query.</summary>
@@ -26,7 +26,7 @@ public sealed class FetchXmlReadOptions
 
     /// <summary>
     /// For <see cref="FetchXmlDocument.Parse"/>: text that nests elements deeper than this (<c>&lt;fetch&gt;</c> is level 1)
-    /// is not read and is reported as <see cref="QueryDiagnosticCodes.FetchXmlTooDeep"/>. Loading XML takes time that
+    /// is not read and is reported as <see cref="QueryDiagnosticCodes.LimitExceeded"/>. Loading XML takes time that
     /// grows with the square of its depth, so the limit keeps hostile input from running for minutes.
     /// </summary>
     public int MaxDepth { get; set; } = DefaultMaxDepth;
