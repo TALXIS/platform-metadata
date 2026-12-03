@@ -141,8 +141,8 @@ public sealed class SolutionValidator
                 loadError.Column) { Stage = ValidationStage.ModelLoad });
         }
 
-        foreach (var finding in workspace.FlowDefinitions.SelectMany(f => f.Findings))
-            results.Add(DiagnosticResults.FromFlowDiagnostic(finding.Diagnostic));
+        foreach (var diagnostic in workspace.FlowDefinitions.SelectMany(f => f.Diagnostics))
+            results.Add(ToValidationResult(diagnostic));
 
         results.AddRange(new SolutionManifestValidator().Validate(workspace));
     }
@@ -193,4 +193,23 @@ public sealed class SolutionValidator
     }
 
     internal static IEnumerable<ValidationResult> WithStage(IEnumerable<ValidationResult> results, ValidationStage stage) => results.Select(r => r with { Stage = stage });
+
+    /// <summary>
+    /// Reports a flow problem in the <see cref="ValidationStage.Flow"/> stage with a <c>Flow FLOWnnn: </c> message prefix.
+    /// The result keeps <see cref="ValidationDiagnostics.Unclassified"/> as its code, as flow results always have.
+    /// </summary>
+    internal static ValidationResult ToValidationResult(FlowDiagnostic flowDiagnostic)
+    {
+        var diagnostic = flowDiagnostic.Diagnostic;
+        return new ValidationResult(
+            ToValidationSeverity(diagnostic.Severity),
+            $"Flow {diagnostic.Code}: {diagnostic.Message}",
+            diagnostic.Location?.FilePath,
+            diagnostic.Location?.Line,
+            diagnostic.Location?.Column) { Stage = ValidationStage.Flow };
+    }
+
+    /// <summary>Maps by meaning, not by number. A severity added later reports as a warning.</summary>
+    internal static ValidationSeverity ToValidationSeverity(DiagnosticSeverity severity) =>
+        severity == DiagnosticSeverity.Error ? ValidationSeverity.Error : ValidationSeverity.Warning;
 }

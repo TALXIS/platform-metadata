@@ -1,9 +1,8 @@
-namespace TALXIS.Platform.Metadata.Serialization.Xml;
+namespace TALXIS.Platform.Metadata.Components;
 
 /// <summary>
-/// The <c>FLOW</c> codes of problems found while reading a Power Automate flow definition JSON file. They are reported
-/// as <see cref="Diagnostic"/>s in <see cref="Components.FlowDefinitionMetadata.Findings"/>. A code keeps its meaning
-/// forever.
+/// The <c>FLOW</c> codes of problems found while reading a Power Automate flow definition JSON file, reported in
+/// <see cref="FlowDefinitionMetadata.Diagnostics"/>. A code keeps its meaning forever.
 /// </summary>
 public static class FlowDiagnosticCodes
 {
@@ -14,7 +13,7 @@ public static class FlowDiagnosticCodes
     public const string ConnectionReferencesNotObject = "FLOW002";
 
     /// <summary>A connection reference under <c>properties.connectionReferences</c> is not an object.</summary>
-    public const string ConnectionReferenceNotObject = "FLOW003";
+    public const string ConnectionReferenceEntryNotObject = "FLOW003";
 
     /// <summary><c>properties.definition</c> is missing or is not an object.</summary>
     public const string DefinitionInvalid = "FLOW004";

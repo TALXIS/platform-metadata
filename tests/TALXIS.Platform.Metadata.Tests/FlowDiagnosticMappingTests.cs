@@ -38,14 +38,14 @@ public class FlowDiagnosticMappingTests
 
         var flow = Assert.Single(new XmlWorkspaceReader().Load(solution.Root).FlowDefinitions);
 
-        var warning = Assert.Single(flow.Findings, f => f.Diagnostic.Code == FlowDiagnosticCodes.NodeContainerInvalid);
+        var warning = Assert.Single(flow.Diagnostics, f => f.Diagnostic.Code == FlowDiagnosticCodes.NodeContainerInvalid);
         Assert.Equal(DiagnosticSeverity.Warning, warning.Diagnostic.Severity);
         Assert.Equal("Flow definition does not contain a triggers object.", warning.Diagnostic.Message);
         Assert.Equal(new SourceLocation(solution.FlowFile, 4, 19), warning.Diagnostic.Location);
         Assert.Equal("properties.definition", warning.JsonPath);
         Assert.Null(warning.RelatedName);
 
-        var error = Assert.Single(flow.Findings, f => f.Diagnostic.Code == FlowDiagnosticCodes.RunAfterTargetUnknown);
+        var error = Assert.Single(flow.Diagnostics, f => f.Diagnostic.Code == FlowDiagnosticCodes.RunAfterTargetUnknown);
         Assert.Equal(DiagnosticSeverity.Error, error.Diagnostic.Severity);
         Assert.Equal("Action 'Compose' has a runAfter dependency on unknown sibling action 'Missing_action'.", error.Diagnostic.Message);
         Assert.Equal(solution.FlowFile, error.Diagnostic.Location!.FilePath);
@@ -53,7 +53,7 @@ public class FlowDiagnosticMappingTests
         Assert.Equal("properties.definition.actions.Compose.runAfter.Missing_action", error.JsonPath);
         Assert.Equal("Missing_action", error.RelatedName);
 
-        Assert.Equal(2, flow.Findings.Count);
+        Assert.Equal(2, flow.Diagnostics.Count);
     }
 
     [Theory]
@@ -61,16 +61,19 @@ public class FlowDiagnosticMappingTests
     [InlineData(DiagnosticSeverity.Warning, ValidationSeverity.Warning)]
     public void DiagnosticSeverity_MapsToValidationSeverity(DiagnosticSeverity severity, ValidationSeverity expected)
     {
-        Assert.Equal(expected, DiagnosticResults.ToValidationSeverity(severity));
+        Assert.Equal(expected, SolutionValidator.ToValidationSeverity(severity));
     }
 
     [Fact]
     public void FlowDiagnostic_MapsToFlowStageResult()
     {
-        var diagnostic = new Diagnostic("FLOW009", DiagnosticSeverity.Error, "Action 'A' has a runAfter dependency on unknown sibling action 'B'.",
-            new SourceLocation("/src/Workflows/flow.json", 12, 7));
+        var diagnostic = new FlowDiagnostic(
+            new Diagnostic("FLOW009", DiagnosticSeverity.Error, "Action 'A' has a runAfter dependency on unknown sibling action 'B'.",
+                new SourceLocation("/src/Workflows/flow.json", 12, 7)),
+            "properties.definition.actions.A.runAfter.B",
+            "B");
 
-        var result = DiagnosticResults.FromFlowDiagnostic(diagnostic);
+        var result = SolutionValidator.ToValidationResult(diagnostic);
 
         Assert.Equal(ValidationSeverity.Error, result.Severity);
         Assert.Equal("Flow FLOW009: Action 'A' has a runAfter dependency on unknown sibling action 'B'.", result.Message);
@@ -105,7 +108,7 @@ public class FlowDiagnosticMappingTests
     [Theory]
     [InlineData(FlowDiagnosticCodes.PropertiesMissing, "FLOW001")]
     [InlineData(FlowDiagnosticCodes.ConnectionReferencesNotObject, "FLOW002")]
-    [InlineData(FlowDiagnosticCodes.ConnectionReferenceNotObject, "FLOW003")]
+    [InlineData(FlowDiagnosticCodes.ConnectionReferenceEntryNotObject, "FLOW003")]
     [InlineData(FlowDiagnosticCodes.DefinitionInvalid, "FLOW004")]
     [InlineData(FlowDiagnosticCodes.NodeContainerInvalid, "FLOW005")]
     [InlineData(FlowDiagnosticCodes.NodeNotObject, "FLOW006")]

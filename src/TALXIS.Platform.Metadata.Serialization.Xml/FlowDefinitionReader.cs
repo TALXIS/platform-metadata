@@ -79,7 +79,7 @@ internal static class FlowDefinitionReader
         {
             if (property.Value is not JObject reference)
             {
-                AddDiagnostic(flow, filePath, FlowDiagnosticCodes.ConnectionReferenceNotObject, DiagnosticSeverity.Error,
+                AddDiagnostic(flow, filePath, FlowDiagnosticCodes.ConnectionReferenceEntryNotObject, DiagnosticSeverity.Error,
                     $"Connection reference '{property.Name}' must be an object.", property, property.Name);
                 continue;
             }
@@ -380,7 +380,7 @@ internal static class FlowDefinitionReader
         string? relatedName = null)
     {
         var diagnostic = new Diagnostic(code, severity, message, CreateSourceLocation(filePath, source));
-        flow.AddFinding(new FlowFinding(diagnostic, source?.Path, relatedName));
+        flow.AddDiagnostic(new FlowDiagnostic(diagnostic, source?.Path, relatedName));
     }
 
     private static void AttachFlowDefinition(Workspace workspace, FlowDefinitionMetadata flow, string filePath)
