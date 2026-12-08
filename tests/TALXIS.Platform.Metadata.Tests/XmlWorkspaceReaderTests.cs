@@ -577,7 +577,7 @@ public class XmlWorkspaceReaderTests
 
             var owner = Assert.IsType<LookupAttributeMetadata>(entity.FindAttribute("ownerid"));
             Assert.Equal(LookupKind.Owner, owner.LookupKind);
-            Assert.Equal(AttributeType.Lookup, owner.AttributeType);
+            Assert.Equal(AttributeType.Owner, owner.AttributeType);
             Assert.True(owner.IsValidForCreate);
             Assert.Equal(LookupKind.Customer, Assert.IsType<LookupAttributeMetadata>(entity.FindAttribute("tp_customerid")).LookupKind);
 

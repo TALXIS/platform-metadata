@@ -227,9 +227,7 @@ public sealed class ExportNormalizer
                 if (sourceAttributeNames.Contains(logicalName!)) continue;
                 if (physicalName != null && sourceAttributeNames.Contains(physicalName)) continue;
 
-                if (attributeElement.PreviousNode is XText leadingWhitespace && string.IsNullOrWhiteSpace(leadingWhitespace.Value))
-                    leadingWhitespace.Remove();
-                attributeElement.Remove();
+                XmlPatch.Remove(attributeElement);
                 entity.RemoveAttribute(logicalName!);
                 changes.Add(new ExportNormalizationChange(
                     ExportNormalizationRule.ServerOwnedAttribute,

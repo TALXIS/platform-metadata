@@ -35,6 +35,21 @@ public sealed class CmtSchemaField : MetadataBase
     /// </summary>
     public string? LookupType { get; set; }
 
+    /// <summary>
+    /// The tables <see cref="LookupType"/> lists, trimmed. Empty when it lists none or allows any table (<c>*</c>).
+    /// </summary>
+    public IReadOnlyList<string> LookupTypeTargets() =>
+        string.IsNullOrEmpty(LookupType) || LookupType == AnyLookupTarget
+            ? Array.Empty<string>()
+            : LookupType!.Split(LookupTypeSeparator).Select(target => target.Trim()).Where(target => target.Length > 0).ToList();
+
+    /// <summary>The <see cref="LookupType"/> value that lists <paramref name="targets"/>, or <c>null</c> when there are none.</summary>
+    internal static string? FormatLookupType(IReadOnlyCollection<string> targets) =>
+        targets.Count == 0 ? null : string.Join(LookupTypeSeparator.ToString(), targets);
+
+    private const char LookupTypeSeparator = '|';
+    private const string AnyLookupTarget = "*";
+
     /// <summary>Per-column override of <see cref="CmtDataSchema.DateMode"/> for datetime columns; one of <see cref="CmtDateModes"/> or <c>null</c>.</summary>
     public string? DateMode { get; set; }
 

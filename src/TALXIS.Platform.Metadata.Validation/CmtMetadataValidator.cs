@@ -158,17 +158,20 @@ public sealed class CmtMetadataValidator
     {
         // A type outside what CMT imports (empty, capitalised, customer, lookup, the TALXIS file) is already reported by CmtDataSchemaValidator.
         // Columns CMT cannot carry (virtual, managed property, calendar rules) are exported as 'unknown', so any importable type is a mismatch.
-        var expected = CmtFieldTypeMapper.ToCmtType(column) ?? CmtFieldTypes.Unknown;
+        var expected = CmtFieldTypeMapper.ToCmtType(column.AttributeType) ?? CmtFieldTypes.Unknown;
         if (field.Type == null || !CmtFieldTypes.Importable.Contains(field.Type) || field.Type == expected) return;
 
         results.Add(Diagnostic.Error(ValidationDiagnostics.CmtFieldTypeMismatch, $"CMT data_schema.xml field '{entity.Name}.{field.Name}' is declared as '{field.Type}', but the column is {Describe(column)}, which CMT handles as '{expected}'. "
             + "CMT rejects the package with 'Missing Fields'.", field.Source));
     }
 
-    // Owner and customer columns are read as lookups, so their AttributeType alone would say "Lookup" next to a rejected 'lookup'.
-    private static string Describe(AttributeMetadata column) => column is LookupAttributeMetadata lookup
-        ? lookup.LookupKind switch { LookupKind.Owner => "an owner lookup", LookupKind.Customer => "a customer lookup", _ => "a lookup" }
-        : column.AttributeType.ToString();
+    private static string Describe(AttributeMetadata column) => column.AttributeType switch
+    {
+        AttributeType.Owner => "an owner lookup",
+        AttributeType.Customer => "a customer lookup",
+        AttributeType.Lookup => "a lookup",
+        var type => type.ToString()
+    };
 
     // Only a column closed to both create and update is reported: one open to either still takes the value on that path.
     private static void ValidateWritable(CmtSchemaEntity entity, CmtSchemaField field, AttributeMetadata column, List<Diagnostic> results)
@@ -190,7 +193,8 @@ public sealed class CmtMetadataValidator
     private static void ValidateLookupTargets(CmtSchemaEntity entity, CmtSchemaField field, AttributeMetadata column, EntityMetadata table, bool partial,
         IReadOnlyList<RelationshipMetadata> relationships, List<Diagnostic> results)
     {
-        if (string.IsNullOrEmpty(field.LookupType) || field.LookupType == "*") return;
+        var listed = field.LookupTypeTargets();
+        if (listed.Count == 0) return;
 
         var allowed = LookupTargets.Resolve(column, table.LogicalName, relationships);
         if (allowed.Count == 0) return;
@@ -198,7 +202,7 @@ public sealed class CmtMetadataValidator
         // Targets read from the relationships are complete only when the solution holds the whole table; on a shell the owning solution's are missing.
         var complete = (column is LookupAttributeMetadata lookup && lookup.Targets.Any(t => !string.IsNullOrWhiteSpace(t))) || !partial;
         var known = string.Join(", ", allowed.Select(a => $"'{a}'"));
-        foreach (var target in field.LookupType!.Split('|').Select(t => t.Trim()).Where(t => t.Length > 0 && !allowed.Contains(t.ToLowerInvariant())))
+        foreach (var target in listed.Where(t => !allowed.Contains(LogicalNames.Lower(t))))
         {
             results.Add(Diagnostic.Warning(ValidationDiagnostics.CmtLookupTargetNotAllowed, complete
                 ? $"CMT data_schema.xml field '{entity.Name}.{field.Name}' lists lookupType '{target}', but the column can only point to {known}. Dataverse rejects a record whose lookup points there."
@@ -266,12 +270,8 @@ public sealed class CmtMetadataValidator
     // A single value, or a list: CMT's "[-1,1,2,-1]", plain "1,2", or the TALXIS importer's ["1","2"].
     private static IEnumerable<int> OptionValues(string value)
     {
-        var trimmed = value.Trim();
-        // Only CMT's list form wraps the values in -1 sentinels; elsewhere -1 is a value like any other.
-        var sentinels = trimmed.StartsWith("[-1,", StringComparison.Ordinal) && trimmed.EndsWith(",-1]", StringComparison.Ordinal);
-        var parts = trimmed.TrimStart('[').TrimEnd(']').Split(',').ToList();
-        if (sentinels) parts = parts.Skip(1).Take(parts.Count - 2).ToList();
-        foreach (var part in parts)
+        var list = CmtValueFormats.WithoutSentinels(value.Trim()).TrimStart('[').TrimEnd(']');
+        foreach (var part in list.Split(','))
         {
             if (int.TryParse(part.Trim().Trim('"'), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var option)) yield return option;
         }

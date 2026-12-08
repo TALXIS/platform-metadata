@@ -29,7 +29,6 @@ const TALXIS.Platform.Metadata.DataMigration.CmtPackageLayout.SchemaFileName = "
 static readonly TALXIS.Platform.Metadata.DataMigration.CmtDateModes.All -> System.Collections.Generic.IReadOnlyCollection<string!>!
 static readonly TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes.Importable -> System.Collections.Generic.IReadOnlyCollection<string!>!
 static TALXIS.Platform.Metadata.DataMigration.CmtDataBuilder.MergeEntity(TALXIS.Platform.Metadata.DataMigration.CmtData! target, TALXIS.Platform.Metadata.DataMigration.CmtDataEntity! entity, System.Collections.Generic.ICollection<string!>? warnings = null) -> TALXIS.Platform.Metadata.DataMigration.CmtDataEntity!
-static TALXIS.Platform.Metadata.DataMigration.CmtFieldTypeMapper.ToCmtType(TALXIS.Platform.Metadata.Components.AttributeMetadata! attribute) -> string?
 static TALXIS.Platform.Metadata.DataMigration.CmtFieldTypeMapper.ToCmtType(TALXIS.Platform.Metadata.Components.AttributeType attributeType) -> string?
 static TALXIS.Platform.Metadata.DataMigration.CmtSchemaBuilder.AddOrReplaceEntity(TALXIS.Platform.Metadata.DataMigration.CmtDataSchema! target, TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity! entity, bool replaceFields = false) -> TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity!
 static TALXIS.Platform.Metadata.DataMigration.CmtSchemaBuilder.BuildEntity(TALXIS.Platform.Metadata.Components.EntityMetadata! entity, System.Collections.Generic.IEnumerable<TALXIS.Platform.Metadata.Components.RelationshipMetadata!>! relationships, TALXIS.Platform.Metadata.DataMigration.CmtSchemaBuildOptions! options, System.Collections.Generic.ICollection<string!>! warnings, TALXIS.Platform.Metadata.DataMigration.CmtDataSchema? target = null, System.Func<string!, TALXIS.Platform.Metadata.Components.EntityMetadata?>? findEntity = null) -> TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity!
@@ -202,3 +201,4 @@ TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.ReferencingEntity.s
 TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.RelatedEntityName.get -> string?
 TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.RelatedEntityName.set -> void
 TALXIS.Platform.Metadata.DataMigration.CmtWorkspaceSchemaBuilder
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaField.LookupTypeTargets() -> System.Collections.Generic.IReadOnlyList<string!>!

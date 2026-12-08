@@ -169,7 +169,7 @@ public sealed class XmlWorkspaceWriter
         var rootComponents = manifest.Element("RootComponents");
         if (rootComponents != null)
         {
-            ReplaceChildElementsPreservingWhitespace(rootComponents, solution.RootComponents.Select(BuildRootComponent));
+            XmlPatch.ReplaceChildren(rootComponents, solution.RootComponents.Select(BuildRootComponent));
         }
     }
 
@@ -480,9 +480,6 @@ public sealed class XmlWorkspaceWriter
 
     private static string GetXmlTypeName(AttributeMetadata attr)
     {
-        if (attr is LookupAttributeMetadata lookup)
-            return lookup.LookupKind switch { LookupKind.Owner => "owner", LookupKind.Customer => "customer", _ => "lookup" };
-
         return attr.AttributeType switch
         {
             AttributeType.String => "nvarchar",
@@ -495,6 +492,8 @@ public sealed class XmlWorkspaceWriter
             AttributeType.Boolean => "bit",
             AttributeType.DateTime => "datetime",
             AttributeType.Lookup => "lookup",
+            AttributeType.Customer => "customer",
+            AttributeType.Owner => "owner",
             AttributeType.Uniqueidentifier => "uniqueidentifier",
             AttributeType.Picklist => "picklist",
             AttributeType.State => "state",
@@ -573,7 +572,7 @@ public sealed class XmlWorkspaceWriter
                     existingOptions[val] = optEl;
             }
 
-            ReplaceChildElementsPreservingWhitespace(optionsEl, optionSet.Options.Select(opt =>
+            XmlPatch.ReplaceChildren(optionsEl, optionSet.Options.Select(opt =>
             {
                 if (existingOptions.TryGetValue(opt.Value, out var existingEl))
                 {
@@ -691,7 +690,7 @@ public sealed class XmlWorkspaceWriter
             }
             else
             {
-                AddChildElementPreservingWhitespace(root, BuildRelationshipElement(rel));
+                XmlPatch.Append(root, BuildRelationshipElement(rel));
             }
         }
 
@@ -706,27 +705,7 @@ public sealed class XmlWorkspaceWriter
             })
             .ToList();
         foreach (var s in stale)
-        {
-            if (s.PreviousNode is XText leadingWhitespace && string.IsNullOrWhiteSpace(leadingWhitespace.Value))
-                leadingWhitespace.Remove();
-            s.Remove();
-        }
-    }
-
-    private static void AddChildElementPreservingWhitespace(XElement parent, XElement child)
-    {
-        var childIndent = parent.Nodes()
-            .OfType<XText>()
-            .Select(text => text.Value)
-            .FirstOrDefault(ContainsNewLine);
-
-        if (childIndent != null && parent.LastNode is XText closingIndent && ContainsNewLine(closingIndent.Value))
-        {
-            closingIndent.AddBeforeSelf(new XText(childIndent), child);
-            return;
-        }
-
-        parent.Add(child);
+            XmlPatch.Remove(s);
     }
 
     private static void PatchRelationshipChildren(XElement relEl, RelationshipMetadata rel)
@@ -767,7 +746,7 @@ public sealed class XmlWorkspaceWriter
         var rolesEl = relEl.Element("EntityRelationshipRoles");
         if (rolesEl != null)
         {
-            ReplaceChildElementsPreservingWhitespace(rolesEl, rel.Roles.Select(BuildRelationshipRoleElement));
+            XmlPatch.ReplaceChildren(rolesEl, rel.Roles.Select(BuildRelationshipRoleElement));
         }
     }
 
@@ -1484,7 +1463,7 @@ public sealed class XmlWorkspaceWriter
         var privilegesEl = root.Element("RolePrivileges");
         if (privilegesEl != null)
         {
-            ReplaceChildElementsPreservingWhitespace(privilegesEl, role.Privileges.Select(priv =>
+            XmlPatch.ReplaceChildren(privilegesEl, role.Privileges.Select(priv =>
                 new XElement("RolePrivilege",
                     new XAttribute("name", priv.Name),
                     new XAttribute("level", priv.Level))));
@@ -1566,7 +1545,7 @@ public sealed class XmlWorkspaceWriter
 
         if (appModule.Body == null && root.Element("AppModuleComponents") is { } componentsEl)
         {
-            ReplaceChildElementsPreservingWhitespace(componentsEl, appModule.Components.Select(comp =>
+            XmlPatch.ReplaceChildren(componentsEl, appModule.Components.Select(comp =>
             {
                 var compEl = new XElement("AppModuleComponent",
                     new XAttribute("type", ((int)comp.Type).ToString()));
@@ -1580,7 +1559,7 @@ public sealed class XmlWorkspaceWriter
 
         if (appModule.Body == null && root.Element("AppModuleRoleMaps") is { } roleMapsEl)
         {
-            ReplaceChildElementsPreservingWhitespace(roleMapsEl, appModule.RoleIds.Select(roleId =>
+            XmlPatch.ReplaceChildren(roleMapsEl, appModule.RoleIds.Select(roleId =>
                 new XElement("Role",
                     new XAttribute("id", roleId))));
         }
@@ -1958,43 +1937,5 @@ public sealed class XmlWorkspaceWriter
         return (doc.Root?.DescendantNodesAndSelf() ?? Enumerable.Empty<XNode>())
             .OfType<XText>()
             .Any(static text => string.IsNullOrWhiteSpace(text.Value));
-    }
-
-    private static void ReplaceChildElementsPreservingWhitespace(XElement parent, IEnumerable<XElement> children)
-    {
-        var replacements = children.ToList();
-        var childIndent = parent.Nodes()
-            .OfType<XText>()
-            .Select(text => text.Value)
-            .FirstOrDefault(ContainsNewLine);
-        var closingIndent = parent.Nodes()
-            .OfType<XText>()
-            .Select(text => text.Value)
-            .LastOrDefault(ContainsNewLine);
-
-        parent.RemoveNodes();
-
-        if (childIndent == null || closingIndent == null || replacements.Count == 0)
-        {
-            foreach (var child in replacements)
-            {
-                parent.Add(child);
-            }
-
-            return;
-        }
-
-        foreach (var child in replacements)
-        {
-            parent.Add(new XText(childIndent));
-            parent.Add(child);
-        }
-
-        parent.Add(new XText(closingIndent));
-    }
-
-    private static bool ContainsNewLine(string value)
-    {
-        return value.Contains('\n') || value.Contains('\r');
     }
 }

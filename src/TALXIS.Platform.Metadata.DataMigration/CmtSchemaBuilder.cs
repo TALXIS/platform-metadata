@@ -312,8 +312,7 @@ public static class CmtSchemaBuilder
         var minimal = attribute.IsCustomAttribute || attribute.RequiredLevel is RequiredLevel.ApplicationRequired or RequiredLevel.SystemRequired;
         if (minimal || selection == CmtFieldSelection.Minimal) return minimal;
 
-        var nonOwnerLookup = attribute is LookupAttributeMetadata lookup && lookup.LookupKind != LookupKind.Owner;
-        return nonOwnerLookup || attribute.AttributeType is AttributeType.Picklist or AttributeType.MultiSelectPicklist;
+        return attribute.AttributeType is AttributeType.Lookup or AttributeType.Customer or AttributeType.Picklist or AttributeType.MultiSelectPicklist;
     }
 
     // Columns whose values CMT cannot carry whatever the selection: computed by the platform, or never accepted on create or
@@ -332,7 +331,7 @@ public static class CmtSchemaBuilder
     // CMT exports them to files/<id>.bin when its file export is on (txc: --export-files) and uploads them again on import.
     private static string? MigratableType(AttributeMetadata attribute, EntityMetadata entity, ICollection<string> warnings)
     {
-        var type = CmtFieldTypeMapper.ToCmtType(attribute);
+        var type = CmtFieldTypeMapper.ToCmtType(attribute.AttributeType);
         if (type == CmtFieldTypes.BigInt)
         {
             warnings.Add($"Column '{entity.LogicalName}.{attribute.LogicalName}' is a bigint column. CMT accepts the type but drops its values on import, "
@@ -351,8 +350,7 @@ public static class CmtSchemaBuilder
 
     private static string? LookupType(AttributeMetadata attribute, EntityMetadata entity, IReadOnlyList<RelationshipMetadata> relationships)
     {
-        var targets = LookupTargets.Resolve(attribute, entity.LogicalName, relationships);
-        return targets.Count == 0 ? null : string.Join("|", targets);
+        return CmtSchemaField.FormatLookupType(LookupTargets.Resolve(attribute, entity.LogicalName, relationships));
     }
 
     // Our policy, not CMT's (its generator's defaults are not recoverable): match on the primary name, else on the primary id.

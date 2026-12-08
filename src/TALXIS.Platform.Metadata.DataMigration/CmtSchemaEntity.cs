@@ -78,8 +78,8 @@ public sealed class CmtSchemaEntity : MetadataBase
             .Where(r => !r.IsManyToMany && !string.IsNullOrEmpty(r.ReferencedEntity))
             .Select(r => r.ReferencedEntity!);
         var fromLookups = Fields
-            .Where(f => (f.Type == CmtFieldTypes.EntityReference || f.Type == CmtFieldTypes.Customer) && !string.IsNullOrEmpty(f.LookupType))
-            .SelectMany(f => f.LookupType!.Split('|'));
+            .Where(f => f.Type == CmtFieldTypes.EntityReference || f.Type == CmtFieldTypes.Customer)
+            .SelectMany(f => f.LookupTypeTargets());
 
         return fromRelationships.Concat(fromLookups)
             .Select(name => name.Trim())

@@ -11,6 +11,7 @@ internal static class CmtValueFormats
 {
     private const string BracketPrefix = "[-1,";
     private const string BracketSuffix = ",-1]";
+    private const string EmptyList = "[-1,-1]";
 
     /// <summary>Whether CMT reads <paramref name="value"/> as a value of the CMT field <paramref name="type"/>.</summary>
     public static bool IsValid(string type, string value) => type switch
@@ -34,15 +35,22 @@ internal static class CmtValueFormats
         return value.IndexOf(',') >= 0 && decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out _);
     }
 
-    // Comma-separated integers, or the form CMT exports: the same list between -1 sentinels, [-1,a,b,-1].
-    private static bool IsOptionSetValueCollection(string value)
+    /// <summary>
+    /// The comma-separated values inside CMT's option set list form, <c>[-1,a,b,-1]</c>, or <paramref name="value"/> itself
+    /// when it is not in that form. Only that form wraps the values in -1 sentinels; elsewhere -1 is a value like any other.
+    /// </summary>
+    public static string WithoutSentinels(string value)
     {
-        if (value == "[-1,-1]") return true;
-        var list = value.StartsWith(BracketPrefix, StringComparison.Ordinal) && value.EndsWith(BracketSuffix, StringComparison.Ordinal)
+        if (value == EmptyList) return string.Empty;
+        return value.Length >= BracketPrefix.Length + BracketSuffix.Length
+            && value.StartsWith(BracketPrefix, StringComparison.Ordinal) && value.EndsWith(BracketSuffix, StringComparison.Ordinal)
             ? value.Substring(BracketPrefix.Length, value.Length - BracketPrefix.Length - BracketSuffix.Length)
             : value;
-        return list.Split(',').All(IsInteger);
     }
+
+    // Comma-separated integers, or the form CMT exports: the same list between -1 sentinels.
+    private static bool IsOptionSetValueCollection(string value) =>
+        value == EmptyList || WithoutSentinels(value).Split(',').All(IsInteger);
 
     private static bool IsInteger(string value) => int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _);
 }

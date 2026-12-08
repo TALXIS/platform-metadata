@@ -148,10 +148,11 @@ public sealed class CmtPackageValidator
     {
         if (string.IsNullOrEmpty(field.LookupEntity)) return "has no lookupentity";
         if (string.IsNullOrEmpty(field.LookupEntityName)) return "has no lookupentityname";
-        if (string.IsNullOrEmpty(schemaField.LookupType) || schemaField.LookupType == "*") return null;
+        var listed = schemaField.LookupTypeTargets();
+        if (listed.Count == 0) return null;
 
         // A target that differs only by letter case fails the whole record instead (TXM015).
-        if (schemaField.LookupType!.Split('|').Contains(field.LookupEntity, StringComparer.OrdinalIgnoreCase)) return null;
+        if (listed.Contains(field.LookupEntity!, StringComparer.OrdinalIgnoreCase)) return null;
         return $"points to '{field.LookupEntity}', which is not in its lookupType '{schemaField.LookupType}'";
     }
 
