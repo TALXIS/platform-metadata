@@ -57,7 +57,8 @@ public sealed class FlowDefinitionMetadata : MetadataBase
     public IReadOnlyList<FlowNodeMetadata> Actions => _actions;
 
     /// <summary>
-    /// Gets non-fatal diagnostics produced while projecting the flow JSON.
+    /// Gets the problems found while projecting the flow JSON. Each holds a core <see cref="Diagnostic"/> with a code
+    /// from <see cref="FlowDiagnosticCodes"/>, and the JSON path and node or reference name it is about.
     /// </summary>
     public IReadOnlyList<FlowDiagnostic> Diagnostics => _diagnostics;
 
@@ -265,63 +266,28 @@ public sealed class FlowExpressionReference : MetadataBase
 }
 
 /// <summary>
-/// Non-fatal diagnostic produced while projecting a parseable flow JSON document.
+/// A problem found while projecting a parseable flow JSON document: a core <see cref="Diagnostic"/> plus where in the
+/// flow JSON it is.
 /// </summary>
 public sealed class FlowDiagnostic
 {
-    /// <summary>
-    /// Gets or sets the diagnostic severity.
-    /// </summary>
-    public FlowDiagnosticSeverity Severity { get; set; }
+    /// <summary>Creates a flow diagnostic.</summary>
+    /// <param name="diagnostic">The problem: code, severity, message and location in the file.</param>
+    /// <param name="jsonPath">The JSON path of the token the problem is about, when known.</param>
+    /// <param name="relatedName">The trigger, action, connection reference or switch case the problem is about, when known.</param>
+    public FlowDiagnostic(Diagnostic diagnostic, string? jsonPath = null, string? relatedName = null)
+    {
+        Diagnostic = diagnostic ?? throw new ArgumentNullException(nameof(diagnostic));
+        JsonPath = jsonPath;
+        RelatedName = relatedName;
+    }
 
-    /// <summary>
-    /// Gets or sets the diagnostic code.
-    /// </summary>
-    public required string Code { get; set; }
+    /// <summary>The problem: code, severity, message and location in the file.</summary>
+    public Diagnostic Diagnostic { get; }
 
-    /// <summary>
-    /// Gets or sets the diagnostic message.
-    /// </summary>
-    public required string Message { get; set; }
+    /// <summary>The JSON path of the token the problem is about, such as <c>properties.definition.actions.Compose</c>, when known.</summary>
+    public string? JsonPath { get; }
 
-    /// <summary>
-    /// Gets or sets the source file path.
-    /// </summary>
-    public string? FilePath { get; set; }
-
-    /// <summary>
-    /// Gets or sets the JSON path associated with the diagnostic.
-    /// </summary>
-    public string? JsonPath { get; set; }
-
-    /// <summary>
-    /// Gets or sets the 1-based line number, when available.
-    /// </summary>
-    public int? Line { get; set; }
-
-    /// <summary>
-    /// Gets or sets the 1-based column number, when available.
-    /// </summary>
-    public int? Column { get; set; }
-
-    /// <summary>
-    /// Gets or sets an optional related component or node name.
-    /// </summary>
-    public string? RelatedName { get; set; }
-}
-
-/// <summary>
-/// Severity for flow projection diagnostics.
-/// </summary>
-public enum FlowDiagnosticSeverity
-{
-    /// <summary>
-    /// Warning diagnostic.
-    /// </summary>
-    Warning,
-
-    /// <summary>
-    /// Error diagnostic.
-    /// </summary>
-    Error
+    /// <summary>The trigger, action, connection reference or switch case the problem is about, when known.</summary>
+    public string? RelatedName { get; }
 }
