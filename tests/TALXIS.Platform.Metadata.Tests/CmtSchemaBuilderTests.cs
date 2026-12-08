@@ -215,7 +215,7 @@ public class CmtSchemaBuilderTests : IDisposable
     public void BuildEntity_FromWorkspace_BuildsByNameAndThrowsWhenAbsent()
     {
         var workspace = new XmlWorkspaceReader().Load(Path.Combine(AppContext.BaseDirectory, "TestData", "SampleWorkspace"));
-        var name = workspace.Entities[0].LogicalName;
+        var name = workspace.GetComponents(SolutionComponentTypes.Entity)[0].LogicalName;
 
         var entity = CmtWorkspaceSchemaBuilder.BuildEntity(workspace, name, new CmtSchemaBuildOptions(), new List<string>());
 

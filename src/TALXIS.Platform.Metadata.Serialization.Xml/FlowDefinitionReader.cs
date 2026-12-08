@@ -1,6 +1,6 @@
+using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using System.Text.RegularExpressions;
 using TALXIS.Platform.Metadata;
 using TALXIS.Platform.Metadata.Components;
 
@@ -21,9 +21,8 @@ internal static class FlowDefinitionReader
         {
             if (SourceFiles.TryLoadJson(file, workspace.DiagnosticSink) is not JObject root) continue;
 
-            var flow = Parse(rootPath, file, root, workspace.DiagnosticSink);
-            workspace.AddFlowDefinition(flow);
-            AttachFlowDefinition(workspace, flow, file);
+            // Parsed even without a workflow to attach it to, so that its problems are reported.
+            AttachFlowDefinition(workspace, Parse(rootPath, file, root, workspace.DiagnosticSink), file);
         }
     }
 
@@ -370,7 +369,7 @@ internal static class FlowDefinitionReader
     private static void AttachFlowDefinition(Workspace workspace, FlowDefinitionMetadata flow, string filePath)
     {
         var fileName = Path.GetFileNameWithoutExtension(filePath);
-        var workflow = workspace.Workflows.FirstOrDefault(w =>
+        var workflow = workspace.GetComponents(SolutionComponentTypes.Workflow).FirstOrDefault(w =>
             string.Equals(w.UniqueName, fileName, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(Path.GetFileNameWithoutExtension(w.JsonFileName), fileName, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(Path.GetFileName(w.JsonFileName), Path.GetFileName(filePath), StringComparison.OrdinalIgnoreCase) ||

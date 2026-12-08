@@ -5,7 +5,7 @@ using TALXIS.Platform.Metadata.Solutions;
 
 public sealed class SiteMapMerger : IComponentMerger
 {
-    public ComponentType ComponentType => ComponentType.SiteMap;
+    public SolutionComponentType ComponentType => SolutionComponentTypes.SiteMap;
 
     public MetadataBase? Merge(IReadOnlyList<ComponentLayer> layers)
     {

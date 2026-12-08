@@ -1,5 +1,6 @@
 using TALXIS.Platform.Metadata;
 using TALXIS.Platform.Metadata.Components;
+using TALXIS.Platform.Metadata.Dataverse;
 using TALXIS.Platform.Metadata.Serialization.Xml;
 using TALXIS.Platform.Metadata.Solutions;
 
@@ -25,8 +26,8 @@ public sealed class RelationshipValidator
         if (workspace == null) throw new ArgumentNullException(nameof(workspace));
 
         var results = new List<Diagnostic>();
-        var oneToMany = workspace.Relationships.OfType<OneToManyRelationshipMetadata>().ToList();
-        var manyToMany = workspace.Relationships.OfType<ManyToManyRelationshipMetadata>().ToList();
+        var oneToMany = workspace.GetComponents(SolutionComponentTypes.EntityRelationship).OfType<OneToManyRelationshipMetadata>().ToList();
+        var manyToMany = workspace.GetComponents(SolutionComponentTypes.EntityRelationship).OfType<ManyToManyRelationshipMetadata>().ToList();
         var shellEntities = BuildShellEntitySet(workspace);
 
         ValidateRelationshipResolves(oneToMany, results);
@@ -50,9 +51,9 @@ public sealed class RelationshipValidator
                     continue;
 
                 if (component.BehaviorOption == RootComponentBehavior.IncludeSubcomponents)
-                    full.Add(component.SchemaName);
+                    full.Add(component.SchemaName!);
                 else
-                    shell.Add(component.SchemaName);
+                    shell.Add(component.SchemaName!);
             }
         }
 
@@ -119,7 +120,7 @@ public sealed class RelationshipValidator
         if (string.IsNullOrWhiteSpace(entityName) || string.IsNullOrWhiteSpace(columnName))
             return;
 
-        var entity = workspace.FindEntity(entityName);
+        var entity = workspace.Find(SolutionComponentTypes.Entity, entityName);
         if (entity == null)
             return;
 
@@ -202,7 +203,7 @@ public sealed class RelationshipValidator
             }
         }
 
-        foreach (var entity in workspace.Entities)
+        foreach (var entity in workspace.GetComponents(SolutionComponentTypes.Entity))
         {
             foreach (var attribute in entity.Attributes)
             {

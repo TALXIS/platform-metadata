@@ -212,7 +212,7 @@ public class CmtMetadataValidatorTests
             Name = intersect, IsManyToMany = true, RelatedEntityName = intersect, M2mTargetEntity = "account", M2mTargetEntityPrimaryKey = "accountid"
         });
         var metadata = Metadata(Table("talxis_contract"), Table("account"));
-        metadata.AddRelationship(new ManyToManyRelationshipMetadata
+        metadata.Add(SolutionComponentTypes.EntityRelationship, new ManyToManyRelationshipMetadata
         {
             SchemaName = "talxis_contract_account", Entity1LogicalName = "talxis_contract", Entity2LogicalName = "account", IntersectEntityName = "talxis_contract_account"
         });
@@ -234,7 +234,7 @@ public class CmtMetadataValidatorTests
             Name = intersect, IsManyToMany = true, RelatedEntityName = intersect, M2mTargetEntity = "account", M2mTargetEntityPrimaryKey = "accountid"
         });
         var metadata = Metadata(Table("talxis_contract"), Table("account"));
-        metadata.AddRelationship(new ManyToManyRelationshipMetadata
+        metadata.Add(SolutionComponentTypes.EntityRelationship, new ManyToManyRelationshipMetadata
         {
             SchemaName = "talxis_Contract_Account", Entity1LogicalName = "talxis_contract", Entity2LogicalName = "account", IntersectEntityName = "talxis_Contract_Account"
         });
@@ -251,7 +251,7 @@ public class CmtMetadataValidatorTests
         var package = Package("contact");
         package.Schema.FindEntity("contact")!.AddRelationship(new CmtSchemaRelationship { Name = "talxis_contract_account", IsManyToMany = true });
         var metadata = Metadata(new EntityMetadata { LogicalName = "contact" });
-        metadata.AddRelationship(new ManyToManyRelationshipMetadata
+        metadata.Add(SolutionComponentTypes.EntityRelationship, new ManyToManyRelationshipMetadata
         {
             SchemaName = "talxis_contract_account_rel", Entity1LogicalName = "talxis_contract", Entity2LogicalName = "account", IntersectEntityName = "talxis_contract_account"
         });
@@ -273,7 +273,7 @@ public class CmtMetadataValidatorTests
             Name = "ntg_talxis_pricelistheader_talxis_contract", IsManyToMany = true, M2mTargetEntity = "talxis_contract", M2mTargetEntityPrimaryKey = "talxis_contractid"
         });
         var metadata = Metadata(new EntityMetadata { LogicalName = "talxis_pricelistheader" });
-        metadata.AddRelationship(new ManyToManyRelationshipMetadata
+        metadata.Add(SolutionComponentTypes.EntityRelationship, new ManyToManyRelationshipMetadata
         {
             SchemaName = "ntg_talxis_pricelistheader_talxis_contract", Entity1LogicalName = "talxis_pricelistheader", Entity2LogicalName = "talxis_contract",
             IntersectEntityName = "ntg_talxis_contract_talxis_pricelistheader"
@@ -343,8 +343,8 @@ public class CmtMetadataValidatorTests
         var metadata = Metadata(table);
         if (relationshipsKnown)
         {
-            metadata.AddRelationship(ManyToOne("talxis_contract", "talxis_customerid", "account"));
-            metadata.AddRelationship(ManyToOne("talxis_contract", "talxis_customerid", "contact"));
+            metadata.Add(SolutionComponentTypes.EntityRelationship, ManyToOne("talxis_contract", "talxis_customerid", "account"));
+            metadata.Add(SolutionComponentTypes.EntityRelationship, ManyToOne("talxis_contract", "talxis_customerid", "contact"));
         }
 
         var findings = new CmtMetadataValidator().Validate(package, metadata).Where(r => r.Code == ValidationDiagnostics.CmtLookupTargetNotAllowed).ToList();
@@ -377,7 +377,7 @@ public class CmtMetadataValidatorTests
             ReferencedEntity = referencedEntity, ReferencedAttribute = referencedAttribute
         });
         var metadata = Metadata(Table("talxis_contract"));
-        metadata.AddRelationship(ManyToOne("talxis_contract", "talxis_regionid", "talxis_region"));
+        metadata.Add(SolutionComponentTypes.EntityRelationship, ManyToOne("talxis_contract", "talxis_regionid", "talxis_region"));
 
         var findings = new CmtMetadataValidator().Validate(package, metadata).Where(r => r.Code == ValidationDiagnostics.CmtRelationshipNotInMetadata).ToList();
 
@@ -457,7 +457,7 @@ public class CmtMetadataValidatorTests
         var global = new OptionSetMetadata { Name = "talxis_size", IsGlobal = true };
         global.AddOption(new OptionMetadata { Value = 1 });
 
-        var findings = ValidateOptionValue(column, CmtFieldTypes.OptionSetValue, "2", workspace => workspace.AddGlobalOptionSet(global));
+        var findings = ValidateOptionValue(column, CmtFieldTypes.OptionSetValue, "2", workspace => workspace.Add(SolutionComponentTypes.OptionSet, global));
 
         Assert.Single(findings, r => r.Code == ValidationDiagnostics.CmtDataOptionValueUnknown);
     }
@@ -651,7 +651,7 @@ public class CmtMetadataValidatorTests
         shell.AddAttribute(new StringAttributeMetadata { LogicalName = "name" });
         shell.AddAttribute(new LookupAttributeMetadata { LogicalName = "talxis_itemid" });
         var metadata = Metadata(shell);
-        metadata.AddRelationship(ManyToOne("talxis_warehouseitem", "talxis_itemid", "ntg_packagematerial"));
+        metadata.Add(SolutionComponentTypes.EntityRelationship, ManyToOne("talxis_warehouseitem", "talxis_itemid", "ntg_packagematerial"));
 
         var finding = Assert.Single(new CmtMetadataValidator().Validate(package, metadata), r => r.Code == ValidationDiagnostics.CmtLookupTargetNotAllowed);
 
@@ -668,7 +668,7 @@ public class CmtMetadataValidatorTests
         var package = Package("talxis_contract");
         package.Schema.FindEntity("talxis_contract")!.AddRelationship(new CmtSchemaRelationship { Name = "talxis_contract_talxis_regionid_talxis_region" });
         var metadata = Metadata(Table("talxis_contract"));
-        metadata.AddRelationship(ManyToOne("talxis_contract", "talxis_regionid", "talxis_region"));
+        metadata.Add(SolutionComponentTypes.EntityRelationship, ManyToOne("talxis_contract", "talxis_regionid", "talxis_region"));
 
         var finding = Assert.Single(new CmtMetadataValidator().Validate(package, metadata), r => r.Code == ValidationDiagnostics.CmtRelationshipNotInMetadata);
 
@@ -686,7 +686,7 @@ public class CmtMetadataValidatorTests
             ReferencedEntity = "talxis_region", ReferencedAttribute = "talxis_regionid"
         });
         var metadata = Metadata(Table("account"));
-        metadata.AddRelationship(ManyToOne("talxis_contract", "talxis_regionid", "talxis_region"));
+        metadata.Add(SolutionComponentTypes.EntityRelationship, ManyToOne("talxis_contract", "talxis_regionid", "talxis_region"));
 
         var finding = Assert.Single(new CmtMetadataValidator().Validate(package, metadata), r => r.Code == ValidationDiagnostics.CmtRelationshipNotInMetadata);
 
@@ -839,7 +839,7 @@ public class CmtMetadataValidatorTests
     private static Workspace Metadata(params EntityMetadata[] tables)
     {
         var workspace = new Workspace("metadata");
-        foreach (var table in tables) workspace.AddEntity(table);
+        foreach (var table in tables) workspace.Add(SolutionComponentTypes.Entity, table);
         return workspace;
     }
 }

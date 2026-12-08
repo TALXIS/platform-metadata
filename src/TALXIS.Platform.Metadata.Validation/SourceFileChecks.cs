@@ -40,7 +40,7 @@ internal sealed class SourceFileChecks
         foreach (var file in SourceFiles.Enumerate(directory, "*.xml"))
         {
             // A web resource's payload is the resource's own content, not solution XML.
-            if (WorkspaceFiles.IsWebResourcePayload(file)) continue;
+            if (SolutionPackagerLayout.IsWebResourcePayload(file)) continue;
 
             var document = SourceFiles.TryLoadXml(file, results);
             if (document == null) continue;
@@ -52,7 +52,7 @@ internal sealed class SourceFileChecks
             // Last: it empties xsi:nil elements in place.
             var root = solutionRoots.FirstOrDefault(r => SourceFiles.IsUnder(r, file));
             results.AddRange(_schemas.ValidateXml(document, file,
-                root == null ? null : element => WorkspaceFiles.IsComponentDataFile(root, file, element)));
+                root == null ? null : element => SolutionPackagerLayout.IsComponentDataFile(root, file, element)));
 
             if (string.Equals(Path.GetFileName(file), CmtPackageLayout.SchemaFileName, StringComparison.OrdinalIgnoreCase))
                 CheckCmtPackage(Path.GetDirectoryName(file)!, results);

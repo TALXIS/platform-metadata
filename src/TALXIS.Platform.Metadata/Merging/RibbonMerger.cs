@@ -5,7 +5,7 @@ using TALXIS.Platform.Metadata.Solutions;
 
 public sealed class RibbonMerger : IComponentMerger
 {
-    public ComponentType ComponentType => ComponentType.RibbonCustomization;
+    public SolutionComponentType ComponentType => SolutionComponentTypes.RibbonCustomization;
 
     public MetadataBase? Merge(IReadOnlyList<ComponentLayer> layers)
     {

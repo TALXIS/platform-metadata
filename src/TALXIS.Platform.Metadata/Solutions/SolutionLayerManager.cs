@@ -13,8 +13,8 @@ public sealed class SolutionLayerManager
     /// </summary>
     public const string ActiveSolutionName = "Active";
 
-    private readonly Dictionary<string, LayerStack> _stacks = new();
-    private readonly Dictionary<ComponentType, IComponentMerger> _mergers = new();
+    private readonly Dictionary<ComponentIdentity, LayerStack> _stacks = new();
+    private readonly Dictionary<string, IComponentMerger> _mergers = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Creates a layer manager preconfigured with the built-in mergers for mergeable component types.
@@ -28,20 +28,16 @@ public sealed class SolutionLayerManager
     }
 
     /// <summary>
-    /// Gets an existing layer stack for the component or creates a new one.
+    /// Gets an existing layer stack for the component or creates a new one. A stack of a type with a registered
+    /// <see cref="IComponentMerger"/> resolves by merging its layers; any other resolves to its top layer.
     /// </summary>
-    public LayerStack GetOrCreateStack(ComponentType componentType, string componentObjectId)
+    public LayerStack GetOrCreateStack(ComponentIdentity identity)
     {
-        var key = $"{(int)componentType}:{componentObjectId}";
-        if (!_stacks.TryGetValue(key, out var stack))
+        if (identity == null) throw new ArgumentNullException(nameof(identity));
+        if (!_stacks.TryGetValue(identity, out var stack))
         {
-            stack = new LayerStack
-            {
-                ComponentType = componentType,
-                ComponentObjectId = componentObjectId,
-                RequiresMerge = ComponentDefinitionRegistry.GetByType(componentType)?.IsMergeable == true
-            };
-            _stacks[key] = stack;
+            stack = new LayerStack { Identity = identity };
+            _stacks[identity] = stack;
         }
         return stack;
     }
@@ -49,11 +45,8 @@ public sealed class SolutionLayerManager
     /// <summary>
     /// Finds an existing layer stack without creating a new one.
     /// </summary>
-    public LayerStack? FindStack(ComponentType componentType, string componentObjectId)
-    {
-        var key = $"{(int)componentType}:{componentObjectId}";
-        return _stacks.TryGetValue(key, out var stack) ? stack : null;
-    }
+    public LayerStack? FindStack(ComponentIdentity identity) =>
+        _stacks.TryGetValue(identity ?? throw new ArgumentNullException(nameof(identity)), out var stack) ? stack : null;
 
     /// <summary>
     /// Gets all tracked component stacks.
@@ -67,7 +60,7 @@ public sealed class SolutionLayerManager
     {
         if (merger == null) throw new ArgumentNullException(nameof(merger));
 
-        _mergers[merger.ComponentType] = merger;
+        _mergers[merger.ComponentType.Name] = merger;
     }
 
     /// <summary>
@@ -133,14 +126,13 @@ public sealed class SolutionLayerManager
     {
         foreach (var component in components)
         {
-            var stack = GetOrCreateStack(component.Type, component.ObjectId);
+            var stack = GetOrCreateStack(component.Identity);
             stack.AddLayer(new ComponentLayer
             {
                 LayerSolutionUniqueName = layerSolutionName,
                 SourceSolutionUniqueName = sourceSolutionName,
                 LayerKind = layerKind,
                 SourceRootPath = sourceRootPath,
-                SourceDocumentKey = component.SourceDocumentKey,
                 SourceOrder = order,
                 LayerOrder = order,
                 IsManaged = isManaged,
@@ -157,7 +149,7 @@ public sealed class SolutionLayerManager
     {
         if (stack == null) throw new ArgumentNullException(nameof(stack));
 
-        if (stack.RequiresMerge && _mergers.TryGetValue(stack.ComponentType, out var merger))
+        if (_mergers.TryGetValue(stack.Identity.TypeName, out var merger))
         {
             return merger.Merge(stack.Layers);
         }

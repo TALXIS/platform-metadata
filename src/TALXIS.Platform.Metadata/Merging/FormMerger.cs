@@ -10,7 +10,7 @@ using TALXIS.Platform.Metadata.Solutions;
 /// </summary>
 public sealed class FormMerger : IComponentMerger
 {
-    public ComponentType ComponentType => ComponentType.SystemForm;
+    public SolutionComponentType ComponentType => SolutionComponentTypes.SystemForm;
 
     public MetadataBase? Merge(IReadOnlyList<ComponentLayer> layers)
     {

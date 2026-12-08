@@ -63,7 +63,7 @@ public class SolutionAwareDataRoundtripTests
     [Fact]
     public void Reader_OrgOwned_IsOrganizationOwned()
     {
-        var entity = Assert.Single(new XmlWorkspaceReader().Load(FixturePath).Entities);
+        var entity = Assert.Single(new XmlWorkspaceReader().Load(FixturePath).GetComponents(SolutionComponentTypes.Entity));
 
         Assert.Equal(OwnershipType.OrganizationOwned, entity.Ownership);
     }
@@ -78,7 +78,7 @@ public class SolutionAwareDataRoundtripTests
     {
         using var workspace = WithOwnershipTypeMask(mask);
 
-        Assert.Equal(expected, Assert.Single(new XmlWorkspaceReader().Load(workspace.Path).Entities).Ownership);
+        Assert.Equal(expected, Assert.Single(new XmlWorkspaceReader().Load(workspace.Path).GetComponents(SolutionComponentTypes.Entity)).Ownership);
     }
 
     [Theory]
@@ -103,7 +103,7 @@ public class SolutionAwareDataRoundtripTests
     {
         using var workspace = WithOwnershipTypeMask("SomethingNew");
 
-        Assert.Equal(OwnershipType.None, Assert.Single(new XmlWorkspaceReader().Load(workspace.Path).Entities).Ownership);
+        Assert.Equal(OwnershipType.None, Assert.Single(new XmlWorkspaceReader().Load(workspace.Path).GetComponents(SolutionComponentTypes.Entity)).Ownership);
     }
 
     [Theory]
@@ -115,7 +115,7 @@ public class SolutionAwareDataRoundtripTests
     {
         using var workspace = WithOwnershipTypeMask(mask);
         var loaded = new XmlWorkspaceReader().Load(workspace.Path);
-        loaded.Entities.Single().Ownership = ownership;
+        loaded.GetComponents(SolutionComponentTypes.Entity).Single().Ownership = ownership;
 
         new XmlWorkspaceWriter().Write(loaded, workspace.Path);
 
@@ -131,7 +131,7 @@ public class SolutionAwareDataRoundtripTests
     {
         using var output = new TempDirectory();
         var workspace = new Workspace(output.Path);
-        workspace.AddEntity(new EntityMetadata { LogicalName = "udpp_new", Ownership = ownership });
+        workspace.Add(SolutionComponentTypes.Entity, new EntityMetadata { LogicalName = "udpp_new", Ownership = ownership });
 
         new XmlWorkspaceWriter().Write(workspace, output.Path);
 
@@ -155,7 +155,7 @@ public class SolutionAwareDataRoundtripTests
     {
         using var output = new TempDirectory();
         var workspace = new Workspace(output.Path);
-        workspace.AddGenericComponent(new GenericComponentMetadata
+        workspace.Add(SolutionComponentTypes.GenericComponent, new GenericComponentMetadata
         {
             ComponentTypeName = "udpp_thing",
             FilePath = Path.Combine("udpp_things", "udpp_one", "udpp_thing.xml"),

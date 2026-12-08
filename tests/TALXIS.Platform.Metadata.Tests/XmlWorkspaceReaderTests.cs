@@ -33,8 +33,8 @@ public class XmlWorkspaceReaderTests
         var reader = new XmlWorkspaceReader();
         var workspace = reader.Load(SamplePath);
 
-        Assert.Single(workspace.Entities);
-        var entity = workspace.FindEntity("test_entity");
+        Assert.Single(workspace.GetComponents(SolutionComponentTypes.Entity));
+        var entity = workspace.Find(SolutionComponentTypes.Entity, "test_entity");
         Assert.NotNull(entity);
         Assert.Equal("test_entity", entity.LogicalName);
         Assert.Equal("Test Entity", entity.DisplayName.Default);
@@ -49,7 +49,7 @@ public class XmlWorkspaceReaderTests
         var reader = new XmlWorkspaceReader();
         var workspace = reader.Load(SamplePath);
 
-        var entity = workspace.FindEntity("test_entity")!;
+        var entity = workspace.Find(SolutionComponentTypes.Entity, "test_entity")!;
 
         var nameAttr = entity.FindAttribute("tp_name");
         Assert.NotNull(nameAttr);
@@ -119,7 +119,7 @@ public class XmlWorkspaceReaderTests
                 """);
 
             var workspace = new XmlWorkspaceReader().Load(dir);
-            var entity = workspace.FindEntity("required_entity")!;
+            var entity = workspace.Find(SolutionComponentTypes.Entity, "required_entity")!;
 
             Assert.Equal(RequiredLevel.ApplicationRequired, entity.FindAttribute("app_required")!.RequiredLevel);
             Assert.Equal(RequiredLevel.SystemRequired, entity.FindAttribute("sys_required")!.RequiredLevel);
@@ -173,8 +173,8 @@ public class XmlWorkspaceReaderTests
         var reader = new XmlWorkspaceReader();
         var workspace = reader.Load(SamplePath);
 
-        Assert.Single(workspace.GlobalOptionSets);
-        var os = workspace.GlobalOptionSets[0];
+        Assert.Single(workspace.GetComponents(SolutionComponentTypes.OptionSet));
+        var os = workspace.GetComponents(SolutionComponentTypes.OptionSet)[0];
         Assert.Equal("tp_teststatus", os.Name);
         Assert.True(os.IsGlobal);
         Assert.Equal(2, os.Options.Count);
@@ -192,11 +192,11 @@ public class XmlWorkspaceReaderTests
         Assert.NotNull(solution.Source);
         Assert.Contains("Solution.xml", solution.Source.FilePath);
 
-        var entity = workspace.FindEntity("test_entity");
+        var entity = workspace.Find(SolutionComponentTypes.Entity, "test_entity");
         Assert.NotNull(entity?.Source);
         Assert.Contains("Entity.xml", entity.Source.FilePath);
 
-        Assert.NotNull(workspace.GlobalOptionSets[0].Source);
+        Assert.NotNull(workspace.GetComponents(SolutionComponentTypes.OptionSet)[0].Source);
     }
 
     [Fact]
@@ -208,7 +208,7 @@ public class XmlWorkspaceReaderTests
         Assert.Equal(new SourceLocation(Path.Combine(SamplePath, "Other", "Solution.xml"), 3, 4), solution.Source);
         Assert.Equal(new SourceLocation(Path.Combine(SamplePath, "Other", "Solution.xml"), 11, 6), solution.Publisher!.Source);
 
-        var entity = workspace.FindEntity("test_entity")!;
+        var entity = workspace.Find(SolutionComponentTypes.Entity, "test_entity")!;
         Assert.Equal(new SourceLocation(Path.Combine(SamplePath, "Entities", "test_entity", "Entity.xml"), 4, 6), entity.Source);
         Assert.Equal(new SourceLocation(Path.Combine(SamplePath, "Entities", "test_entity", "Entity.xml"), 15, 10), entity.FindAttribute("tp_name")!.Source);
         Assert.Equal(new SourceLocation(Path.Combine(SamplePath, "Entities", "test_entity", "Entity.xml"), 40, 10), entity.FindAttribute("tp_count")!.Source);
@@ -226,7 +226,7 @@ public class XmlWorkspaceReaderTests
 
             var workspace = new XmlWorkspaceReader().Load(dir);
 
-            Assert.Empty(workspace.Ribbons);
+            Assert.Empty(workspace.GetComponents(SolutionComponentTypes.RibbonCustomization));
             var error = Assert.Single(workspace.Diagnostics);
             Assert.Equal(ribbonPath, error.Location?.FilePath);
             Assert.Equal(ReadDiagnosticCodes.MalformedDocument, error.Code);
@@ -240,7 +240,7 @@ public class XmlWorkspaceReaderTests
         var entityFolderCount = Directory.GetDirectories(Path.Combine(SamplePath, "Entities")).Length;
         var reader = new XmlWorkspaceReader();
         var workspace = reader.Load(SamplePath);
-        Assert.Equal(entityFolderCount, workspace.Entities.Count);
+        Assert.Equal(entityFolderCount, workspace.GetComponents(SolutionComponentTypes.Entity).Count);
     }
 
     [Fact]
@@ -272,7 +272,7 @@ public class XmlWorkspaceReaderTests
                 "<?xml version=\"1.0\"?><Entity><EntityInfo><entity Name=\"bare_entity\"><EntitySetName>bare_entities</EntitySetName><LocalizedNames><LocalizedName description=\"Bare\" languagecode=\"1033\"/></LocalizedNames><LocalizedCollectionNames><LocalizedCollectionName description=\"Bares\" languagecode=\"1033\"/></LocalizedCollectionNames><attributes/></entity></EntityInfo></Entity>");
 
             var workspace = new XmlWorkspaceReader().Load(dir);
-            Assert.Empty(workspace.FindEntity("bare_entity")!.Attributes);
+            Assert.Empty(workspace.Find(SolutionComponentTypes.Entity, "bare_entity")!.Attributes);
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
@@ -288,7 +288,7 @@ public class XmlWorkspaceReaderTests
                 "<?xml version=\"1.0\"?><ImportExportXml><SolutionManifest><UniqueName>T</UniqueName><Version>1.0</Version><Managed>0</Managed><Publisher><UniqueName>t</UniqueName><CustomizationPrefix>t</CustomizationPrefix></Publisher><RootComponents/></SolutionManifest></ImportExportXml>");
 
             var workspace = new XmlWorkspaceReader().Load(dir);
-            Assert.Empty(workspace.GlobalOptionSets);
+            Assert.Empty(workspace.GetComponents(SolutionComponentTypes.OptionSet));
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
@@ -304,7 +304,7 @@ public class XmlWorkspaceReaderTests
                 "<?xml version=\"1.0\"?><ImportExportXml><SolutionManifest><UniqueName>T</UniqueName><Version>1.0</Version><Managed>0</Managed><Publisher><UniqueName>t</UniqueName><CustomizationPrefix>t</CustomizationPrefix></Publisher><RootComponents/></SolutionManifest></ImportExportXml>");
 
             var workspace = new XmlWorkspaceReader().Load(dir);
-            Assert.Empty(workspace.Relationships);
+            Assert.Empty(workspace.GetComponents(SolutionComponentTypes.EntityRelationship));
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
@@ -366,7 +366,7 @@ public class XmlWorkspaceReaderTests
 
             var workspace = new XmlWorkspaceReader().Load(dir);
 
-            var relationship = Assert.IsType<OneToManyRelationshipMetadata>(Assert.Single(workspace.Relationships));
+            var relationship = Assert.IsType<OneToManyRelationshipMetadata>(Assert.Single(workspace.GetComponents(SolutionComponentTypes.EntityRelationship)));
             Assert.Equal("account", relationship.ReferencedEntity);
             Assert.Equal("contact", relationship.ReferencingEntity);
             Assert.Equal("parentcustomerid", relationship.ReferencingAttribute);
@@ -376,8 +376,8 @@ public class XmlWorkspaceReaderTests
             Assert.True(relationship.IsValidForAdvancedFind);
             Assert.Single(relationship.Roles);
             Assert.Equal("parentcustomerid_account", relationship.Roles[0].NavigationPropertyName);
-            Assert.Single(workspace.FindEntity("account")!.Relationships);
-            Assert.Single(workspace.FindEntity("contact")!.Relationships);
+            Assert.Single(workspace.Find(SolutionComponentTypes.Entity, "account")!.Relationships);
+            Assert.Single(workspace.Find(SolutionComponentTypes.Entity, "contact")!.Relationships);
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
@@ -410,7 +410,7 @@ public class XmlWorkspaceReaderTests
 
             var workspace = new XmlWorkspaceReader().Load(dir);
 
-            var form = Assert.Single(workspace.Forms);
+            var form = Assert.Single(workspace.GetComponents(SolutionComponentTypes.SystemForm));
             Assert.NotNull(form.Body);
             var tabs = FindAll(form.Body!, "tab");
             Assert.Equal(2, tabs.Count);
@@ -450,7 +450,7 @@ public class XmlWorkspaceReaderTests
             Assert.Equal(2, workspace.SolutionComponentMemberships.Count);
             Assert.Equal(2, workspace.ComponentSourceSnapshots.Count);
 
-            var stack = workspace.Layers.FindStack(ComponentType.Entity, "account");
+            var stack = workspace.Layers.FindStack(new ComponentIdentity("Entity", "account"));
             Assert.NotNull(stack);
             Assert.Equal(2, stack!.Layers.Count);
             Assert.Equal("ManagedBase", stack.BaseLayer!.LayerSolutionUniqueName);
@@ -573,7 +573,7 @@ public class XmlWorkspaceReaderTests
               """);
             File.WriteAllText(entityPath, xml);
 
-            var entity = new XmlWorkspaceReader().Load(root).Entities[0];
+            var entity = new XmlWorkspaceReader().Load(root).GetComponents(SolutionComponentTypes.Entity)[0];
 
             var owner = Assert.IsType<LookupAttributeMetadata>(entity.FindAttribute("ownerid"));
             Assert.Equal(LookupKind.Owner, owner.LookupKind);
@@ -623,7 +623,7 @@ public class XmlWorkspaceReaderTests
               """);
             File.WriteAllText(entityPath, xml);
 
-            var entity = new XmlWorkspaceReader().Load(root).Entities[0];
+            var entity = new XmlWorkspaceReader().Load(root).GetComponents(SolutionComponentTypes.Entity)[0];
 
             var size = Assert.IsType<PicklistAttributeMetadata>(entity.FindAttribute("tp_size"));
             Assert.False(size.IsGlobal);
@@ -665,7 +665,7 @@ public class XmlWorkspaceReaderTests
               """);
             File.WriteAllText(entityPath, xml);
 
-            var size = Assert.IsType<PicklistAttributeMetadata>(new XmlWorkspaceReader().Load(root).Entities[0].FindAttribute("tp_size"));
+            var size = Assert.IsType<PicklistAttributeMetadata>(new XmlWorkspaceReader().Load(root).GetComponents(SolutionComponentTypes.Entity)[0].FindAttribute("tp_size"));
 
             Assert.Equal(expected, size.IsGlobal);
             Assert.Equal(expected, size.OptionSet!.IsGlobal);
@@ -713,7 +713,7 @@ public class XmlWorkspaceReaderTests
               """);
             File.WriteAllText(entityPath, xml);
 
-            var entity = new XmlWorkspaceReader().Load(root).Entities[0];
+            var entity = new XmlWorkspaceReader().Load(root).GetComponents(SolutionComponentTypes.Entity)[0];
 
             Assert.Equal(new[] { 0, 1 }, Assert.IsType<StateAttributeMetadata>(entity.FindAttribute("statecode")).OptionSet!.Options.Select(o => o.Value));
             Assert.Equal(new[] { 1, 2, 961270000 }, Assert.IsType<StatusAttributeMetadata>(entity.FindAttribute("statuscode")).OptionSet!.Options.Select(o => o.Value));

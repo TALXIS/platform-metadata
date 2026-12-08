@@ -31,7 +31,7 @@ public class SavedQueryFetchXmlTests
     [Fact]
     public void Reader_TemplateView_ExposesNestedMarkup()
     {
-        var view = Assert.Single(new XmlWorkspaceReader().Load(FixturePath).Views);
+        var view = Assert.Single(new XmlWorkspaceReader().Load(FixturePath).GetComponents(SolutionComponentTypes.SavedQuery));
 
         var fetch = XElement.Parse(view.FetchXml!);
         Assert.Equal("eq", fetch.Descendants("condition").Single().Attribute("operator")?.Value);
@@ -109,7 +109,7 @@ public class SavedQueryFetchXmlTests
     {
         using var output = new TempWorkspace();
         var workspace = new XmlWorkspaceReader().Load(FixturePath);
-        var view = Assert.Single(workspace.Views);
+        var view = Assert.Single(workspace.GetComponents(SolutionComponentTypes.SavedQuery));
         view.FetchXml = view.FetchXml!.Replace("value=\"0\"", "value=\"1\"");
         view.LayoutXml = view.LayoutXml!.Replace("width=\"300\"", "width=\"250\"");
 
@@ -171,7 +171,7 @@ public class SavedQueryFetchXmlTests
         using var input = TempWorkspace.WithFetchXml("");
         using var output = new TempWorkspace();
         var workspace = new XmlWorkspaceReader().Load(input.Path);
-        Assert.Single(workspace.Views).FetchXml = Fetch;
+        Assert.Single(workspace.GetComponents(SolutionComponentTypes.SavedQuery)).FetchXml = Fetch;
 
         new XmlWorkspaceWriter().Write(workspace, output.Path);
 
@@ -185,12 +185,12 @@ public class SavedQueryFetchXmlTests
         using var first = new TempWorkspace();
         using var second = new TempWorkspace();
         var workspace = new XmlWorkspaceReader().Load(FixturePath);
-        Assert.Single(workspace.Views).FetchXml = "\n  " + ChangedFetch + "\n";
+        Assert.Single(workspace.GetComponents(SolutionComponentTypes.SavedQuery)).FetchXml = "\n  " + ChangedFetch + "\n";
 
         new XmlWorkspaceWriter().Write(workspace, first.Path);
         var reloaded = new XmlWorkspaceReader().Load(first.Path);
-        Assert.Equal(ChangedFetch, Assert.Single(reloaded.Views).FetchXml);
-        Assert.Single(reloaded.Views).FetchXml = "\n  " + ChangedFetch + "\n";
+        Assert.Equal(ChangedFetch, Assert.Single(reloaded.GetComponents(SolutionComponentTypes.SavedQuery)).FetchXml);
+        Assert.Single(reloaded.GetComponents(SolutionComponentTypes.SavedQuery)).FetchXml = "\n  " + ChangedFetch + "\n";
         new XmlWorkspaceWriter().Write(reloaded, second.Path);
 
         Assert.Equal(File.ReadAllText(first.View), File.ReadAllText(second.View));
@@ -207,7 +207,7 @@ public class SavedQueryFetchXmlTests
     {
         using var output = new TempWorkspace();
         var workspace = new XmlWorkspaceReader().Load(FixturePath);
-        Assert.Single(workspace.Views).FetchXml = value;
+        Assert.Single(workspace.GetComponents(SolutionComponentTypes.SavedQuery)).FetchXml = value;
 
         var ex = Assert.Throws<InvalidOperationException>(() => new XmlWorkspaceWriter().Write(workspace, output.Path));
 
@@ -221,7 +221,7 @@ public class SavedQueryFetchXmlTests
         using var input = TempWorkspace.WithFetchXml(originalContent);
         using var output = new TempWorkspace();
         var workspace = new XmlWorkspaceReader().Load(input.Path);
-        Assert.Single(workspace.Views).FetchXml = newValue;
+        Assert.Single(workspace.GetComponents(SolutionComponentTypes.SavedQuery)).FetchXml = newValue;
 
         new XmlWorkspaceWriter().Write(workspace, output.Path);
 
@@ -231,7 +231,7 @@ public class SavedQueryFetchXmlTests
     }
 
     private static Components.SavedQueryMetadata LoadView(string workspacePath) =>
-        Assert.Single(new XmlWorkspaceReader().Load(workspacePath).Views);
+        Assert.Single(new XmlWorkspaceReader().Load(workspacePath).GetComponents(SolutionComponentTypes.SavedQuery));
 
     private static XElement ReadFetchXmlElement(string viewPath) =>
         XDocument.Load(viewPath, LoadOptions.PreserveWhitespace).Root!.Element("savedquery")!.Element("fetchxml")!;

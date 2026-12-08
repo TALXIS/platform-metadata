@@ -1,13 +1,23 @@
 using System.Xml.Linq;
-using TALXIS.Platform.Metadata.Serialization.Xml;
 
-namespace TALXIS.Platform.Metadata.Validation;
+namespace TALXIS.Platform.Metadata.Serialization.Xml;
 
 /// <summary>
-/// The SolutionPackager layout rules the file checks need.
+/// Where SolutionPackager puts components in a solution folder.
 /// </summary>
-internal static class WorkspaceFiles
+internal static class SolutionPackagerLayout
 {
+    /// <summary>The top-level folders SolutionPackager writes components into.</summary>
+    public static readonly IReadOnlyCollection<string> ComponentDirectories = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "AppModuleSiteMaps", "AppModules", "CanvasApps", "ChannelAccess", "ComplexControls", "Controls", "Dashboards",
+        "Dialogs", "Entities", "EntityDataProviders", "EntityDataSources", "EntityPrivileges", "EnvironmentVariables",
+        "InteractionCentricDashboards", "Maps", "MobileOfflineProfiles", "OptionSets", "OrganizationSettings", "Other",
+        "PluginAssemblies", "Reports", "Roles", "SdkMessageProcessingSteps", "SdkMessages", "ServicePlans",
+        "StoredProcedures", "SyncAttributeMappingProfiles", "TeamTemplates", "Templates", "WebResources", "WebWizards",
+        "Workflows",
+    };
+
     /// <summary>
     /// Whether a file under <paramref name="directory"/> is solution component data as Dataverse exports it: records of
     /// solution-aware tables and SCF components, whose root element and columns come from the table definition rather

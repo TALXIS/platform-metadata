@@ -26,8 +26,4 @@ public sealed class SolutionComponentMembership
     /// </summary>
     public string? SourceRootPath { get; set; }
 
-    /// <summary>
-    /// Gets or sets the source document key/path that supplied this membership.
-    /// </summary>
-    public string? SourceDocumentKey { get; set; }
 }

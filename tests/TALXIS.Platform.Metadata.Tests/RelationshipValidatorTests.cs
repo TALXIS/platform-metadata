@@ -41,8 +41,8 @@ public class RelationshipValidatorTests
     public void ReferencingAttributeMissing_ReportsError()
     {
         var ws = new Workspace("test");
-        ws.AddEntity(Entity("pba_child", "pba_lookup"));
-        ws.AddRelationship(Rel("pba_parent_pba_child", "pba_child", "pba_missing"));
+        ws.Add(SolutionComponentTypes.Entity, Entity("pba_child", "pba_lookup"));
+        ws.Add(SolutionComponentTypes.EntityRelationship, Rel("pba_parent_pba_child", "pba_child", "pba_missing"));
 
         var errors = Errors(ws);
 
@@ -55,8 +55,8 @@ public class RelationshipValidatorTests
     public void ReferencingAttributeExistsAndReferenced_NoFindings()
     {
         var ws = new Workspace("test");
-        ws.AddEntity(Entity("pba_child", "pba_lookup"));
-        ws.AddRelationship(Rel("pba_parent_pba_child", "pba_child", "pba_lookup"));
+        ws.Add(SolutionComponentTypes.Entity, Entity("pba_child", "pba_lookup"));
+        ws.Add(SolutionComponentTypes.EntityRelationship, Rel("pba_parent_pba_child", "pba_child", "pba_lookup"));
 
         Assert.Empty(_validator.Validate(ws));
     }
@@ -65,8 +65,8 @@ public class RelationshipValidatorTests
     public void CasingDiffers_StillMatches_NoFindings()
     {
         var ws = new Workspace("test");
-        ws.AddEntity(Entity("pba_child", "pba_lookup"));
-        ws.AddRelationship(Rel("rel", "PBA_Child", "PBA_Lookup"));
+        ws.Add(SolutionComponentTypes.Entity, Entity("pba_child", "pba_lookup"));
+        ws.Add(SolutionComponentTypes.EntityRelationship, Rel("rel", "PBA_Child", "PBA_Lookup"));
 
         Assert.Empty(_validator.Validate(ws));
     }
@@ -80,8 +80,8 @@ public class RelationshipValidatorTests
     public void SystemReferencingAttribute_NotReported(string systemAttribute)
     {
         var ws = new Workspace("test");
-        ws.AddEntity(Entity("pba_child"));
-        ws.AddRelationship(Rel("system_rel", "pba_child", systemAttribute));
+        ws.Add(SolutionComponentTypes.Entity, Entity("pba_child"));
+        ws.Add(SolutionComponentTypes.EntityRelationship, Rel("system_rel", "pba_child", systemAttribute));
 
         Assert.Empty(_validator.Validate(ws));
     }
@@ -90,7 +90,7 @@ public class RelationshipValidatorTests
     public void ReferencingEntityNotInSolution_Skipped()
     {
         var ws = new Workspace("test");
-        ws.AddRelationship(Rel("rel", "account", "pba_whatever"));
+        ws.Add(SolutionComponentTypes.EntityRelationship, Rel("rel", "account", "pba_whatever"));
 
         Assert.Empty(_validator.Validate(ws));
     }
@@ -99,8 +99,8 @@ public class RelationshipValidatorTests
     public void ManyToManyRelationship_Ignored()
     {
         var ws = new Workspace("test");
-        ws.AddEntity(Entity("pba_child"));
-        ws.AddRelationship(new ManyToManyRelationshipMetadata
+        ws.Add(SolutionComponentTypes.Entity, Entity("pba_child"));
+        ws.Add(SolutionComponentTypes.EntityRelationship, new ManyToManyRelationshipMetadata
         {
             SchemaName = "pba_a_pba_b",
             Entity1LogicalName = "pba_child",
@@ -115,7 +115,7 @@ public class RelationshipValidatorTests
     public void UnresolvedRelationship_NameOnly_ReportsError()
     {
         var ws = new Workspace("test");
-        ws.AddRelationship(new OneToManyRelationshipMetadata
+        ws.Add(SolutionComponentTypes.EntityRelationship, new OneToManyRelationshipMetadata
         {
             SchemaName = "udpp_udpp_111warehouseitem_udpp_warehousetransaction_itemid",
             ReferencingEntity = "",
@@ -133,10 +133,10 @@ public class RelationshipValidatorTests
     public void MultipleDanglingRelationships_AllReportedAsErrors()
     {
         var ws = new Workspace("test");
-        ws.AddEntity(Entity("pba_child", "pba_good"));
-        ws.AddRelationship(Rel("rel_good", "pba_child", "pba_good"));
-        ws.AddRelationship(Rel("rel_bad1", "pba_child", "pba_missing1"));
-        ws.AddRelationship(Rel("rel_bad2", "pba_child", "pba_missing2"));
+        ws.Add(SolutionComponentTypes.Entity, Entity("pba_child", "pba_good"));
+        ws.Add(SolutionComponentTypes.EntityRelationship, Rel("rel_good", "pba_child", "pba_good"));
+        ws.Add(SolutionComponentTypes.EntityRelationship, Rel("rel_bad1", "pba_child", "pba_missing1"));
+        ws.Add(SolutionComponentTypes.EntityRelationship, Rel("rel_bad2", "pba_child", "pba_missing2"));
 
         var errors = Errors(ws);
 
@@ -150,8 +150,8 @@ public class RelationshipValidatorTests
         var ws = new Workspace("test");
         var entity = new EntityMetadata { LogicalName = "pba_child" };
         entity.AddAttribute(new StringAttributeMetadata { LogicalName = "pba_text" });
-        ws.AddEntity(entity);
-        ws.AddRelationship(Rel("rel", "pba_child", "pba_text"));
+        ws.Add(SolutionComponentTypes.Entity, entity);
+        ws.Add(SolutionComponentTypes.EntityRelationship, Rel("rel", "pba_child", "pba_text"));
 
         Assert.Empty(Errors(ws));
         var warning = Assert.Single(Warnings(ws));
@@ -165,7 +165,7 @@ public class RelationshipValidatorTests
     public void OrphanLookupColumn_ReportsWarning()
     {
         var ws = new Workspace("test");
-        ws.AddEntity(Entity("pba_child", "pba_orphan"));
+        ws.Add(SolutionComponentTypes.Entity, Entity("pba_child", "pba_orphan"));
         // no relationship references pba_orphan
 
         Assert.Empty(Errors(ws));
@@ -183,7 +183,7 @@ public class RelationshipValidatorTests
         var ws = new Workspace("test");
         var entity = new EntityMetadata { LogicalName = "pba_child" };
         entity.AddAttribute(new LookupAttributeMetadata { LogicalName = "createdby", IsCustomAttribute = false });
-        ws.AddEntity(entity);
+        ws.Add(SolutionComponentTypes.Entity, entity);
 
         Assert.Empty(_validator.Validate(ws));
     }
@@ -192,8 +192,8 @@ public class RelationshipValidatorTests
     public void LookupColumnWithRelationship_NoWarning()
     {
         var ws = new Workspace("test");
-        ws.AddEntity(Entity("pba_child", "pba_lookup"));
-        ws.AddRelationship(Rel("rel", "pba_child", "pba_lookup"));
+        ws.Add(SolutionComponentTypes.Entity, Entity("pba_child", "pba_lookup"));
+        ws.Add(SolutionComponentTypes.EntityRelationship, Rel("rel", "pba_child", "pba_lookup"));
 
         Assert.Empty(Warnings(ws));
     }
@@ -204,9 +204,9 @@ public class RelationshipValidatorTests
     public void ReferencedKeyColumnMissing_ReportsError()
     {
         var ws = new Workspace("test");
-        ws.AddEntity(Entity("pba_child", "pba_lookup"));
-        ws.AddEntity(new EntityMetadata { LogicalName = "pba_parent" }); // no pba_parentid key column
-        ws.AddRelationship(Rel("rel", "pba_child", "pba_lookup")); // referenced = pba_parent / pba_parentid
+        ws.Add(SolutionComponentTypes.Entity, Entity("pba_child", "pba_lookup"));
+        ws.Add(SolutionComponentTypes.Entity, new EntityMetadata { LogicalName = "pba_parent" }); // no pba_parentid key column
+        ws.Add(SolutionComponentTypes.EntityRelationship, Rel("rel", "pba_child", "pba_lookup")); // referenced = pba_parent / pba_parentid
 
         var error = Assert.Single(Errors(ws));
         Assert.Contains("pba_parentid", error.Message);
@@ -222,8 +222,8 @@ public class RelationshipValidatorTests
         var node = new EntityMetadata { LogicalName = "pba_node" };
         node.AddAttribute(new LookupAttributeMetadata { LogicalName = "pba_parentnode", IsCustomAttribute = true });
         node.AddAttribute(new UniqueIdentifierAttributeMetadata { LogicalName = "pba_nodeid" });
-        ws.AddEntity(node);
-        ws.AddRelationship(new OneToManyRelationshipMetadata
+        ws.Add(SolutionComponentTypes.Entity, node);
+        ws.Add(SolutionComponentTypes.EntityRelationship, new OneToManyRelationshipMetadata
         {
             SchemaName = "pba_node_selfref",
             ReferencedEntity = "pba_node",
@@ -241,8 +241,8 @@ public class RelationshipValidatorTests
         var ws = new Workspace("test");
         var node = new EntityMetadata { LogicalName = "pba_node" };
         node.AddAttribute(new UniqueIdentifierAttributeMetadata { LogicalName = "pba_nodeid" });
-        ws.AddEntity(node);
-        ws.AddRelationship(new OneToManyRelationshipMetadata
+        ws.Add(SolutionComponentTypes.Entity, node);
+        ws.Add(SolutionComponentTypes.EntityRelationship, new OneToManyRelationshipMetadata
         {
             SchemaName = "pba_node_selfref",
             ReferencedEntity = "pba_node",
@@ -261,7 +261,7 @@ public class RelationshipValidatorTests
     public void ManyToManyWellFormed_NoFindings()
     {
         var ws = new Workspace("test");
-        ws.AddRelationship(new ManyToManyRelationshipMetadata
+        ws.Add(SolutionComponentTypes.EntityRelationship, new ManyToManyRelationshipMetadata
         {
             SchemaName = "pba_a_pba_b",
             Entity1LogicalName = "pba_a",
@@ -276,8 +276,8 @@ public class RelationshipValidatorTests
     public void ManyToManySelfReferential_NoFindings()
     {
         var ws = new Workspace("test");
-        ws.AddEntity(Entity("pba_node"));
-        ws.AddRelationship(new ManyToManyRelationshipMetadata
+        ws.Add(SolutionComponentTypes.Entity, Entity("pba_node"));
+        ws.Add(SolutionComponentTypes.EntityRelationship, new ManyToManyRelationshipMetadata
         {
             SchemaName = "pba_node_node",
             Entity1LogicalName = "pba_node",
@@ -292,7 +292,7 @@ public class RelationshipValidatorTests
     public void ManyToManyMissingEnd_ReportsError()
     {
         var ws = new Workspace("test");
-        ws.AddRelationship(new ManyToManyRelationshipMetadata
+        ws.Add(SolutionComponentTypes.EntityRelationship, new ManyToManyRelationshipMetadata
         {
             SchemaName = "pba_broken",
             Entity1LogicalName = "pba_a",
@@ -324,9 +324,9 @@ public class RelationshipValidatorTests
         // behavior 0 = include subcomponents → the entity is complete here, so a
         // missing column is a real, import-breaking defect.
         var ws = new Workspace("test");
-        ws.AddEntity(Entity("pba_child"));
+        ws.Add(SolutionComponentTypes.Entity, Entity("pba_child"));
         Include(ws, "pba_child", behavior: 0);
-        ws.AddRelationship(Rel("rel", "pba_child", "pba_missing"));
+        ws.Add(SolutionComponentTypes.EntityRelationship, Rel("rel", "pba_child", "pba_missing"));
 
         var error = Assert.Single(Errors(ws));
         Assert.Contains("pba_missing", error.Message);
@@ -339,9 +339,9 @@ public class RelationshipValidatorTests
         // behavior 2 = include as shell only → the entity is partial here, so the
         // column likely lives in another solution: warning, not error.
         var ws = new Workspace("test");
-        ws.AddEntity(Entity("pba_child"));
+        ws.Add(SolutionComponentTypes.Entity, Entity("pba_child"));
         Include(ws, "pba_child", behavior: 2);
-        ws.AddRelationship(Rel("rel", "pba_child", "pba_missing"));
+        ws.Add(SolutionComponentTypes.EntityRelationship, Rel("rel", "pba_child", "pba_missing"));
 
         Assert.Empty(Errors(ws));
         var warning = Assert.Single(Warnings(ws));
@@ -354,9 +354,9 @@ public class RelationshipValidatorTests
     {
         // behavior 1 = do not include subcomponents → also a shell.
         var ws = new Workspace("test");
-        ws.AddEntity(Entity("pba_child"));
+        ws.Add(SolutionComponentTypes.Entity, Entity("pba_child"));
         Include(ws, "pba_child", behavior: 1);
-        ws.AddRelationship(Rel("rel", "pba_child", "pba_missing"));
+        ws.Add(SolutionComponentTypes.EntityRelationship, Rel("rel", "pba_child", "pba_missing"));
 
         Assert.Empty(Errors(ws));
         Assert.Single(Warnings(ws));
@@ -369,9 +369,9 @@ public class RelationshipValidatorTests
         // same entity's copy in another solution of the workspace defines it, so this is a
         // layering artifact: warning, not error.
         var ws = new Workspace("test");
-        ws.AddEntity(Entity("pba_child"));
+        ws.Add(SolutionComponentTypes.Entity, Entity("pba_child"));
         Include(ws, "pba_child", behavior: 0);
-        ws.AddRelationship(Rel("rel", "pba_child", "pba_missing"));
+        ws.Add(SolutionComponentTypes.EntityRelationship, Rel("rel", "pba_child", "pba_missing"));
 
         var workspaceColumns = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -380,8 +380,8 @@ public class RelationshipValidatorTests
 
         var results = _validator.Validate(ws, workspaceColumns);
 
-        Assert.Empty(results.Where(r => r.Severity == DiagnosticSeverity.Error));
-        var warning = Assert.Single(results.Where(r => r.Severity == DiagnosticSeverity.Warning));
+        Assert.DoesNotContain(results, r => r.Severity == DiagnosticSeverity.Error);
+        var warning = Assert.Single(results, r => r.Severity == DiagnosticSeverity.Warning);
         Assert.Contains("pba_missing", warning.Message);
         Assert.Contains("another solution", warning.Message);
     }
@@ -393,7 +393,7 @@ public class RelationshipValidatorTests
         // confirm is resolved elsewhere, so it is surfaced as a warning — not
         // silently swallowed.
         var ws = new Workspace("test");
-        ws.AddEntity(Entity("pba_child", "pba_orphan"));
+        ws.Add(SolutionComponentTypes.Entity, Entity("pba_child", "pba_orphan"));
         Include(ws, "pba_child", behavior: 2);
 
         Assert.Empty(Errors(ws));

@@ -5,7 +5,7 @@ using TALXIS.Platform.Metadata.Solutions;
 
 public sealed class AppModuleMerger : IComponentMerger
 {
-    public ComponentType ComponentType => ComponentType.AppModule;
+    public SolutionComponentType ComponentType => SolutionComponentTypes.AppModule;
 
     public MetadataBase? Merge(IReadOnlyList<ComponentLayer> layers)
     {

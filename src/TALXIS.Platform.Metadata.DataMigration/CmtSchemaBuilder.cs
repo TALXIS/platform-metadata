@@ -1,5 +1,6 @@
 using TALXIS.Platform.Metadata.Components;
 using TALXIS.Platform.Metadata.Components.Attributes;
+using TALXIS.Platform.Metadata.Dataverse;
 
 namespace TALXIS.Platform.Metadata.DataMigration;
 

@@ -72,16 +72,16 @@ public sealed class SolutionManifestValidator
 
     private static void ValidateStepAssemblyReferences(Workspace workspace, List<Diagnostic> results)
     {
-        if (workspace.SdkMessageProcessingSteps.Count == 0) return;
+        if (workspace.GetComponents(SolutionComponentTypes.SdkMessageProcessingStep).Count == 0) return;
 
         var assemblies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var pluginAssembly in workspace.PluginAssemblies)
+        foreach (var pluginAssembly in workspace.GetComponents(SolutionComponentTypes.PluginAssembly))
         {
             if (pluginAssembly.Name != null) assemblies.Add(Normalize(ComponentType.PluginAssembly, pluginAssembly.Name));
             if (pluginAssembly.FullName != null) assemblies.Add(Normalize(ComponentType.PluginAssembly, pluginAssembly.FullName));
         }
 
-        foreach (var step in workspace.SdkMessageProcessingSteps)
+        foreach (var step in workspace.GetComponents(SolutionComponentTypes.SdkMessageProcessingStep))
         {
             var assemblyName = GetStepAssemblySimpleName(step.PluginTypeName);
             if (assemblyName == null) continue;
@@ -110,17 +110,18 @@ public sealed class SolutionManifestValidator
     private static Dictionary<ComponentType, HashSet<string>> BuildLoadedComponentIndex(Workspace workspace)
     {
         var index = new Dictionary<ComponentType, HashSet<string>>();
+        // A component type is named as Dataverse names its type code.
         foreach (var component in workspace.EnumerateLayerComponents())
         {
-            if (string.IsNullOrWhiteSpace(component.ObjectId)) continue;
-            Add(index, component.Type, component.ObjectId);
+            if (Enum.TryParse<ComponentType>(component.Identity.TypeName, out var type))
+                Add(index, type, component.Identity.Key);
         }
 
         // Manifests declare these types by schema name while the descriptors carry ids,
         // so both identities must be present in the index.
-        foreach (var webResource in workspace.WebResources)
+        foreach (var webResource in workspace.GetComponents(SolutionComponentTypes.WebResource))
             Add(index, ComponentType.WebResource, webResource.Name);
-        foreach (var pluginAssembly in workspace.PluginAssemblies)
+        foreach (var pluginAssembly in workspace.GetComponents(SolutionComponentTypes.PluginAssembly))
         {
             Add(index, ComponentType.PluginAssembly, pluginAssembly.Name);
             Add(index, ComponentType.PluginAssembly, pluginAssembly.FullName);

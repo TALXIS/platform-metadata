@@ -15,7 +15,7 @@ public class GenericComponentTests
         var workspace = reader.Load(SamplePath);
 
         // ConnectionRoles.xml should be loaded as generic (not Solution.xml or Relationships.xml)
-        var connRoles = workspace.GenericComponents.FirstOrDefault(
+        var connRoles = workspace.GetComponents(SolutionComponentTypes.GenericComponent).FirstOrDefault(
             c => c.FilePath == Path.Combine("Other", "ConnectionRoles.xml"));
         Assert.NotNull(connRoles);
         Assert.Equal("ConnectionRoles", connRoles.ComponentTypeName);
@@ -29,7 +29,7 @@ public class GenericComponentTests
         var reader = new XmlWorkspaceReader();
         var workspace = reader.Load(SamplePath);
 
-        var envVar = workspace.GenericComponents.FirstOrDefault(
+        var envVar = workspace.GetComponents(SolutionComponentTypes.GenericComponent).FirstOrDefault(
             c => c.FilePath != null && c.FilePath.Contains("tp_SomeVar.xml"));
         Assert.NotNull(envVar);
         Assert.Equal("environmentvariabledefinition", envVar.ComponentTypeName);
@@ -62,7 +62,7 @@ public class GenericComponentTests
 
             // Re-read and verify
             var workspace2 = reader.Load(outputDir);
-            Assert.True(workspace2.GenericComponents.Count >= 2);
+            Assert.True(workspace2.GetComponents(SolutionComponentTypes.GenericComponent).Count >= 2);
         }
         finally
         {
@@ -78,13 +78,13 @@ public class GenericComponentTests
         var workspace = reader.Load(SamplePath);
 
         // Solution.xml and Relationships.xml in Other/ should NOT appear as generic
-        Assert.DoesNotContain(workspace.GenericComponents,
+        Assert.DoesNotContain(workspace.GetComponents(SolutionComponentTypes.GenericComponent),
             c => c.FilePath == Path.Combine("Other", "Solution.xml"));
-        Assert.DoesNotContain(workspace.GenericComponents,
+        Assert.DoesNotContain(workspace.GetComponents(SolutionComponentTypes.GenericComponent),
             c => c.FilePath == Path.Combine("Other", "Relationships.xml"));
 
         // Entities directory is dedicated -- should not appear as generic
-        Assert.DoesNotContain(workspace.GenericComponents,
+        Assert.DoesNotContain(workspace.GetComponents(SolutionComponentTypes.GenericComponent),
             c => c.FilePath != null && c.FilePath.StartsWith("Entities"));
     }
 }

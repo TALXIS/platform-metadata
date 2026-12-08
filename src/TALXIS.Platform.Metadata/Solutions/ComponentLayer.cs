@@ -26,10 +26,6 @@ public sealed class ComponentLayer
     /// </summary>
     public string? SourceRootPath { get; set; }
 
-    /// <summary>
-    /// Gets or sets the optional source document key/path.
-    /// </summary>
-    public string? SourceDocumentKey { get; set; }
 
     /// <summary>
     /// Gets or sets the caller-defined source project order.

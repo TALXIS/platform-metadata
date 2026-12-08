@@ -85,7 +85,7 @@ public sealed class WorkspaceValidator
     {
         var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var workspace in workspaces)
-            foreach (var entity in workspace.Entities)
+            foreach (var entity in workspace.GetComponents(SolutionComponentTypes.Entity))
                 foreach (var attribute in entity.Attributes)
                     columns.Add($"{entity.LogicalName}|{attribute.LogicalName}");
         return columns;
@@ -166,156 +166,56 @@ public sealed class WorkspaceValidationReport
 }
 
 /// <summary>
-/// Counts of each component type loaded from the workspace.
+/// How many solutions and components of each type a workspace holds.
 /// </summary>
 public sealed class ComponentSummary
 {
-    /// <summary>
-    /// Gets the number of solution manifests loaded into the workspace.
-    /// </summary>
-    public int Solutions { get; }
+    private readonly Dictionary<string, int> _components = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Gets the number of solution/component membership rows loaded into the workspace.
+    /// Counts what <paramref name="workspace"/> holds.
     /// </summary>
-    public int SolutionComponentMemberships { get; }
-
-    /// <summary>
-    /// Gets the number of source-owned component snapshots loaded into the workspace.
-    /// </summary>
-    public int ComponentSourceSnapshots { get; }
-
-    /// <summary>
-    /// Gets the number of entities loaded into the workspace.
-    /// </summary>
-    public int Entities { get; }
-
-    /// <summary>
-    /// Gets the total number of attributes across all entities.
-    /// </summary>
-    public int Attributes { get; }
-
-    /// <summary>
-    /// Gets the number of forms.
-    /// </summary>
-    public int Forms { get; }
-
-    /// <summary>
-    /// Gets the number of views.
-    /// </summary>
-    public int Views { get; }
-
-    /// <summary>
-    /// Gets the number of global option sets.
-    /// </summary>
-    public int GlobalOptionSets { get; }
-
-    /// <summary>
-    /// Gets the number of relationships.
-    /// </summary>
-    public int Relationships { get; }
-
-    /// <summary>
-    /// Gets the number of plugin assemblies.
-    /// </summary>
-    public int PluginAssemblies { get; }
-
-    /// <summary>
-    /// Gets the number of SDK message processing steps.
-    /// </summary>
-    public int SdkMessageProcessingSteps { get; }
-
-    /// <summary>
-    /// Gets the number of security roles.
-    /// </summary>
-    public int SecurityRoles { get; }
-
-    /// <summary>
-    /// Gets the number of app modules.
-    /// </summary>
-    public int AppModules { get; }
-
-    /// <summary>
-    /// Gets the number of site maps.
-    /// </summary>
-    public int SiteMaps { get; }
-
-    /// <summary>
-    /// Gets the number of web resources.
-    /// </summary>
-    public int WebResources { get; }
-
-    /// <summary>
-    /// Gets the number of workflows.
-    /// </summary>
-    public int Workflows { get; }
-
-    /// <summary>
-    /// Gets the number of parsed flow definitions.
-    /// </summary>
-    public int FlowDefinitions { get; }
-
-    /// <summary>
-    /// Gets the number of generic components.
-    /// </summary>
-    public int GenericComponents { get; }
-
-    /// <summary>
-    /// Gets the total number of top-level loaded component records.
-    /// </summary>
-    public int Total => Entities + Forms + Views + GlobalOptionSets + Relationships +
-                         PluginAssemblies + SdkMessageProcessingSteps + SecurityRoles +
-                         AppModules + SiteMaps + WebResources + Workflows + FlowDefinitions + GenericComponents;
-
-    /// <summary>
-    /// Creates a component summary from a loaded workspace.
-    /// </summary>
-    /// <param name="workspace">Workspace to summarize.</param>
     public ComponentSummary(Workspace workspace)
     {
-        Entities = workspace.Entities.Count;
+        if (workspace == null) throw new ArgumentNullException(nameof(workspace));
+
         Solutions = workspace.Solutions.Count;
         SolutionComponentMemberships = workspace.SolutionComponentMemberships.Count;
         ComponentSourceSnapshots = workspace.ComponentSourceSnapshots.Count;
-        Attributes = workspace.Entities.Sum(e => e.Attributes.Count);
-        Forms = workspace.Forms.Count;
-        Views = workspace.Views.Count;
-        GlobalOptionSets = workspace.GlobalOptionSets.Count;
-        Relationships = workspace.Relationships.Count;
-        PluginAssemblies = workspace.PluginAssemblies.Count;
-        SdkMessageProcessingSteps = workspace.SdkMessageProcessingSteps.Count;
-        SecurityRoles = workspace.SecurityRoles.Count;
-        AppModules = workspace.AppModules.Count;
-        SiteMaps = workspace.SiteMaps.Count;
-        WebResources = workspace.WebResources.Count;
-        Workflows = workspace.Workflows.Count;
-        FlowDefinitions = workspace.FlowDefinitions.Count;
-        GenericComponents = workspace.GenericComponents.Count;
+        foreach (var type in workspace.Types.All)
+        {
+            var count = workspace.GetComponents(type).Count;
+            if (count > 0) _components.Add(type.Name, count);
+        }
     }
 
-    /// <summary>
-    /// Returns a concise human-readable summary suitable for logs or CLI output.
-    /// </summary>
+    /// <summary>The number of solution manifests.</summary>
+    public int Solutions { get; }
+
+    /// <summary>The number of solution membership rows.</summary>
+    public int SolutionComponentMemberships { get; }
+
+    /// <summary>The number of solutions' copies of components.</summary>
+    public int ComponentSourceSnapshots { get; }
+
+    /// <summary>The number of components of each type the workspace holds any of, by type name.</summary>
+    public IReadOnlyDictionary<string, int> Components => _components;
+
+    /// <summary>The number of components of every type.</summary>
+    public int Total => _components.Values.Sum();
+
+    /// <summary>The number of components of <paramref name="type"/>.</summary>
+    public int this[SolutionComponentType type] =>
+        _components.TryGetValue((type ?? throw new ArgumentNullException(nameof(type))).Name, out var count) ? count : 0;
+
+    /// <summary>A one-line summary for logs and command-line output.</summary>
     public override string ToString()
     {
         var parts = new List<string>();
         if (Solutions > 0) parts.Add($"{Solutions} solutions");
         if (SolutionComponentMemberships > 0) parts.Add($"{SolutionComponentMemberships} solution component memberships");
         if (ComponentSourceSnapshots > 0) parts.Add($"{ComponentSourceSnapshots} component source snapshots");
-        if (Entities > 0) parts.Add($"{Entities} entities ({Attributes} attributes)");
-        if (Forms > 0) parts.Add($"{Forms} forms");
-        if (Views > 0) parts.Add($"{Views} views");
-        if (GlobalOptionSets > 0) parts.Add($"{GlobalOptionSets} option sets");
-        if (Relationships > 0) parts.Add($"{Relationships} relationships");
-        if (PluginAssemblies > 0) parts.Add($"{PluginAssemblies} plugin assemblies");
-        if (SdkMessageProcessingSteps > 0) parts.Add($"{SdkMessageProcessingSteps} steps");
-        if (SecurityRoles > 0) parts.Add($"{SecurityRoles} roles");
-        if (AppModules > 0) parts.Add($"{AppModules} app modules");
-        if (SiteMaps > 0) parts.Add($"{SiteMaps} sitemaps");
-        if (WebResources > 0) parts.Add($"{WebResources} web resources");
-        if (Workflows > 0) parts.Add($"{Workflows} workflows");
-        if (FlowDefinitions > 0) parts.Add($"{FlowDefinitions} flow definitions");
-        if (GenericComponents > 0) parts.Add($"{GenericComponents} generic");
+        parts.AddRange(_components.Select(c => $"{c.Value} {c.Key}"));
         return string.Join(", ", parts);
     }
 }

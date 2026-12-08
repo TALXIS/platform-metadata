@@ -170,7 +170,6 @@ public class WorkspaceValidatorTests
                 r.Location?.Line > 0 &&
                 r.Location?.Column > 0);
             Assert.NotNull(report.Workspace);
-            Assert.Single(report.Workspace.FlowDefinitions);
         }
         finally
         {

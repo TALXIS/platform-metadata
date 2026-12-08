@@ -25,7 +25,7 @@ internal sealed class WorkspaceEntityMetadataProvider : IEntityMetadataProvider
     {
         _metadata = metadata;
         _copies = metadata.Layers.Stacks
-            .Where(s => s.ComponentType == ComponentType.Entity)
+            .Where(s => string.Equals(s.Identity.TypeName, SolutionComponentTypes.Entity.Name, StringComparison.OrdinalIgnoreCase))
             .SelectMany(s => s.Layers.Select(l => l.Metadata).OfType<EntityMetadata>())
             .GroupBy(e => e.LogicalName, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.Distinct().ToList(), StringComparer.OrdinalIgnoreCase);
@@ -88,7 +88,7 @@ internal sealed class WorkspaceEntityMetadataProvider : IEntityMetadataProvider
 
     private EntityMetadata? Combine(string logicalName)
     {
-        var effective = _metadata.FindEntity(logicalName);
+        var effective = _metadata.Find(SolutionComponentTypes.Entity, logicalName);
         if (effective == null) return null;
         if (!_copies.TryGetValue(logicalName, out var copies) || copies.Count < 2) return effective;
 

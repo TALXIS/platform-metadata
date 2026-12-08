@@ -103,11 +103,11 @@ public class EntityMetadataProviderTests : IDisposable
         shell.AddAttribute(new StringAttributeMetadata { LogicalName = "tp_extra" });
 
         var workspace = new Workspace(_root);
-        workspace.AddEntity(shell);
+        workspace.Add(SolutionComponentTypes.Entity, shell);
         workspace.Layers.ImportManagedLayer(new Solutions.Solution { UniqueName = "Owner", IsManaged = true }, 0,
-            new[] { new Solutions.LayerComponentDescriptor(ComponentType.Entity, "test_entity", owner) });
+            new[] { new Solutions.LayerComponentDescriptor(new ComponentIdentity("Entity", "test_entity"), owner) });
         workspace.Layers.ImportManagedLayer(new Solutions.Solution { UniqueName = "App", IsManaged = true }, 1,
-            new[] { new Solutions.LayerComponentDescriptor(ComponentType.Entity, "test_entity", shell) });
+            new[] { new Solutions.LayerComponentDescriptor(new ComponentIdentity("Entity", "test_entity"), shell) });
 
         var combined = new WorkspaceEntityMetadataProvider(workspace).RetrieveEntity(new EntityMetadataRequest { LogicalName = "test_entity" }).EntityMetadata!;
 

@@ -2,6 +2,7 @@ using System.Globalization;
 using TALXIS.Platform.Metadata.Components;
 using TALXIS.Platform.Metadata.Components.Attributes;
 using TALXIS.Platform.Metadata.DataMigration;
+using TALXIS.Platform.Metadata.Dataverse;
 using TALXIS.Platform.Metadata.Serialization.Xml;
 
 namespace TALXIS.Platform.Metadata.Validation;
@@ -260,7 +261,7 @@ public sealed class CmtMetadataValidator
         };
         if (optionSet == null) return null;
 
-        var listed = optionSet.Options.Count > 0 ? optionSet : metadata.GlobalOptionSets.FirstOrDefault(o => SameName(o.Name, optionSet.Name));
+        var listed = optionSet.Options.Count > 0 ? optionSet : metadata.GetComponents(SolutionComponentTypes.OptionSet).FirstOrDefault(o => SameName(o.Name, optionSet.Name));
         return listed == null || listed.Options.Count == 0 ? null : new HashSet<int>(listed.Options.Select(o => o.Value));
     }
 
@@ -356,7 +357,7 @@ public sealed class CmtMetadataValidator
 
     // Relationships from another solution sit only on the workspace; ones filled in from a live environment may sit only on the table.
     private static IReadOnlyList<RelationshipMetadata> Relationships(EntityMetadata table, Workspace metadata) =>
-        metadata.Relationships.Concat(table.Relationships).Distinct().ToList();
+        metadata.GetComponents(SolutionComponentTypes.EntityRelationship).Concat(table.Relationships).Distinct().ToList();
 
     // Metadata from solutions can carry a table's schema name, such as 'Account'; findings use logical names, as the package does.
     private static string Logical(string? name) => (name ?? string.Empty).ToLowerInvariant();

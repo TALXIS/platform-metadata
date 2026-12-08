@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../TALXIS.Platform.Metadata/TALXIS.Platform.Metadata.csproj" />
+    <ProjectReference Include="../TALXIS.Platform.Metadata.Dataverse/TALXIS.Platform.Metadata.Dataverse.csproj" />
     <ProjectReference Include="../TALXIS.Platform.Metadata.Serialization.Xml/TALXIS.Platform.Metadata.Serialization.Xml.csproj" />
     <ProjectReference Include="../TALXIS.Platform.Metadata.DataMigration/TALXIS.Platform.Metadata.DataMigration.csproj" />
     <ProjectReference Include="../TALXIS.Platform.Metadata.Query/TALXIS.Platform.Metadata.Query.csproj" />

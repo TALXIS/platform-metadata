@@ -10,14 +10,9 @@ public sealed class LayerStack
     private readonly List<ComponentLayer> _layers = new();
 
     /// <summary>
-    /// Gets or sets the component type represented by the stack.
+    /// Gets or sets the component the stack holds the layers of.
     /// </summary>
-    public required ComponentType ComponentType { get; set; }
-
-    /// <summary>
-    /// Gets or sets the component object identifier within the type.
-    /// </summary>
-    public required string ComponentObjectId { get; set; }
+    public required ComponentIdentity Identity { get; set; }
 
     /// <summary>
     /// Gets the ordered layers from base to topmost.
@@ -29,9 +24,6 @@ public sealed class LayerStack
 
     /// <summary>The bottom (base) layer.</summary>
     public ComponentLayer? BaseLayer => _layers.Count > 0 ? _layers[0] : null;
-
-    /// <summary>Whether this component requires merge resolution (forms, sitemaps, app modules).</summary>
-    public bool RequiresMerge { get; set; }
 
     /// <summary>
     /// Adds a layer while keeping the stack ordered by layer kind, <see cref="ComponentLayer.LayerOrder"/>,

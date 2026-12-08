@@ -95,72 +95,20 @@ public sealed class XmlWorkspaceWriter
 
     private static Workspace CreateSolutionExportWorkspace(Workspace workspace, Solution solution, string sourceRoot)
     {
-        var exportWorkspace = new Workspace(sourceRoot);
+        var exportWorkspace = new Workspace(sourceRoot, workspace.Types);
         exportWorkspace.AddSolution(solution);
-        exportWorkspace.CopyOriginalDocumentsFrom(workspace);
+        XmlSourceDocuments.CopyShared(workspace, exportWorkspace);
 
         foreach (var snapshot in workspace.ComponentSourceSnapshots.Where(source =>
             string.Equals(source.SourceSolutionUniqueName, solution.UniqueName, StringComparison.OrdinalIgnoreCase)))
         {
-            if (snapshot.Metadata != null)
-                AddMetadata(exportWorkspace, snapshot.Metadata);
+            if (snapshot.Metadata == null) continue;
+            var type = workspace.Types.Find(snapshot.Identity.TypeName)
+                ?? throw new InvalidOperationException($"Cannot export a component of the unregistered type '{snapshot.Identity.TypeName}'.");
+            exportWorkspace.Add(type, snapshot.Metadata);
         }
 
         return exportWorkspace;
-    }
-
-    private static void AddMetadata(Workspace workspace, MetadataBase metadata)
-    {
-        switch (metadata)
-        {
-            case EntityMetadata entity:
-                workspace.AddEntity(entity);
-                break;
-            case OptionSetMetadata optionSet:
-                workspace.AddGlobalOptionSet(optionSet);
-                break;
-            case RelationshipMetadata relationship:
-                workspace.AddRelationship(relationship);
-                break;
-            case FormMetadata form:
-                workspace.AddForm(form);
-                break;
-            case SavedQueryMetadata view:
-                workspace.AddView(view);
-                break;
-            case PluginAssemblyMetadata pluginAssembly:
-                workspace.AddPluginAssembly(pluginAssembly);
-                break;
-            case SdkMessageProcessingStepMetadata step:
-                workspace.AddSdkMessageProcessingStep(step);
-                break;
-            case SecurityRoleMetadata securityRole:
-                workspace.AddSecurityRole(securityRole);
-                break;
-            case AppModuleMetadata appModule:
-                workspace.AddAppModule(appModule);
-                break;
-            case SiteMapMetadata siteMap:
-                workspace.AddSiteMap(siteMap);
-                break;
-            case WebResourceMetadata webResource:
-                workspace.AddWebResource(webResource);
-                break;
-            case WorkflowMetadata workflow:
-                workspace.AddWorkflow(workflow);
-                break;
-            case RibbonMetadata ribbon:
-                workspace.AddRibbon(ribbon);
-                break;
-            case FlowDefinitionMetadata flowDefinition:
-                workspace.AddFlowDefinition(flowDefinition);
-                break;
-            case GenericComponentMetadata genericComponent:
-                workspace.AddGenericComponent(genericComponent);
-                break;
-            default:
-                throw new InvalidOperationException($"Cannot export source-owned component of type '{metadata.GetType().FullName}'.");
-        }
     }
 
     private void WriteSolutionManifest(Solution solution, string outputPath, Workspace workspace)
@@ -169,8 +117,8 @@ public sealed class XmlWorkspaceWriter
         Directory.CreateDirectory(otherDir);
         var filePath = Path.Combine(otherDir, "Solution.xml");
 
-        var originalKey = Workspace.GetSolutionDocumentKey(solution.UniqueName);
-        var original = workspace.OriginalDocuments.TryGetValue(originalKey, out var origDoc)
+        var originalKey = XmlSourceDocuments.SolutionKey(solution.UniqueName);
+        var original = XmlSourceDocuments.SharedOf(workspace).TryGetValue(originalKey, out var origDoc)
             ? origDoc
             : null;
 
@@ -285,14 +233,13 @@ public sealed class XmlWorkspaceWriter
 
     private void WriteEntities(Workspace workspace, string outputPath)
     {
-        foreach (var entity in workspace.Entities)
+        foreach (var entity in workspace.GetComponents(SolutionComponentTypes.Entity))
         {
             var entityDir = Path.Combine(outputPath, "Entities", entity.LogicalName);
             Directory.CreateDirectory(entityDir);
             var filePath = Path.Combine(entityDir, "Entity.xml");
 
-            var key = $"Entity:{entity.LogicalName}";
-            var original = workspace.OriginalDocuments.TryGetValue(key, out var origDoc)
+            var original = XmlSourceDocuments.TryGet(entity, out var origDoc)
                 ? origDoc
                 : null;
 
@@ -572,17 +519,16 @@ public sealed class XmlWorkspaceWriter
 
     private void WriteGlobalOptionSets(Workspace workspace, string outputPath)
     {
-        if (workspace.GlobalOptionSets.Count == 0) return;
+        if (workspace.GetComponents(SolutionComponentTypes.OptionSet).Count == 0) return;
 
         var optionSetsDir = Path.Combine(outputPath, "OptionSets");
         Directory.CreateDirectory(optionSetsDir);
 
-        foreach (var optionSet in workspace.GlobalOptionSets)
+        foreach (var optionSet in workspace.GetComponents(SolutionComponentTypes.OptionSet))
         {
             var filePath = Path.Combine(optionSetsDir, $"{optionSet.Name}.xml");
 
-            var key = $"OptionSet:{optionSet.Name}";
-            var original = workspace.OriginalDocuments.TryGetValue(key, out var origDoc)
+            var original = XmlSourceDocuments.TryGet(optionSet, out var origDoc)
                 ? origDoc
                 : null;
 
@@ -695,13 +641,13 @@ public sealed class XmlWorkspaceWriter
 
     private void WriteRelationships(Workspace workspace, string outputPath)
     {
-        var original = workspace.OriginalDocuments.TryGetValue("Relationships.xml", out var origDoc)
+        var original = XmlSourceDocuments.SharedOf(workspace).TryGetValue("Relationships.xml", out var origDoc)
             ? origDoc
             : null;
 
         // An original document with an empty model means every relationship was removed —
         // drop the file instead of leaving stale elements or an empty shell on disk.
-        if (workspace.Relationships.Count == 0)
+        if (workspace.GetComponents(SolutionComponentTypes.EntityRelationship).Count == 0)
         {
             if (original != null) DeleteFileIfExists(Path.Combine(outputPath, "Other", "Relationships.xml"));
             return;
@@ -709,10 +655,10 @@ public sealed class XmlWorkspaceWriter
 
         // The main file holds full definitions only for relationships not homed in a per-entity
         // file; per-entity-homed relationships appear here at most as skeletal name-only stubs.
-        var mainRelationships = workspace.Relationships
+        var mainRelationships = workspace.GetComponents(SolutionComponentTypes.EntityRelationship)
             .Where(rel => GetPerEntityRelationshipHome(rel) == null)
             .ToArray();
-        var allModelNames = new HashSet<string>(workspace.Relationships.Select(r => r.SchemaName));
+        var allModelNames = new HashSet<string>(workspace.GetComponents(SolutionComponentTypes.EntityRelationship).Select(r => r.SchemaName));
 
         var filePath = Path.Combine(outputPath, "Other", "Relationships.xml");
         XDocument doc;
@@ -765,7 +711,7 @@ public sealed class XmlWorkspaceWriter
             .Where(e =>
             {
                 var name = e.Attribute("Name")?.Value;
-                return !string.IsNullOrEmpty(name) && !keepNames.Contains(name);
+                return !string.IsNullOrEmpty(name) && !keepNames.Contains(name!);
             })
             .ToList();
         foreach (var s in stale)
@@ -918,8 +864,8 @@ public sealed class XmlWorkspaceWriter
 
     private void WritePerEntityRelationshipFiles(Workspace workspace, string outputPath)
     {
-        var grouped = GroupRelationshipsByEntity(workspace.Relationships);
-        var staleKeys = workspace.OriginalDocuments.Keys
+        var grouped = GroupRelationshipsByEntity(workspace.GetComponents(SolutionComponentTypes.EntityRelationship));
+        var staleKeys = XmlSourceDocuments.SharedOf(workspace).Keys
             .Where(key => key.StartsWith("Relationships:", StringComparison.Ordinal))
             .Where(key => !grouped.ContainsKey(GetPerEntityRelationshipFileEntityName(key)))
             .ToArray();
@@ -937,7 +883,7 @@ public sealed class XmlWorkspaceWriter
                 var relativePath = Path.Combine("Other", "Relationships", $"{group.Key}.xml");
                 var key = $"Relationships:{relativePath}";
                 XDocument doc;
-                if (workspace.OriginalDocuments.TryGetValue(key, out var original))
+                if (XmlSourceDocuments.SharedOf(workspace).TryGetValue(key, out var original))
                 {
                     doc = CloneDocument(original);
                     PatchRelationships(doc, group.Value);
@@ -1011,10 +957,9 @@ public sealed class XmlWorkspaceWriter
 
     private void SaveForms(Workspace workspace, string outputPath)
     {
-        foreach (var form in workspace.Forms)
+        foreach (var form in workspace.GetComponents(SolutionComponentTypes.SystemForm))
         {
-            var key = $"Form:{form.EntityLogicalName}:{form.FormId}";
-            if (!workspace.OriginalDocuments.TryGetValue(key, out var origDoc))
+            if (!XmlSourceDocuments.TryGet(form, out var origDoc))
                 continue; // Forms have complex XML bodies — skip if no original
 
             var doc = CloneDocument(origDoc);
@@ -1067,10 +1012,9 @@ public sealed class XmlWorkspaceWriter
 
     private void SaveViews(Workspace workspace, string outputPath)
     {
-        foreach (var view in workspace.Views)
+        foreach (var view in workspace.GetComponents(SolutionComponentTypes.SavedQuery))
         {
-            var key = $"View:{view.EntityLogicalName}:{view.SavedQueryId}";
-            if (!workspace.OriginalDocuments.TryGetValue(key, out var origDoc))
+            if (!XmlSourceDocuments.TryGet(view, out var origDoc))
                 continue; // Views have complex XML bodies — skip if no original
 
             var doc = CloneDocument(origDoc);
@@ -1109,10 +1053,9 @@ public sealed class XmlWorkspaceWriter
 
     private void SaveWebResources(Workspace workspace, string outputPath)
     {
-        foreach (var webResource in workspace.WebResources)
+        foreach (var webResource in workspace.GetComponents(SolutionComponentTypes.WebResource))
         {
-            var key = $"WebResource:{webResource.Name}";
-            var original = workspace.OriginalDocuments.TryGetValue(key, out var origDoc) ? origDoc : null;
+            var original = XmlSourceDocuments.TryGet(webResource, out var origDoc) ? origDoc : null;
 
             XDocument doc;
             if (original != null)
@@ -1182,10 +1125,9 @@ public sealed class XmlWorkspaceWriter
 
     private void SaveWorkflows(Workspace workspace, string outputPath)
     {
-        foreach (var workflow in workspace.Workflows)
+        foreach (var workflow in workspace.GetComponents(SolutionComponentTypes.Workflow))
         {
-            var key = $"Workflow:{workflow.WorkflowId}";
-            if (!workspace.OriginalDocuments.TryGetValue(key, out var origDoc))
+            if (!XmlSourceDocuments.TryGet(workflow, out var origDoc))
                 continue; // Workflows have complex XAML bodies — skip if no original
 
             var doc = CloneDocument(origDoc);
@@ -1244,10 +1186,9 @@ public sealed class XmlWorkspaceWriter
 
     private void SavePluginAssemblies(Workspace workspace, string outputPath)
     {
-        foreach (var assembly in workspace.PluginAssemblies)
+        foreach (var assembly in workspace.GetComponents(SolutionComponentTypes.PluginAssembly))
         {
-            var key = $"PluginAssembly:{assembly.Name}";
-            var original = workspace.OriginalDocuments.TryGetValue(key, out var origDoc) ? origDoc : null;
+            var original = XmlSourceDocuments.TryGet(assembly, out var origDoc) ? origDoc : null;
 
             XDocument doc;
             if (original != null)
@@ -1367,10 +1308,9 @@ public sealed class XmlWorkspaceWriter
 
     private void SaveSdkMessageProcessingSteps(Workspace workspace, string outputPath)
     {
-        foreach (var step in workspace.SdkMessageProcessingSteps)
+        foreach (var step in workspace.GetComponents(SolutionComponentTypes.SdkMessageProcessingStep))
         {
-            var key = $"Step:{step.SdkMessageProcessingStepId}";
-            var original = workspace.OriginalDocuments.TryGetValue(key, out var origDoc) ? origDoc : null;
+            var original = XmlSourceDocuments.TryGet(step, out var origDoc) ? origDoc : null;
 
             XDocument doc;
             if (original != null)
@@ -1512,10 +1452,9 @@ public sealed class XmlWorkspaceWriter
 
     private void SaveSecurityRoles(Workspace workspace, string outputPath)
     {
-        foreach (var role in workspace.SecurityRoles)
+        foreach (var role in workspace.GetComponents(SolutionComponentTypes.Role))
         {
-            var key = $"Role:{role.RoleId}";
-            var original = workspace.OriginalDocuments.TryGetValue(key, out var origDoc) ? origDoc : null;
+            var original = XmlSourceDocuments.TryGet(role, out var origDoc) ? origDoc : null;
 
             XDocument doc;
             if (original != null)
@@ -1587,10 +1526,9 @@ public sealed class XmlWorkspaceWriter
 
     private void SaveAppModules(Workspace workspace, string outputPath)
     {
-        foreach (var appModule in workspace.AppModules)
+        foreach (var appModule in workspace.GetComponents(SolutionComponentTypes.AppModule))
         {
-            var key = $"AppModule:{appModule.UniqueName}";
-            if (!workspace.OriginalDocuments.TryGetValue(key, out var origDoc))
+            if (!XmlSourceDocuments.TryGet(appModule, out var origDoc))
                 continue; // AppModules have complex XML bodies — skip if no original
 
             var doc = CloneDocument(origDoc);
@@ -1661,10 +1599,9 @@ public sealed class XmlWorkspaceWriter
 
     private void SaveSiteMaps(Workspace workspace, string outputPath)
     {
-        foreach (var siteMap in workspace.SiteMaps)
+        foreach (var siteMap in workspace.GetComponents(SolutionComponentTypes.SiteMap))
         {
-            var key = $"SiteMap:{siteMap.UniqueName}";
-            if (!workspace.OriginalDocuments.TryGetValue(key, out var origDoc))
+            if (!XmlSourceDocuments.TryGet(siteMap, out var origDoc))
                 continue; // SiteMaps have complex XML bodies — skip if no original
 
             var doc = CloneDocument(origDoc);
@@ -1708,10 +1645,9 @@ public sealed class XmlWorkspaceWriter
 
     private void SaveRibbons(Workspace workspace, string outputPath)
     {
-        foreach (var ribbon in workspace.Ribbons)
+        foreach (var ribbon in workspace.GetComponents(SolutionComponentTypes.RibbonCustomization))
         {
-            var key = $"Ribbon:{ribbon.EntityLogicalName}";
-            var doc = workspace.OriginalDocuments.TryGetValue(key, out var original)
+            var doc = XmlSourceDocuments.TryGet(ribbon, out var original)
                 ? CloneDocument(original)
                 : BuildRibbonFromScratch(ribbon);
 
@@ -1821,14 +1757,15 @@ public sealed class XmlWorkspaceWriter
 
     private void SaveGenericComponents(Workspace workspace, string outputPath)
     {
-        foreach (var component in workspace.GenericComponents)
+        foreach (var component in workspace.GetComponents(SolutionComponentTypes.GenericComponent))
         {
             if (component.FilePath == null) continue;
 
-            var key = $"Generic:{component.FilePath}";
             XDocument doc;
 
-            if (workspace.OriginalDocuments.TryGetValue(key, out var origDoc))
+            // The content is the component; the document it was read from is used while the content is unchanged.
+            if (XmlSourceDocuments.TryGet(component, out var origDoc)
+                && (component.SerializedContent == null || component.SerializedContent == origDoc.ToString()))
             {
                 doc = CloneDocument(origDoc);
             }
@@ -1984,7 +1921,7 @@ public sealed class XmlWorkspaceWriter
     {
         var format = XmlFileFormat.Of(doc) ?? XmlFileFormat.Detect(filePath);
         XmlFileFormat? dominant = null;
-        XmlFileFormat Dominant() => dominant ??= XmlFileFormat.Dominant(workspace.OriginalDocuments.Values);
+        XmlFileFormat Dominant() => dominant ??= XmlFileFormat.Dominant(XmlSourceDocuments.AllOf(workspace));
 
         var newLine = format?.NewLine ?? Dominant().NewLine!;
         var hasByteOrderMark = format?.HasByteOrderMark ?? Dominant().HasByteOrderMark;

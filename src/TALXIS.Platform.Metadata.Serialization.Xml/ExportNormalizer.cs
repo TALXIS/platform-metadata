@@ -66,61 +66,61 @@ public sealed class ExportNormalizer
         // there is no membership truth to enforce yet, so stripping would delete the whole export.
         if (sourceSolution.RootComponents.Count == 0) return;
 
-        foreach (var entity in exported.Entities.ToArray())
+        foreach (var entity in exported.GetComponents(SolutionComponentTypes.Entity).ToArray())
         {
             if (MatchesRootComponent(sourceSolution, ComponentType.Entity, entity.LogicalName, id: null)) continue;
-            if (source.FindEntity(entity.LogicalName) != null) continue;
+            if (source.Find(SolutionComponentTypes.Entity, entity.LogicalName) != null) continue;
 
             StripEntityWithRelationships(exported, source, entity.LogicalName, changes);
             exportedSolution.RemoveRootComponent(ComponentType.Entity, entity.LogicalName, id: null);
         }
 
-        foreach (var optionSet in exported.GlobalOptionSets.ToArray())
+        foreach (var optionSet in exported.GetComponents(SolutionComponentTypes.OptionSet).ToArray())
         {
             if (MatchesRootComponent(sourceSolution, ComponentType.OptionSet, optionSet.Name, id: null)) continue;
-            if (source.GlobalOptionSets.Any(o => NameEquals(o.Name, optionSet.Name))) continue;
+            if (source.GetComponents(SolutionComponentTypes.OptionSet).Any(o => NameEquals(o.Name, optionSet.Name))) continue;
 
-            exported.RemoveGlobalOptionSet(optionSet.Name);
+            exported.Remove(SolutionComponentTypes.OptionSet, optionSet.Name);
             exportedSolution.RemoveRootComponent(ComponentType.OptionSet, optionSet.Name, id: null);
             RecordStrip(changes, "option set", optionSet.Name, ComponentType.OptionSet, optionSet.Name);
         }
 
-        foreach (var workflow in exported.Workflows.ToArray())
+        foreach (var workflow in exported.GetComponents(SolutionComponentTypes.Workflow).ToArray())
         {
             if (MatchesRootComponent(sourceSolution, ComponentType.Workflow, workflow.UniqueName, workflow.WorkflowId)) continue;
-            if (source.Workflows.Any(w => IdEquals(w.WorkflowId, workflow.WorkflowId))) continue;
+            if (source.Find(SolutionComponentTypes.Workflow, workflow.WorkflowId) != null) continue;
 
-            exported.RemoveWorkflow(workflow.WorkflowId);
+            exported.Remove(SolutionComponentTypes.Workflow, workflow.WorkflowId);
             exportedSolution.RemoveRootComponent(ComponentType.Workflow, workflow.UniqueName, ParseGuid(workflow.WorkflowId));
             RecordStrip(changes, "workflow", workflow.UniqueName ?? workflow.WorkflowId, ComponentType.Workflow, workflow.WorkflowId);
         }
 
-        foreach (var webResource in exported.WebResources.ToArray())
+        foreach (var webResource in exported.GetComponents(SolutionComponentTypes.WebResource).ToArray())
         {
             if (MatchesRootComponent(sourceSolution, ComponentType.WebResource, webResource.Name, webResource.WebResourceId)) continue;
-            if (source.WebResources.Any(w => IdEquals(w.WebResourceId, webResource.WebResourceId) || NameEquals(w.Name, webResource.Name))) continue;
+            if (source.Find(SolutionComponentTypes.WebResource, webResource.WebResourceId) != null || source.GetComponents(SolutionComponentTypes.WebResource).Any(w => NameEquals(w.Name, webResource.Name))) continue;
 
-            exported.RemoveWebResource(webResource.WebResourceId);
+            exported.Remove(SolutionComponentTypes.WebResource, webResource.WebResourceId);
             exportedSolution.RemoveRootComponent(ComponentType.WebResource, webResource.Name, ParseGuid(webResource.WebResourceId));
             RecordStrip(changes, "web resource", webResource.Name, ComponentType.WebResource, webResource.WebResourceId);
         }
 
-        foreach (var role in exported.SecurityRoles.ToArray())
+        foreach (var role in exported.GetComponents(SolutionComponentTypes.Role).ToArray())
         {
             if (MatchesRootComponent(sourceSolution, ComponentType.Role, role.Name, role.RoleId)) continue;
-            if (source.SecurityRoles.Any(r => IdEquals(r.RoleId, role.RoleId))) continue;
+            if (source.Find(SolutionComponentTypes.Role, role.RoleId) != null) continue;
 
-            exported.RemoveSecurityRole(role.RoleId);
+            exported.Remove(SolutionComponentTypes.Role, role.RoleId);
             exportedSolution.RemoveRootComponent(ComponentType.Role, schemaName: null, ParseGuid(role.RoleId));
             RecordStrip(changes, "security role", role.Name, ComponentType.Role, role.RoleId);
         }
 
-        foreach (var appModule in exported.AppModules.ToArray())
+        foreach (var appModule in exported.GetComponents(SolutionComponentTypes.AppModule).ToArray())
         {
             if (MatchesRootComponent(sourceSolution, ComponentType.AppModule, appModule.UniqueName, id: null)) continue;
-            if (source.AppModules.Any(a => NameEquals(a.UniqueName, appModule.UniqueName))) continue;
+            if (source.GetComponents(SolutionComponentTypes.AppModule).Any(a => NameEquals(a.UniqueName, appModule.UniqueName))) continue;
 
-            exported.RemoveAppModule(appModule.UniqueName);
+            exported.Remove(SolutionComponentTypes.AppModule, appModule.UniqueName);
             exportedSolution.RemoveRootComponent(ComponentType.AppModule, appModule.UniqueName, id: null);
             RecordStrip(changes, "app module", appModule.UniqueName, ComponentType.AppModule, appModule.UniqueName);
         }
@@ -129,22 +129,22 @@ public sealed class ExportNormalizer
         // schemaName in RootComponents (production data shows mismatches), and an app module's
         // site map may arrive without its own root-component row.
 
-        foreach (var pluginAssembly in exported.PluginAssemblies.ToArray())
+        foreach (var pluginAssembly in exported.GetComponents(SolutionComponentTypes.PluginAssembly).ToArray())
         {
             if (MatchesRootComponent(sourceSolution, ComponentType.PluginAssembly, pluginAssembly.Name, pluginAssembly.PluginAssemblyId)) continue;
-            if (source.PluginAssemblies.Any(p => IdEquals(p.PluginAssemblyId, pluginAssembly.PluginAssemblyId) || NameEquals(p.Name, pluginAssembly.Name))) continue;
+            if (source.Find(SolutionComponentTypes.PluginAssembly, pluginAssembly.PluginAssemblyId) != null || source.GetComponents(SolutionComponentTypes.PluginAssembly).Any(p => NameEquals(p.Name, pluginAssembly.Name))) continue;
 
-            exported.RemovePluginAssembly(pluginAssembly.PluginAssemblyId);
+            exported.Remove(SolutionComponentTypes.PluginAssembly, pluginAssembly.PluginAssemblyId);
             exportedSolution.RemoveRootComponent(ComponentType.PluginAssembly, pluginAssembly.Name, ParseGuid(pluginAssembly.PluginAssemblyId));
             RecordStrip(changes, "plugin assembly", pluginAssembly.Name ?? pluginAssembly.PluginAssemblyId, ComponentType.PluginAssembly, pluginAssembly.PluginAssemblyId);
         }
 
-        foreach (var step in exported.SdkMessageProcessingSteps.ToArray())
+        foreach (var step in exported.GetComponents(SolutionComponentTypes.SdkMessageProcessingStep).ToArray())
         {
             if (MatchesRootComponent(sourceSolution, ComponentType.SdkMessageProcessingStep, step.Name, step.SdkMessageProcessingStepId)) continue;
-            if (source.SdkMessageProcessingSteps.Any(s => IdEquals(s.SdkMessageProcessingStepId, step.SdkMessageProcessingStepId))) continue;
+            if (source.Find(SolutionComponentTypes.SdkMessageProcessingStep, step.SdkMessageProcessingStepId) != null) continue;
 
-            exported.RemoveSdkMessageProcessingStep(step.SdkMessageProcessingStepId);
+            exported.Remove(SolutionComponentTypes.SdkMessageProcessingStep, step.SdkMessageProcessingStepId);
             exportedSolution.RemoveRootComponent(ComponentType.SdkMessageProcessingStep, step.Name, ParseGuid(step.SdkMessageProcessingStepId));
             RecordStrip(changes, "SDK message processing step", step.Name ?? step.SdkMessageProcessingStepId, ComponentType.SdkMessageProcessingStep, step.SdkMessageProcessingStepId);
         }
@@ -152,16 +152,17 @@ public sealed class ExportNormalizer
 
     private static void StripEntityWithRelationships(Workspace exported, Workspace source, string logicalName, List<ExportNormalizationChange> changes)
     {
-        var danglingRelationships = exported.FindRelationshipsForEntity(logicalName)
-            .Where(relationship => !source.Relationships.Any(r => NameEquals(r.SchemaName, relationship.SchemaName)))
+        var danglingRelationships = exported.GetComponents(SolutionComponentTypes.EntityRelationship)
+            .Where(relationship => relationship.Involves(logicalName))
+            .Where(relationship => !source.GetComponents(SolutionComponentTypes.EntityRelationship).Any(r => NameEquals(r.SchemaName, relationship.SchemaName)))
             .ToArray();
 
-        exported.RemoveEntity(logicalName);
+        exported.Remove(SolutionComponentTypes.Entity, logicalName);
         RecordStrip(changes, "entity", logicalName, ComponentType.Entity, logicalName);
 
         foreach (var relationship in danglingRelationships)
         {
-            exported.RemoveRelationship(relationship.SchemaName);
+            exported.Remove(SolutionComponentTypes.EntityRelationship, relationship.SchemaName);
             RecordStrip(changes, "relationship", relationship.SchemaName, ComponentType.EntityRelationship, relationship.SchemaName);
         }
     }
@@ -178,27 +179,27 @@ public sealed class ExportNormalizer
         foreach (var entityName in entitiesWithoutSubcomponents)
         {
 
-            foreach (var form in exported.Forms.Where(f => NameEquals(f.EntityLogicalName, entityName)).ToArray())
+            foreach (var form in exported.GetComponents(SolutionComponentTypes.SystemForm).Where(f => NameEquals(f.EntityLogicalName, entityName)).ToArray())
             {
                 if (MatchesRootComponent(sourceSolution, ComponentType.SystemForm, schemaName: null, form.FormId)) continue;
-                if (source.Forms.Any(f => IdEquals(f.FormId, form.FormId))) continue;
+                if (source.Find(SolutionComponentTypes.SystemForm, form.FormId) != null) continue;
 
-                exported.RemoveForm(form.FormId);
+                exported.Remove(SolutionComponentTypes.SystemForm, form.FormId);
                 RecordExcludedSubcomponent(changes, "form", form.DisplayName.Default ?? form.FormId, entityName, ComponentType.SystemForm, form.FormId);
             }
 
-            foreach (var view in exported.Views.Where(v => NameEquals(v.EntityLogicalName, entityName)).ToArray())
+            foreach (var view in exported.GetComponents(SolutionComponentTypes.SavedQuery).Where(v => NameEquals(v.EntityLogicalName, entityName)).ToArray())
             {
                 if (MatchesRootComponent(sourceSolution, ComponentType.SavedQuery, schemaName: null, view.SavedQueryId)) continue;
-                if (source.Views.Any(v => IdEquals(v.SavedQueryId, view.SavedQueryId))) continue;
+                if (source.Find(SolutionComponentTypes.SavedQuery, view.SavedQueryId) != null) continue;
 
-                exported.RemoveView(view.SavedQueryId);
+                exported.Remove(SolutionComponentTypes.SavedQuery, view.SavedQueryId);
                 RecordExcludedSubcomponent(changes, "view", view.DisplayName.Default ?? view.SavedQueryId, entityName, ComponentType.SavedQuery, view.SavedQueryId);
             }
 
-            if (exported.FindRibbon(entityName) != null && source.FindRibbon(entityName) == null)
+            if (exported.Find(SolutionComponentTypes.RibbonCustomization, entityName) != null && source.Find(SolutionComponentTypes.RibbonCustomization, entityName) == null)
             {
-                exported.RemoveRibbon(entityName);
+                exported.Remove(SolutionComponentTypes.RibbonCustomization, entityName);
                 RecordExcludedSubcomponent(changes, "ribbon customization", entityName, entityName, ComponentType.RibbonCustomization, entityName);
             }
         }
@@ -206,11 +207,11 @@ public sealed class ExportNormalizer
 
     private static void StripServerOwnedAttributes(Workspace exported, Workspace source, List<ExportNormalizationChange> changes)
     {
-        foreach (var entity in exported.Entities)
+        foreach (var entity in exported.GetComponents(SolutionComponentTypes.Entity))
         {
-            var sourceEntity = source.FindEntity(entity.LogicalName);
+            var sourceEntity = source.Find(SolutionComponentTypes.Entity, entity.LogicalName);
             if (sourceEntity == null) continue;
-            if (!exported.OriginalDocuments.TryGetValue($"Entity:{entity.LogicalName}", out var document)) continue;
+            if (!XmlSourceDocuments.TryGet(entity, out var document)) continue;
 
             var attributesElement = document.Root?.Element("EntityInfo")?.Element("entity")?.Element("attributes");
             if (attributesElement == null) continue;
@@ -248,7 +249,7 @@ public sealed class ExportNormalizer
             if (!string.IsNullOrEmpty(attribute.LogicalName)) names.Add(attribute.LogicalName);
         }
 
-        if (source.OriginalDocuments.TryGetValue($"Entity:{sourceEntity.LogicalName}", out var document))
+        if (XmlSourceDocuments.TryGet(sourceEntity, out var document))
         {
             var attributeElements = document.Root?.Element("EntityInfo")?.Element("entity")?.Element("attributes")?.Elements("attribute")
                 ?? Enumerable.Empty<XElement>();
@@ -275,12 +276,12 @@ public sealed class ExportNormalizer
 
     private static void StripComponentsOwnedByOtherSolutions(Workspace exported, Solution exportedSolution, Workspace source, Solution sourceSolution, List<ExportNormalizationChange> changes)
     {
-        foreach (var form in exported.Forms.ToArray())
+        foreach (var form in exported.GetComponents(SolutionComponentTypes.SystemForm).ToArray())
         {
-            var owner = FindForeignOwner(source, sourceSolution, ComponentType.SystemForm, form.FormId);
+            var owner = FindForeignOwner(source, sourceSolution, SolutionComponentTypes.SystemForm, form.FormId);
             if (owner == null) continue;
 
-            exported.RemoveForm(form.FormId);
+            exported.Remove(SolutionComponentTypes.SystemForm, form.FormId);
             exportedSolution.RemoveRootComponent(ComponentType.SystemForm, schemaName: null, ParseGuid(form.FormId));
             changes.Add(new ExportNormalizationChange(
                 ExportNormalizationRule.CrossSolutionComponent,
@@ -289,12 +290,12 @@ public sealed class ExportNormalizer
                 ComponentType.SystemForm));
         }
 
-        foreach (var view in exported.Views.ToArray())
+        foreach (var view in exported.GetComponents(SolutionComponentTypes.SavedQuery).ToArray())
         {
-            var owner = FindForeignOwner(source, sourceSolution, ComponentType.SavedQuery, view.SavedQueryId);
+            var owner = FindForeignOwner(source, sourceSolution, SolutionComponentTypes.SavedQuery, view.SavedQueryId);
             if (owner == null) continue;
 
-            exported.RemoveView(view.SavedQueryId);
+            exported.Remove(SolutionComponentTypes.SavedQuery, view.SavedQueryId);
             exportedSolution.RemoveRootComponent(ComponentType.SavedQuery, schemaName: null, ParseGuid(view.SavedQueryId));
             changes.Add(new ExportNormalizationChange(
                 ExportNormalizationRule.CrossSolutionComponent,
@@ -304,17 +305,16 @@ public sealed class ExportNormalizer
         }
     }
 
-    private static string? FindForeignOwner(Workspace source, Solution sourceSolution, ComponentType type, string objectId)
+    private static string? FindForeignOwner(Workspace source, Solution sourceSolution, SolutionComponentType type, string key)
     {
+        var identity = new ComponentIdentity(type.Name, key);
         var foreignOwner = source.ComponentSourceSnapshots.FirstOrDefault(snapshot =>
-            snapshot.Identity.Type == type
-            && IdEquals(snapshot.Identity.ObjectId, objectId)
+            snapshot.Identity.Equals(identity)
             && !NameEquals(snapshot.SourceSolutionUniqueName, sourceSolution.UniqueName));
         if (foreignOwner == null) return null;
 
         var ownedByCurrentSolution = source.ComponentSourceSnapshots.Any(snapshot =>
-            snapshot.Identity.Type == type
-            && IdEquals(snapshot.Identity.ObjectId, objectId)
+            snapshot.Identity.Equals(identity)
             && NameEquals(snapshot.SourceSolutionUniqueName, sourceSolution.UniqueName));
 
         return ownedByCurrentSolution ? null : foreignOwner.SourceSolutionUniqueName;
@@ -322,12 +322,12 @@ public sealed class ExportNormalizer
 
     private static void StripSystemRelationships(Workspace exported, Workspace source, List<ExportNormalizationChange> changes)
     {
-        foreach (var relationship in exported.Relationships.ToArray())
+        foreach (var relationship in exported.GetComponents(SolutionComponentTypes.EntityRelationship).ToArray())
         {
             if (!IsSystemRelationship(relationship)) continue;
-            if (source.Relationships.Any(r => NameEquals(r.SchemaName, relationship.SchemaName))) continue;
+            if (source.GetComponents(SolutionComponentTypes.EntityRelationship).Any(r => NameEquals(r.SchemaName, relationship.SchemaName))) continue;
 
-            exported.RemoveRelationship(relationship.SchemaName);
+            exported.Remove(SolutionComponentTypes.EntityRelationship, relationship.SchemaName);
             changes.Add(new ExportNormalizationChange(
                 ExportNormalizationRule.SystemRelationship,
                 relationship.SchemaName,
@@ -357,14 +357,19 @@ public sealed class ExportNormalizer
 
     private static void StripServerVersionAttributes(Workspace exported, Solution exportedSolution, List<ExportNormalizationChange> changes)
     {
-        StripRootAttributes(exported, Workspace.GetSolutionDocumentKey(exportedSolution.UniqueName), "Solution.xml", changes);
-        StripRootAttributes(exported, $"Generic:{Path.Combine("Other", "Customizations.xml")}", "Customizations.xml", changes);
+        if (XmlSourceDocuments.SharedOf(exported).TryGetValue(XmlSourceDocuments.SolutionKey(exportedSolution.UniqueName), out var manifest))
+            StripRootAttributes(manifest, "Solution.xml", changes);
+
+        var customizations = exported.Find(SolutionComponentTypes.GenericComponent, Path.Combine("Other", "Customizations.xml"));
+        if (customizations != null && XmlSourceDocuments.TryGet(customizations, out var document))
+        {
+            StripRootAttributes(document, "Customizations.xml", changes);
+            customizations.SerializedContent = document.ToString();
+        }
     }
 
-    private static void StripRootAttributes(Workspace workspace, string documentKey, string displayName, List<ExportNormalizationChange> changes)
+    private static void StripRootAttributes(XDocument document, string displayName, List<ExportNormalizationChange> changes)
     {
-        if (!workspace.OriginalDocuments.TryGetValue(documentKey, out var document)) return;
-
         var root = document.Root;
         if (root == null) return;
 
@@ -431,10 +436,4 @@ public sealed class ExportNormalizer
 
     private static bool NameEquals(string? left, string? right) =>
         string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
-
-    private static bool IdEquals(string? left, string? right)
-    {
-        if (NameEquals(left, right)) return true;
-        return Guid.TryParse(left, out var leftId) && Guid.TryParse(right, out var rightId) && leftId == rightId;
-    }
 }

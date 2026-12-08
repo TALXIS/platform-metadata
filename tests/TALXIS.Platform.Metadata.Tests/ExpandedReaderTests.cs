@@ -27,6 +27,17 @@ public class ExpandedReaderTests
     private static string CreateTempDir() =>
         Path.Combine(Path.GetTempPath(), $"expanded-test-{Guid.NewGuid():N}");
 
+    private static IEnumerable<FlowDefinitionMetadata> Flows(Workspace workspace) =>
+        workspace.GetComponents(SolutionComponentTypes.Workflow).Select(w => w.FlowDefinition).OfType<FlowDefinitionMetadata>();
+
+    // A cloud flow's definition belongs to its workflow; the workflow is found by unique name.
+    private static void WriteWorkflowFor(string flowFile)
+    {
+        var name = Path.GetFileNameWithoutExtension(flowFile);
+        File.WriteAllText(Path.Combine(Path.GetDirectoryName(flowFile)!, name + ".data.xml"),
+            $"<Workflow WorkflowId=\"{{{Guid.NewGuid()}}}\"><Category>5</Category><UniqueName>{name}</UniqueName></Workflow>");
+    }
+
     private static void WriteSolution(string dir)
     {
         Directory.CreateDirectory(Path.Combine(dir, "Other"));
@@ -63,8 +74,8 @@ public class ExpandedReaderTests
 
             var workspace = new XmlWorkspaceReader().Load(dir);
 
-            Assert.Single(workspace.Forms);
-            var form = workspace.Forms[0];
+            Assert.Single(workspace.GetComponents(SolutionComponentTypes.SystemForm));
+            var form = workspace.GetComponents(SolutionComponentTypes.SystemForm)[0];
             Assert.Equal("{a1b2c3d4-0000-0000-0000-000000000001}", form.FormId);
             Assert.Equal("main", form.FormType);
             Assert.Equal("test_entity", form.EntityLogicalName);
@@ -112,9 +123,9 @@ public class ExpandedReaderTests
 
             var workspace = new XmlWorkspaceReader().Load(dir);
 
-            Assert.Single(workspace.Forms);
-            Assert.Equal("Managed Form", workspace.Forms[0].DisplayName.Default);
-            Assert.EndsWith("_managed.xml", workspace.Forms[0].Source!.FilePath, StringComparison.OrdinalIgnoreCase);
+            Assert.Single(workspace.GetComponents(SolutionComponentTypes.SystemForm));
+            Assert.Equal("Managed Form", workspace.GetComponents(SolutionComponentTypes.SystemForm)[0].DisplayName.Default);
+            Assert.EndsWith("_managed.xml", workspace.GetComponents(SolutionComponentTypes.SystemForm)[0].Source!.FilePath, StringComparison.OrdinalIgnoreCase);
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
@@ -145,7 +156,7 @@ public class ExpandedReaderTests
 
             var workspace = new XmlWorkspaceReader().Load(dir);
 
-            Assert.Equal(new SourceLocation(formFile, 3, 4), workspace.Forms[0].Source);
+            Assert.Equal(new SourceLocation(formFile, 3, 4), workspace.GetComponents(SolutionComponentTypes.SystemForm)[0].Source);
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
@@ -182,8 +193,8 @@ public class ExpandedReaderTests
 
             var workspace = new XmlWorkspaceReader().Load(dir);
 
-            Assert.Single(workspace.Views);
-            var view = workspace.Views[0];
+            Assert.Single(workspace.GetComponents(SolutionComponentTypes.SavedQuery));
+            var view = workspace.GetComponents(SolutionComponentTypes.SavedQuery)[0];
             Assert.Equal("{b1b2c3d4-0000-0000-0000-000000000002}", view.SavedQueryId);
             Assert.Equal(0, view.QueryType);
             Assert.True(view.IsDefault);
@@ -221,8 +232,8 @@ public class ExpandedReaderTests
 
             var workspace = new XmlWorkspaceReader().Load(dir);
 
-            Assert.Single(workspace.WebResources);
-            var wr = workspace.WebResources[0];
+            Assert.Single(workspace.GetComponents(SolutionComponentTypes.WebResource));
+            var wr = workspace.GetComponents(SolutionComponentTypes.WebResource)[0];
             Assert.Equal("{c1b2c3d4-0000-0000-0000-000000000003}", wr.WebResourceId);
             Assert.Equal("test_resource.js", wr.Name);
             Assert.Equal("Test Resource", wr.DisplayName.Default);
@@ -264,8 +275,8 @@ public class ExpandedReaderTests
 
             var workspace = new XmlWorkspaceReader().Load(dir);
 
-            Assert.Single(workspace.Workflows);
-            var wf = workspace.Workflows[0];
+            Assert.Single(workspace.GetComponents(SolutionComponentTypes.Workflow));
+            var wf = workspace.GetComponents(SolutionComponentTypes.Workflow)[0];
             Assert.Equal("{d1b2c3d4-0000-0000-0000-000000000004}", wf.WorkflowId);
             Assert.Equal(0, wf.Category);
             Assert.Equal("test_entity", wf.PrimaryEntity);
@@ -338,8 +349,7 @@ public class ExpandedReaderTests
 
             var workspace = new XmlWorkspaceReader().Load(dir);
 
-            Assert.Single(workspace.FlowDefinitions);
-            var flow = workspace.FlowDefinitions[0];
+            var flow = Assert.Single(Flows(workspace));
             Assert.Equal("Workflows" + Path.DirectorySeparatorChar + "test_flow.json", flow.FilePath);
             Assert.Equal("1.0.0.0", flow.SchemaVersion);
             Assert.Equal("1.0.0.0", flow.ContentVersion);
@@ -350,7 +360,7 @@ public class ExpandedReaderTests
             Assert.Equal(new SourceLocation(flowFile, 18, 30), flow.Triggers[0].Source);
             Assert.Single(flow.Actions);
             Assert.Equal(new SourceLocation(flowFile, 23, 18), flow.Actions[0].Source);
-            Assert.Same(flow, workspace.Workflows[0].FlowDefinition);
+            Assert.Same(flow, workspace.GetComponents(SolutionComponentTypes.Workflow)[0].FlowDefinition);
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
@@ -366,6 +376,7 @@ public class ExpandedReaderTests
             Directory.CreateDirectory(workflowsDir);
 
             var flowFile = Path.Combine(workflowsDir, "nested_flow.json");
+            WriteWorkflowFor(flowFile);
             File.WriteAllText(flowFile, """
                 {
                   "properties": {
@@ -463,7 +474,7 @@ public class ExpandedReaderTests
 
             var workspace = new XmlWorkspaceReader().Load(dir);
 
-            var flow = Assert.Single(workspace.FlowDefinitions);
+            var flow = Assert.Single(Flows(workspace));
             Assert.Empty(workspace.Diagnostics);
             Assert.Equal(10, flow.EnumerateNodes().Count());
 
@@ -510,6 +521,7 @@ public class ExpandedReaderTests
             var longDescription = new string('x', 300);
             var okDescription = new string('y', 256);
             var flowFile = Path.Combine(workflowsDir, "long_description.json");
+            WriteWorkflowFor(flowFile);
             File.WriteAllText(flowFile, $$"""
                 {
                   "properties": {
@@ -539,7 +551,7 @@ public class ExpandedReaderTests
 
             var workspace = new XmlWorkspaceReader().Load(dir);
 
-            var flow = Assert.Single(workspace.FlowDefinitions);
+            var flow = Assert.Single(Flows(workspace));
             var diagnostic = Assert.Single(workspace.Diagnostics, d => d.Code == "FLOW011");
             Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
             Assert.Contains("'Compose'", diagnostic.Message);
@@ -563,6 +575,7 @@ public class ExpandedReaderTests
             Directory.CreateDirectory(workflowsDir);
 
             var flowFile = Path.Combine(workflowsDir, "broken_references.json");
+            WriteWorkflowFor(flowFile);
             File.WriteAllText(flowFile, """
                 {
                   "properties": {
@@ -598,7 +611,7 @@ public class ExpandedReaderTests
 
             var workspace = new XmlWorkspaceReader().Load(dir);
 
-            var flow = Assert.Single(workspace.FlowDefinitions);
+            var flow = Assert.Single(Flows(workspace));
             Assert.Contains(workspace.Diagnostics, f => f.Code == "FLOW010" && f.Message.Contains("'missing_connection'") && f.Location!.Line > 0 && f.Location.Column > 0);
             Assert.Contains(workspace.Diagnostics, f => f.Code == "FLOW009" && f.Message.Contains("'Missing_action'") && f.Location!.Line > 0 && f.Location.Column > 0);
             Assert.All(workspace.Diagnostics, f => Assert.Equal(flowFile, f.Location!.FilePath));
@@ -646,8 +659,8 @@ public class ExpandedReaderTests
 
             var workspace = new XmlWorkspaceReader().Load(dir);
 
-            var flow = Assert.Single(workspace.FlowDefinitions);
-            Assert.Same(flow, Assert.Single(workspace.Workflows).FlowDefinition);
+            var flow = Assert.Single(Flows(workspace));
+            Assert.Same(flow, Assert.Single(workspace.GetComponents(SolutionComponentTypes.Workflow)).FlowDefinition);
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
@@ -663,6 +676,7 @@ public class ExpandedReaderTests
             Directory.CreateDirectory(workflowsDir);
 
             var flowFile = Path.Combine(workflowsDir, "malformed_sibling.json");
+            WriteWorkflowFor(flowFile);
             File.WriteAllText(flowFile, """
                 {
                   "properties": {
@@ -691,7 +705,7 @@ public class ExpandedReaderTests
 
             var workspace = new XmlWorkspaceReader().Load(dir);
 
-            var flow = Assert.Single(workspace.FlowDefinitions);
+            var flow = Assert.Single(Flows(workspace));
             Assert.Contains(workspace.Diagnostics, f => f.Code == "FLOW006" && f.Message.Contains("'Malformed'"));
             Assert.Contains(workspace.Diagnostics, f => f.Code == "FLOW009" && f.Message.Contains("'Malformed'"));
             Assert.All(workspace.Diagnostics, f => Assert.Equal(flowFile, f.Location!.FilePath));
@@ -726,8 +740,8 @@ public class ExpandedReaderTests
 
             var workspace = new XmlWorkspaceReader().Load(dir);
 
-            Assert.Single(workspace.PluginAssemblies);
-            var asm = workspace.PluginAssemblies[0];
+            Assert.Single(workspace.GetComponents(SolutionComponentTypes.PluginAssembly));
+            var asm = workspace.GetComponents(SolutionComponentTypes.PluginAssembly)[0];
             Assert.Equal("{e1b2c3d4-0000-0000-0000-000000000005}", asm.PluginAssemblyId);
             Assert.Equal(2, asm.IsolationMode);
             Assert.Single(asm.PluginTypes);
@@ -764,8 +778,8 @@ public class ExpandedReaderTests
 
             var workspace = new XmlWorkspaceReader().Load(dir);
 
-            Assert.Single(workspace.SdkMessageProcessingSteps);
-            var step = workspace.SdkMessageProcessingSteps[0];
+            Assert.Single(workspace.GetComponents(SolutionComponentTypes.SdkMessageProcessingStep));
+            var step = workspace.GetComponents(SolutionComponentTypes.SdkMessageProcessingStep)[0];
             Assert.Equal("{01020304-0000-0000-0000-000000000007}", step.SdkMessageProcessingStepId);
             Assert.Equal(20, step.Stage);
             Assert.Equal(0, step.Mode);
@@ -797,8 +811,8 @@ public class ExpandedReaderTests
 
             var workspace = new XmlWorkspaceReader().Load(dir);
 
-            Assert.Single(workspace.SecurityRoles);
-            var role = workspace.SecurityRoles[0];
+            Assert.Single(workspace.GetComponents(SolutionComponentTypes.Role));
+            var role = workspace.GetComponents(SolutionComponentTypes.Role)[0];
             Assert.Equal("{a0a0a0a0-0000-0000-0000-000000000008}", role.RoleId);
             Assert.Equal("Test Role", role.Name);
             Assert.False(role.IsInherited);
@@ -842,8 +856,8 @@ public class ExpandedReaderTests
 
             var workspace = new XmlWorkspaceReader().Load(dir);
 
-            Assert.Single(workspace.AppModules);
-            var app = workspace.AppModules[0];
+            Assert.Single(workspace.GetComponents(SolutionComponentTypes.AppModule));
+            var app = workspace.GetComponents(SolutionComponentTypes.AppModule)[0];
             Assert.Equal("test_app", app.UniqueName);
             Assert.Equal("Test App", app.DisplayName.Default);
             Assert.Equal(2, app.Components.Count);
@@ -889,9 +903,9 @@ public class ExpandedReaderTests
 
             var workspace = new XmlWorkspaceReader().Load(dir);
 
-            Assert.Single(workspace.AppModules);
-            Assert.Equal("Managed App", workspace.AppModules[0].DisplayName.Default);
-            Assert.EndsWith("_managed.xml", workspace.AppModules[0].Source!.FilePath, StringComparison.OrdinalIgnoreCase);
+            Assert.Single(workspace.GetComponents(SolutionComponentTypes.AppModule));
+            Assert.Equal("Managed App", workspace.GetComponents(SolutionComponentTypes.AppModule)[0].DisplayName.Default);
+            Assert.EndsWith("_managed.xml", workspace.GetComponents(SolutionComponentTypes.AppModule)[0].Source!.FilePath, StringComparison.OrdinalIgnoreCase);
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
@@ -929,8 +943,8 @@ public class ExpandedReaderTests
 
             var workspace = new XmlWorkspaceReader().Load(dir);
 
-            Assert.Single(workspace.SiteMaps);
-            var sm = workspace.SiteMaps[0];
+            Assert.Single(workspace.GetComponents(SolutionComponentTypes.SiteMap));
+            var sm = workspace.GetComponents(SolutionComponentTypes.SiteMap)[0];
             Assert.Equal("test_app_sitemap", sm.UniqueName);
             Assert.True(sm.ShowHome);
             Assert.False(sm.ShowPinned);
@@ -979,9 +993,9 @@ public class ExpandedReaderTests
 
             var workspace = new XmlWorkspaceReader().Load(dir);
 
-            Assert.Single(workspace.SiteMaps);
-            Assert.Equal("Managed SiteMap", workspace.SiteMaps[0].DisplayName.Default);
-            Assert.EndsWith("_managed.xml", workspace.SiteMaps[0].Source!.FilePath, StringComparison.OrdinalIgnoreCase);
+            Assert.Single(workspace.GetComponents(SolutionComponentTypes.SiteMap));
+            Assert.Equal("Managed SiteMap", workspace.GetComponents(SolutionComponentTypes.SiteMap)[0].DisplayName.Default);
+            Assert.EndsWith("_managed.xml", workspace.GetComponents(SolutionComponentTypes.SiteMap)[0].Source!.FilePath, StringComparison.OrdinalIgnoreCase);
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
@@ -1020,9 +1034,9 @@ public class ExpandedReaderTests
 
             var workspace = new XmlWorkspaceReader().Load(dir);
 
-            Assert.Single(workspace.SiteMaps);
-            Assert.Equal("Managed Legacy SiteMap", workspace.SiteMaps[0].DisplayName.Default);
-            Assert.EndsWith("_managed.xml", workspace.SiteMaps[0].Source!.FilePath, StringComparison.OrdinalIgnoreCase);
+            Assert.Single(workspace.GetComponents(SolutionComponentTypes.SiteMap));
+            Assert.Equal("Managed Legacy SiteMap", workspace.GetComponents(SolutionComponentTypes.SiteMap)[0].DisplayName.Default);
+            Assert.EndsWith("_managed.xml", workspace.GetComponents(SolutionComponentTypes.SiteMap)[0].Source!.FilePath, StringComparison.OrdinalIgnoreCase);
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }

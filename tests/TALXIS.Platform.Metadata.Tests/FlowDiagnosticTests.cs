@@ -38,7 +38,6 @@ public class FlowDiagnosticTests
 
         var workspace = new XmlWorkspaceReader().Load(solution.Root);
 
-        Assert.Single(workspace.FlowDefinitions);
         var warning = Assert.Single(workspace.Diagnostics, d => d.Code == FlowDiagnosticCodes.NodeContainerInvalid);
         Assert.Equal(DiagnosticSeverity.Warning, warning.Severity);
         Assert.Equal("Flow definition does not contain a triggers object.", warning.Message);

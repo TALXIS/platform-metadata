@@ -11,16 +11,16 @@ public class ExportNormalizerTests
     public void StripsServerAddedSystemRelationships()
     {
         var exported = CreateWorkspaceWithSolution("TestSolution");
-        exported.AddRelationship(OneToMany("owner_tp_project", "owner", "tp_project"));
-        exported.AddRelationship(OneToMany("business_unit_tp_project", "businessunit", "tp_project"));
-        exported.AddRelationship(OneToMany("tp_project_tp_task", "tp_project", "tp_task"));
+        exported.Add(SolutionComponentTypes.EntityRelationship, OneToMany("owner_tp_project", "owner", "tp_project"));
+        exported.Add(SolutionComponentTypes.EntityRelationship, OneToMany("business_unit_tp_project", "businessunit", "tp_project"));
+        exported.Add(SolutionComponentTypes.EntityRelationship, OneToMany("tp_project_tp_task", "tp_project", "tp_task"));
 
         var source = CreateWorkspaceWithSolution("TestSolution");
 
         var result = new ExportNormalizer().Normalize(exported, source, OnlyRule(o => o.StripSystemRelationships = true));
 
-        Assert.Single(exported.Relationships);
-        Assert.Equal("tp_project_tp_task", exported.Relationships[0].SchemaName);
+        Assert.Single(exported.GetComponents(SolutionComponentTypes.EntityRelationship));
+        Assert.Equal("tp_project_tp_task", exported.GetComponents(SolutionComponentTypes.EntityRelationship)[0].SchemaName);
         Assert.Equal(2, result.Changes.Count);
         Assert.All(result.Changes, c => Assert.Equal(ExportNormalizationRule.SystemRelationship, c.Rule));
     }
@@ -29,22 +29,22 @@ public class ExportNormalizerTests
     public void StripsSystemRelationshipsByNamePatternWhenParticipantsAreUnknown()
     {
         var exported = CreateWorkspaceWithSolution("TestSolution");
-        exported.AddRelationship(OneToMany("lk_tp_project_createdby", "", ""));
-        exported.AddRelationship(new ManyToManyRelationshipMetadata
+        exported.Add(SolutionComponentTypes.EntityRelationship, OneToMany("lk_tp_project_createdby", "", ""));
+        exported.Add(SolutionComponentTypes.EntityRelationship, new ManyToManyRelationshipMetadata
         {
             SchemaName = "team_tp_project",
             Entity1LogicalName = "team",
             Entity2LogicalName = "tp_project",
             IntersectEntityName = "team_tp_project"
         });
-        exported.AddRelationship(OneToMany("tp_project_tp_task", "", ""));
+        exported.Add(SolutionComponentTypes.EntityRelationship, OneToMany("tp_project_tp_task", "", ""));
 
         var source = CreateWorkspaceWithSolution("TestSolution");
 
         var result = new ExportNormalizer().Normalize(exported, source, OnlyRule(o => o.StripSystemRelationships = true));
 
-        Assert.Single(exported.Relationships);
-        Assert.Equal("tp_project_tp_task", exported.Relationships[0].SchemaName);
+        Assert.Single(exported.GetComponents(SolutionComponentTypes.EntityRelationship));
+        Assert.Equal("tp_project_tp_task", exported.GetComponents(SolutionComponentTypes.EntityRelationship)[0].SchemaName);
         Assert.Equal(2, result.Changes.Count);
     }
 
@@ -52,14 +52,14 @@ public class ExportNormalizerTests
     public void KeepsSystemRelationshipPresentInSource()
     {
         var exported = CreateWorkspaceWithSolution("TestSolution");
-        exported.AddRelationship(OneToMany("owner_tp_project", "owner", "tp_project"));
+        exported.Add(SolutionComponentTypes.EntityRelationship, OneToMany("owner_tp_project", "owner", "tp_project"));
 
         var source = CreateWorkspaceWithSolution("TestSolution");
-        source.AddRelationship(OneToMany("owner_tp_project", "owner", "tp_project"));
+        source.Add(SolutionComponentTypes.EntityRelationship, OneToMany("owner_tp_project", "owner", "tp_project"));
 
         var result = new ExportNormalizer().Normalize(exported, source, OnlyRule(o => o.StripSystemRelationships = true));
 
-        Assert.Single(exported.Relationships);
+        Assert.Single(exported.GetComponents(SolutionComponentTypes.EntityRelationship));
         Assert.False(result.HasChanges);
     }
 
@@ -67,20 +67,20 @@ public class ExportNormalizerTests
     public void StripsComponentsNotInSourceRootComponents()
     {
         var exported = CreateWorkspaceWithSolution("TestSolution");
-        exported.AddEntity(new EntityMetadata { LogicalName = "tp_keep" });
-        exported.AddEntity(new EntityMetadata { LogicalName = "tp_leak" });
-        exported.AddForm(new FormMetadata { FormId = "{11111111-0000-0000-0000-000000000001}", EntityLogicalName = "tp_leak" });
-        exported.AddRelationship(OneToMany("tp_leak_tp_keep", "tp_keep", "tp_leak"));
+        exported.Add(SolutionComponentTypes.Entity, new EntityMetadata { LogicalName = "tp_keep" });
+        exported.Add(SolutionComponentTypes.Entity, new EntityMetadata { LogicalName = "tp_leak" });
+        exported.Add(SolutionComponentTypes.SystemForm, new FormMetadata { FormId = "{11111111-0000-0000-0000-000000000001}", EntityLogicalName = "tp_leak" });
+        exported.Add(SolutionComponentTypes.EntityRelationship, OneToMany("tp_leak_tp_keep", "tp_keep", "tp_leak"));
 
         var source = CreateWorkspaceWithSolution("TestSolution", solution =>
             solution.AddRootComponent(new RootComponent { Type = ComponentType.Entity, SchemaName = "tp_keep" }));
 
         var result = new ExportNormalizer().Normalize(exported, source, OnlyRule(o => o.StripComponentsNotInSource = true));
 
-        Assert.Single(exported.Entities);
-        Assert.Equal("tp_keep", exported.Entities[0].LogicalName);
-        Assert.Empty(exported.Forms);
-        Assert.Empty(exported.Relationships);
+        Assert.Single(exported.GetComponents(SolutionComponentTypes.Entity));
+        Assert.Equal("tp_keep", exported.GetComponents(SolutionComponentTypes.Entity)[0].LogicalName);
+        Assert.Empty(exported.GetComponents(SolutionComponentTypes.SystemForm));
+        Assert.Empty(exported.GetComponents(SolutionComponentTypes.EntityRelationship));
         Assert.Contains(result.Changes, c => c.Rule == ExportNormalizationRule.ComponentNotInSource && c.Target == "tp_leak");
         Assert.Contains(result.Changes, c => c.Rule == ExportNormalizationRule.ComponentNotInSource && c.Target == "tp_leak_tp_keep");
     }
@@ -89,15 +89,15 @@ public class ExportNormalizerTests
     public void SkipsComponentStripWhenSourceDeclaresNoRootComponents()
     {
         var exported = CreateWorkspaceWithSolution("TestSolution");
-        exported.AddEntity(new EntityMetadata { LogicalName = "tp_fresh" });
-        exported.AddForm(new FormMetadata { FormId = "{33333333-0000-0000-0000-000000000001}", EntityLogicalName = "tp_fresh" });
+        exported.Add(SolutionComponentTypes.Entity, new EntityMetadata { LogicalName = "tp_fresh" });
+        exported.Add(SolutionComponentTypes.SystemForm, new FormMetadata { FormId = "{33333333-0000-0000-0000-000000000001}", EntityLogicalName = "tp_fresh" });
 
         var source = CreateWorkspaceWithSolution("TestSolution");
 
         var result = new ExportNormalizer().Normalize(exported, source, OnlyRule(o => o.StripComponentsNotInSource = true));
 
-        Assert.Single(exported.Entities);
-        Assert.Single(exported.Forms);
+        Assert.Single(exported.GetComponents(SolutionComponentTypes.Entity));
+        Assert.Single(exported.GetComponents(SolutionComponentTypes.SystemForm));
         Assert.False(result.HasChanges);
     }
 
@@ -109,8 +109,8 @@ public class ExportNormalizerTests
             solution.AddRootComponent(new RootComponent { Type = ComponentType.Entity, SchemaName = "tp_keep" });
             solution.AddRootComponent(new RootComponent { Type = ComponentType.Entity, SchemaName = "tp_leak" });
         });
-        exported.AddEntity(new EntityMetadata { LogicalName = "tp_keep" });
-        exported.AddEntity(new EntityMetadata { LogicalName = "tp_leak" });
+        exported.Add(SolutionComponentTypes.Entity, new EntityMetadata { LogicalName = "tp_keep" });
+        exported.Add(SolutionComponentTypes.Entity, new EntityMetadata { LogicalName = "tp_leak" });
 
         var source = CreateWorkspaceWithSolution("TestSolution", solution =>
             solution.AddRootComponent(new RootComponent { Type = ComponentType.Entity, SchemaName = "tp_keep" }));
@@ -126,12 +126,12 @@ public class ExportNormalizerTests
     {
         var declaredFormId = Guid.NewGuid();
         var exported = CreateWorkspaceWithSolution("TestSolution");
-        exported.AddEntity(new EntityMetadata { LogicalName = "tp_shell" });
-        exported.AddEntity(new EntityMetadata { LogicalName = "tp_full" });
-        exported.AddForm(new FormMetadata { FormId = "{44444444-0000-0000-0000-000000000001}", EntityLogicalName = "tp_shell" });
-        exported.AddForm(new FormMetadata { FormId = $"{{{declaredFormId}}}", EntityLogicalName = "tp_shell" });
-        exported.AddView(new SavedQueryMetadata { SavedQueryId = "{44444444-0000-0000-0000-000000000002}", EntityLogicalName = "tp_shell" });
-        exported.AddForm(new FormMetadata { FormId = "{44444444-0000-0000-0000-000000000003}", EntityLogicalName = "tp_full" });
+        exported.Add(SolutionComponentTypes.Entity, new EntityMetadata { LogicalName = "tp_shell" });
+        exported.Add(SolutionComponentTypes.Entity, new EntityMetadata { LogicalName = "tp_full" });
+        exported.Add(SolutionComponentTypes.SystemForm, new FormMetadata { FormId = "{44444444-0000-0000-0000-000000000001}", EntityLogicalName = "tp_shell" });
+        exported.Add(SolutionComponentTypes.SystemForm, new FormMetadata { FormId = $"{{{declaredFormId}}}", EntityLogicalName = "tp_shell" });
+        exported.Add(SolutionComponentTypes.SavedQuery, new SavedQueryMetadata { SavedQueryId = "{44444444-0000-0000-0000-000000000002}", EntityLogicalName = "tp_shell" });
+        exported.Add(SolutionComponentTypes.SystemForm, new FormMetadata { FormId = "{44444444-0000-0000-0000-000000000003}", EntityLogicalName = "tp_full" });
 
         var source = CreateWorkspaceWithSolution("TestSolution", solution =>
         {
@@ -142,10 +142,10 @@ public class ExportNormalizerTests
 
         var result = new ExportNormalizer().Normalize(exported, source, OnlyRule(o => o.EnforceRootComponentBehavior = true));
 
-        Assert.Equal(2, exported.Entities.Count);
-        Assert.Equal(2, exported.Forms.Count);
-        Assert.Contains(exported.Forms, f => IdEquals(f.FormId, declaredFormId));
-        Assert.Empty(exported.Views);
+        Assert.Equal(2, exported.GetComponents(SolutionComponentTypes.Entity).Count);
+        Assert.Equal(2, exported.GetComponents(SolutionComponentTypes.SystemForm).Count);
+        Assert.Contains(exported.GetComponents(SolutionComponentTypes.SystemForm), f => IdEquals(f.FormId, declaredFormId));
+        Assert.Empty(exported.GetComponents(SolutionComponentTypes.SavedQuery));
         Assert.Equal(2, result.Changes.Count);
         Assert.All(result.Changes, c => Assert.Equal(ExportNormalizationRule.ExcludedSubcomponent, c.Rule));
 
@@ -156,17 +156,17 @@ public class ExportNormalizerTests
     public void KeepsAlreadyPulledSubcomponentsWhenBehaviorChanges()
     {
         var exported = CreateWorkspaceWithSolution("TestSolution");
-        exported.AddEntity(new EntityMetadata { LogicalName = "tp_shell" });
-        exported.AddForm(new FormMetadata { FormId = "{55555555-0000-0000-0000-000000000001}", EntityLogicalName = "tp_shell" });
-        exported.AddForm(new FormMetadata { FormId = "{55555555-0000-0000-0000-000000000002}", EntityLogicalName = "tp_shell" });
+        exported.Add(SolutionComponentTypes.Entity, new EntityMetadata { LogicalName = "tp_shell" });
+        exported.Add(SolutionComponentTypes.SystemForm, new FormMetadata { FormId = "{55555555-0000-0000-0000-000000000001}", EntityLogicalName = "tp_shell" });
+        exported.Add(SolutionComponentTypes.SystemForm, new FormMetadata { FormId = "{55555555-0000-0000-0000-000000000002}", EntityLogicalName = "tp_shell" });
 
         var source = CreateWorkspaceWithSolution("TestSolution", solution =>
             solution.AddRootComponent(new RootComponent { Type = ComponentType.Entity, SchemaName = "tp_shell", Behavior = 2 }));
-        source.AddForm(new FormMetadata { FormId = "{55555555-0000-0000-0000-000000000001}", EntityLogicalName = "tp_shell" });
+        source.Add(SolutionComponentTypes.SystemForm, new FormMetadata { FormId = "{55555555-0000-0000-0000-000000000001}", EntityLogicalName = "tp_shell" });
 
         var result = new ExportNormalizer().Normalize(exported, source, OnlyRule(o => o.EnforceRootComponentBehavior = true));
 
-        var kept = Assert.Single(exported.Forms);
+        var kept = Assert.Single(exported.GetComponents(SolutionComponentTypes.SystemForm));
         Assert.Equal("{55555555-0000-0000-0000-000000000001}", kept.FormId);
         var change = Assert.Single(result.Changes);
         Assert.Equal("{55555555-0000-0000-0000-000000000002}", change.Target);
@@ -176,14 +176,14 @@ public class ExportNormalizerTests
     public void KeepsComponentPresentInSourceEvenWithoutRootComponent()
     {
         var exported = CreateWorkspaceWithSolution("TestSolution");
-        exported.AddEntity(new EntityMetadata { LogicalName = "tp_extra" });
+        exported.Add(SolutionComponentTypes.Entity, new EntityMetadata { LogicalName = "tp_extra" });
 
         var source = CreateWorkspaceWithSolution("TestSolution");
-        source.AddEntity(new EntityMetadata { LogicalName = "tp_extra" });
+        source.Add(SolutionComponentTypes.Entity, new EntityMetadata { LogicalName = "tp_extra" });
 
         var result = new ExportNormalizer().Normalize(exported, source, OnlyRule(o => o.StripComponentsNotInSource = true));
 
-        Assert.Single(exported.Entities);
+        Assert.Single(exported.GetComponents(SolutionComponentTypes.Entity));
         Assert.False(result.HasChanges);
     }
 
@@ -192,14 +192,14 @@ public class ExportNormalizerTests
     {
         var workflowId = Guid.NewGuid();
         var exported = CreateWorkspaceWithSolution("TestSolution");
-        exported.AddWorkflow(new WorkflowMetadata { WorkflowId = $"{{{workflowId}}}" });
+        exported.Add(SolutionComponentTypes.Workflow, new WorkflowMetadata { WorkflowId = $"{{{workflowId}}}" });
 
         var source = CreateWorkspaceWithSolution("TestSolution", solution =>
             solution.AddRootComponent(new RootComponent { Type = ComponentType.Workflow, Id = workflowId }));
 
         var result = new ExportNormalizer().Normalize(exported, source, OnlyRule(o => o.StripComponentsNotInSource = true));
 
-        Assert.Single(exported.Workflows);
+        Assert.Single(exported.GetComponents(SolutionComponentTypes.Workflow));
         Assert.False(result.HasChanges);
     }
 
@@ -210,8 +210,8 @@ public class ExportNormalizerTests
         const string ownFormId = "{22222222-0000-0000-0000-000000000002}";
 
         var exported = CreateWorkspaceWithSolution("TestSolution");
-        exported.AddForm(new FormMetadata { FormId = leakedFormId, EntityLogicalName = "tp_project" });
-        exported.AddForm(new FormMetadata { FormId = ownFormId, EntityLogicalName = "tp_project" });
+        exported.Add(SolutionComponentTypes.SystemForm, new FormMetadata { FormId = leakedFormId, EntityLogicalName = "tp_project" });
+        exported.Add(SolutionComponentTypes.SystemForm, new FormMetadata { FormId = ownFormId, EntityLogicalName = "tp_project" });
 
         var source = new Workspace("source");
         var currentSolution = NewSolution("TestSolution");
@@ -223,17 +223,17 @@ public class ExportNormalizerTests
         var leakedForm = new FormMetadata { FormId = leakedFormId, EntityLogicalName = "tp_project" };
         source.RegisterSolutionSource(currentSolution, 0, null, new[]
         {
-            new LayerComponentDescriptor(ComponentType.SystemForm, ownFormId, ownForm, $"Form:tp_project:{ownFormId}")
+            new LayerComponentDescriptor(new ComponentIdentity("SystemForm", ownFormId), ownForm)
         });
         source.RegisterSolutionSource(otherSolution, 1, null, new[]
         {
-            new LayerComponentDescriptor(ComponentType.SystemForm, leakedFormId, leakedForm, $"Form:tp_project:{leakedFormId}")
+            new LayerComponentDescriptor(new ComponentIdentity("SystemForm", leakedFormId), leakedForm)
         });
 
         var result = new ExportNormalizer().Normalize(exported, source, OnlyRule(o => o.StripComponentsOwnedByOtherSolutions = true));
 
-        Assert.Single(exported.Forms);
-        Assert.Equal(ownFormId, exported.Forms[0].FormId);
+        Assert.Single(exported.GetComponents(SolutionComponentTypes.SystemForm));
+        Assert.Equal(ownFormId, exported.GetComponents(SolutionComponentTypes.SystemForm)[0].FormId);
         var change = Assert.Single(result.Changes);
         Assert.Equal(ExportNormalizationRule.CrossSolutionComponent, change.Rule);
         Assert.Contains("OtherSolution", change.Description);
@@ -345,7 +345,7 @@ public class ExportNormalizerTests
             var source = reader.Load(sourceDir);
 
             new ExportNormalizer().Normalize(exported, source);
-            Assert.Empty(exported.Relationships);
+            Assert.Empty(exported.GetComponents(SolutionComponentTypes.EntityRelationship));
 
             new XmlWorkspaceWriter().Write(exported, exportedDir);
 
@@ -500,7 +500,7 @@ public class ExportNormalizerTests
             Assert.Equal(ExportNormalizationRule.ServerOwnedAttribute, change.Rule);
             Assert.Equal("tp_min.createdby", change.Target);
             Assert.Equal(ComponentType.Attribute, change.ComponentType);
-            Assert.Null(exported.FindEntity("tp_min")!.FindAttribute("createdby"));
+            Assert.Null(exported.Find(SolutionComponentTypes.Entity, "tp_min")!.FindAttribute("createdby"));
 
             new XmlWorkspaceWriter().Write(exported, exportedDir);
 
@@ -541,7 +541,7 @@ public class ExportNormalizerTests
             var result = new ExportNormalizer().Normalize(exported, source, OnlyRule(o => o.StripServerOwnedAttributes = true));
 
             Assert.False(result.HasChanges);
-            Assert.NotNull(exported.FindEntity("tp_fresh")!.FindAttribute("createdby"));
+            Assert.NotNull(exported.Find(SolutionComponentTypes.Entity, "tp_fresh")!.FindAttribute("createdby"));
         }
         finally
         {
@@ -593,8 +593,8 @@ public class ExportNormalizerTests
     public void DisabledRulesDoNothing()
     {
         var exported = CreateWorkspaceWithSolution("TestSolution", solution => solution.ManagedValue = "1");
-        exported.AddRelationship(OneToMany("owner_tp_project", "owner", "tp_project"));
-        exported.AddEntity(new EntityMetadata { LogicalName = "tp_leak" });
+        exported.Add(SolutionComponentTypes.EntityRelationship, OneToMany("owner_tp_project", "owner", "tp_project"));
+        exported.Add(SolutionComponentTypes.Entity, new EntityMetadata { LogicalName = "tp_leak" });
 
         var source = CreateWorkspaceWithSolution("TestSolution");
 
@@ -613,8 +613,8 @@ public class ExportNormalizerTests
         var result = new ExportNormalizer().Normalize(exported, source, options);
 
         Assert.False(result.HasChanges);
-        Assert.Single(exported.Relationships);
-        Assert.Single(exported.Entities);
+        Assert.Single(exported.GetComponents(SolutionComponentTypes.EntityRelationship));
+        Assert.Single(exported.GetComponents(SolutionComponentTypes.Entity));
         Assert.Equal("1", exported.Solutions[0].ManagedValue);
     }
 

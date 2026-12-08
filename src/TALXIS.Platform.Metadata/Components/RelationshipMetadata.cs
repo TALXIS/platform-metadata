@@ -12,6 +12,9 @@ public abstract class RelationshipMetadata : MetadataBase
     public IReadOnlyList<RelationshipRoleMetadata> Roles => _roles;
 
     public void AddRole(RelationshipRoleMetadata role) => _roles.Add(role);
+
+    /// <summary>Whether the table <paramref name="entityLogicalName"/> takes part in this relationship.</summary>
+    public abstract bool Involves(string entityLogicalName);
 }
 
 public sealed class OneToManyRelationshipMetadata : RelationshipMetadata
@@ -30,6 +33,11 @@ public sealed class OneToManyRelationshipMetadata : RelationshipMetadata
     public CascadeType CascadeRollupView { get; set; } = CascadeType.NoCascade;
     public bool IsHierarchical { get; set; }
     public bool IsValidForAdvancedFind { get; set; }
+
+    /// <inheritdoc/>
+    public override bool Involves(string entityLogicalName) =>
+        string.Equals(ReferencedEntity, entityLogicalName, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(ReferencingEntity, entityLogicalName, StringComparison.OrdinalIgnoreCase);
 }
 
 public sealed class ManyToManyRelationshipMetadata : RelationshipMetadata
@@ -37,6 +45,11 @@ public sealed class ManyToManyRelationshipMetadata : RelationshipMetadata
     public required string Entity1LogicalName { get; set; }
     public required string Entity2LogicalName { get; set; }
     public required string IntersectEntityName { get; set; }
+
+    /// <inheritdoc/>
+    public override bool Involves(string entityLogicalName) =>
+        string.Equals(Entity1LogicalName, entityLogicalName, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(Entity2LogicalName, entityLogicalName, StringComparison.OrdinalIgnoreCase);
 }
 
 public sealed class RelationshipRoleMetadata

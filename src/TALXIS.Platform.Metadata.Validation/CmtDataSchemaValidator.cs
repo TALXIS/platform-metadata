@@ -1,8 +1,8 @@
 using System.Xml;
 using System.Xml.Linq;
-using TALXIS.Platform.Metadata.Serialization.Xml;
 using TALXIS.Platform.Metadata.DataMigration;
 using TALXIS.Platform.Metadata.Query.FetchXml;
+using TALXIS.Platform.Metadata.Serialization.Xml;
 
 namespace TALXIS.Platform.Metadata.Validation;
 

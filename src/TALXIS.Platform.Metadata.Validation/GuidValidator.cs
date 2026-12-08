@@ -55,8 +55,6 @@ public sealed class GuidValidator
 
     private static readonly Dictionary<string, List<string>> AttributeIdentityLookup;
 
-    private static readonly HashSet<string> ComponentRootDirectories = new(ComponentDefinitionRegistry.GetAll().Select(d => d.Directory), StringComparer.OrdinalIgnoreCase);
-        
     static GuidValidator()
     {
         IdentityLookup = BuildLookup(IdentityRules);
@@ -265,7 +263,7 @@ public sealed class GuidValidator
     {
         var segments = relativePath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
-        var anchor = Array.FindIndex(segments, s => ComponentRootDirectories.Contains(s));
+        var anchor = Array.FindIndex(segments, s => SolutionPackagerLayout.ComponentDirectories.Contains(s));
         var scoped = anchor >= 0 ? segments.Skip(anchor).ToArray() : segments;
 
         if (scoped.Length > 0)

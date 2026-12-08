@@ -1,4 +1,4 @@
-namespace TALXIS.Platform.Metadata.Components;
+namespace TALXIS.Platform.Metadata.Dataverse;
 
 /// <summary>
 /// Column names Dataverse adds to every table, shared by validation and CMT schema generation so both treat them the same way.
