@@ -75,6 +75,22 @@ public class SavedQueryValidatorTests
         Assert.Equal(ColumnOf(view, at), finding.Column);
     }
 
+    // A stray character left by a hand edit, as found in real view files.
+    [Theory]
+    [InlineData("element", "\n      <fetch>\n        <entity name=\"a\">\n=          <attribute name=\"b\" /></entity>\n      </fetch>\n    ")]
+    [InlineData("cdata", "<![CDATA[\n      <fetch>\n        <entity name=\"a\">\n=          <attribute name=\"b\" /></entity>\n      </fetch>]]>")]
+    public void StrayCharacterInTheQuery_PointsAtItsLineInTheView(string encoding, string content)
+    {
+        var view = View(content);
+
+        var finding = Assert.Single(Validate(view));
+
+        Assert.Equal(FetchXmlDiagnosticCodes.UnexpectedText, finding.Code);
+        Assert.Contains("contains the text '='", finding.Message);
+        var line = view.Substring(0, view.IndexOf("\n=", StringComparison.Ordinal)).Count(c => c == '\n') + 2;
+        Assert.True(line == finding.Line && finding.Column == 1, $"{encoding}: {finding.Line},{finding.Column}");
+    }
+
     [Fact]
     public void CommentsAndIndentationNextToTheNestedQuery_AreAllowed()
     {

@@ -126,8 +126,9 @@ public class FetchXmlSyntaxValidatorTests
         { "invalid date grouping", """<fetch aggregate="true"><entity name="a"><attribute name="b" alias="c" groupby="true" dategrouping="hour" /></entity></fetch>""", FetchXmlDiagnosticCodes.InvalidXmlAttributeValue, "dategrouping" },
         { "unknown operator", """<fetch><entity name="a"><filter><condition attribute="b" operator="equals" value="1" /></filter></entity></fetch>""", FetchXmlDiagnosticCodes.UnknownOperator, "operator" },
         { "operator in another case", """<fetch><entity name="a"><filter><condition attribute="b" operator="EQ" value="1" /></filter></entity></fetch>""", FetchXmlDiagnosticCodes.UnknownOperator, "operator" },
-        { "text in an element", """<fetch><entity name="a">name</entity></fetch>""", FetchXmlDiagnosticCodes.UnexpectedText, "<entity" },
-        { "non-breaking space between elements", """<fetch><entity name="a">&#160;<attribute name="b" /></entity></fetch>""", FetchXmlDiagnosticCodes.UnexpectedText, "<entity" },
+        { "text in an element", """<fetch><entity name="a">name</entity></fetch>""", FetchXmlDiagnosticCodes.UnexpectedText, "name</" },
+        { "non-breaking space between elements", """<fetch><entity name="a">&#160;<attribute name="b" /></entity></fetch>""", FetchXmlDiagnosticCodes.UnexpectedText, "&#160;" },
+        { "stray character between elements", """<fetch><entity name="a"><attribute name="b" /> s <attribute name="c" /></entity></fetch>""", FetchXmlDiagnosticCodes.UnexpectedText, "s <" },
         { "fetch without entity", """<fetch top="1" />""", FetchXmlDiagnosticCodes.MissingElement, "<fetch" },
     };
 
@@ -165,6 +166,20 @@ public class FetchXmlSyntaxValidatorTests
     public void Validate_XmlAttributeProblems_SayXmlAttributeAndNameTheColumn(string fetchXml, string message)
     {
         Assert.Equal(message, Assert.Single(FetchXmlSyntaxValidator.Validate(FetchXmlDocument.Parse(fetchXml))).Message);
+    }
+
+    [Theory]
+    [InlineData("<fetch><entity name=\"a\">\n=  <attribute name=\"b\" /></entity></fetch>", "'='", 2, 1)]
+    [InlineData("<fetch><entity name=\"a\">\n  <attribute name=\"b\" />\n    s\n</entity></fetch>", "'s'", 3, 5)]
+    [InlineData("<fetch><entity name=\"a\">\n  <attribute name=\"b\" />first\n  second line\n  <attribute name=\"c\" /> third</entity></fetch>", "'first second line third'", 2, 25)]
+    [InlineData("<fetch><entity name=\"a\">0123456789012345678901234567890123456789overflow</entity></fetch>", "'0123456789012345678901234567890123456789...'", 1, 25)]
+    public void Validate_TextInAnElement_IsQuotedAndPointsAtItsFirstCharacter(string fetchXml, string quoted, int line, int column)
+    {
+        var problem = Assert.Single(FetchXmlSyntaxValidator.Validate(FetchXmlDocument.Parse(fetchXml, new FetchXmlReadOptions { FilePath = "q.xml" })));
+
+        Assert.Equal(FetchXmlDiagnosticCodes.UnexpectedText, problem.Code);
+        Assert.Equal($"<entity> contains the text {quoted}. Only <value> holds text; other values go in XML attributes.", problem.Message);
+        Assert.Equal(new SourceLocation("q.xml", line, column), problem.Location);
     }
 
     [Fact]

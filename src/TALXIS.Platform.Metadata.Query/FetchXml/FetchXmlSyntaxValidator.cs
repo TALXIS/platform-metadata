@@ -136,10 +136,21 @@ public static class FetchXmlSyntaxValidator
 
     private static void CheckText(FetchXmlElement element, Definitions.ElementDefinition definition, List<Diagnostic> problems)
     {
-        if (definition.AllowsText || element.Text == null || element.Text.Trim(XmlWhiteSpace).Length == 0) return;
+        if (definition.AllowsText || element.Text == null) return;
+        var text = element.Text.Trim(XmlWhiteSpace);
+        if (text.Length == 0) return;
 
+        // The text is quoted because it is often a stray character, hard to spot in a long line.
         problems.Add(Error(FetchXmlDiagnosticCodes.UnexpectedText,
-            $"<{element.Name}> contains text. Only <value> does; other values go in XML attributes.", element.Location));
+            $"<{element.Name}> contains the text '{Shorten(text)}'. Only <value> holds text; other values go in XML attributes.",
+            element.TextLocation ?? element.Location));
+    }
+
+    private static string Shorten(string text)
+    {
+        const int MaxLength = 40;
+        var oneLine = string.Join(" ", text.Split(XmlWhiteSpace, StringSplitOptions.RemoveEmptyEntries));
+        return oneLine.Length <= MaxLength ? oneLine : oneLine.Substring(0, MaxLength) + "...";
     }
 
     private static readonly char[] XmlWhiteSpace = { ' ', '\t', '\r', '\n' };

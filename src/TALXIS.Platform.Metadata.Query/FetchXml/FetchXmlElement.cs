@@ -42,6 +42,9 @@ public sealed class FetchXmlElement
     /// </summary>
     public string? Text { get; }
 
+    /// <summary>Where <see cref="Text"/> starts in the source, at its first character other than XML whitespace.</summary>
+    internal SourceLocation? TextLocation { get; init; }
+
     /// <summary>Returns the XML attribute with this name (case-sensitive, as FetchXML is), or null.</summary>
     public FetchXmlAttribute? FindAttribute(string name)
     {
