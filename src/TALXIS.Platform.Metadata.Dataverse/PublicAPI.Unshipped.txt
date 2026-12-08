@@ -1,0 +1,32 @@
+#nullable enable
+override TALXIS.Platform.Metadata.Dataverse.DataverseComponentType.Equals(object? obj) -> bool
+override TALXIS.Platform.Metadata.Dataverse.DataverseComponentType.GetHashCode() -> int
+override TALXIS.Platform.Metadata.Dataverse.DataverseComponentType.ToString() -> string!
+static readonly TALXIS.Platform.Metadata.Dataverse.DataverseSystemColumns.AuditUsers -> System.Collections.Generic.IReadOnlyCollection<string!>!
+static readonly TALXIS.Platform.Metadata.Dataverse.DataverseSystemColumns.Maintained -> System.Collections.Generic.IReadOnlyCollection<string!>!
+static readonly TALXIS.Platform.Metadata.Dataverse.DataverseSystemColumns.NotWritable -> System.Collections.Generic.IReadOnlyCollection<string!>!
+static readonly TALXIS.Platform.Metadata.Dataverse.DataverseSystemColumns.Referencing -> System.Collections.Generic.IReadOnlyCollection<string!>!
+static TALXIS.Platform.Metadata.Dataverse.DataverseComponentType.operator !=(TALXIS.Platform.Metadata.Dataverse.DataverseComponentType? left, TALXIS.Platform.Metadata.Dataverse.DataverseComponentType? right) -> bool
+static TALXIS.Platform.Metadata.Dataverse.DataverseComponentType.operator ==(TALXIS.Platform.Metadata.Dataverse.DataverseComponentType? left, TALXIS.Platform.Metadata.Dataverse.DataverseComponentType? right) -> bool
+static TALXIS.Platform.Metadata.Dataverse.DataverseComponentTypes.All.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Dataverse.DataverseComponentType!>!
+static TALXIS.Platform.Metadata.Dataverse.DataverseComponentTypes.Find(string! nameOrCode) -> TALXIS.Platform.Metadata.Dataverse.DataverseComponentType?
+static TALXIS.Platform.Metadata.Dataverse.DataverseComponentTypes.Find(TALXIS.Platform.Metadata.ComponentType code) -> TALXIS.Platform.Metadata.Dataverse.DataverseComponentType?
+static TALXIS.Platform.Metadata.Dataverse.DataverseSystemColumns.Contains(string! logicalName) -> bool
+TALXIS.Platform.Metadata.Dataverse.DataverseComponentType
+TALXIS.Platform.Metadata.Dataverse.DataverseComponentType.<Clone>$() -> TALXIS.Platform.Metadata.Dataverse.DataverseComponentType!
+TALXIS.Platform.Metadata.Dataverse.DataverseComponentType.Aliases.get -> System.Collections.Generic.IReadOnlyList<string!>?
+TALXIS.Platform.Metadata.Dataverse.DataverseComponentType.Aliases.init -> void
+TALXIS.Platform.Metadata.Dataverse.DataverseComponentType.CanBeDeleted.get -> bool
+TALXIS.Platform.Metadata.Dataverse.DataverseComponentType.CanBeDeleted.init -> void
+TALXIS.Platform.Metadata.Dataverse.DataverseComponentType.Code.get -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.Dataverse.DataverseComponentType.Code.init -> void
+TALXIS.Platform.Metadata.Dataverse.DataverseComponentType.DataverseComponentType(TALXIS.Platform.Metadata.ComponentType Code, System.Collections.Generic.IReadOnlyList<string!>? Aliases = null, TALXIS.Platform.Metadata.ComponentType? Parent = null, bool IsCustomizable = false, bool CanBeDeleted = false) -> void
+TALXIS.Platform.Metadata.Dataverse.DataverseComponentType.Deconstruct(out TALXIS.Platform.Metadata.ComponentType Code, out System.Collections.Generic.IReadOnlyList<string!>? Aliases, out TALXIS.Platform.Metadata.ComponentType? Parent, out bool IsCustomizable, out bool CanBeDeleted) -> void
+TALXIS.Platform.Metadata.Dataverse.DataverseComponentType.Equals(TALXIS.Platform.Metadata.Dataverse.DataverseComponentType? other) -> bool
+TALXIS.Platform.Metadata.Dataverse.DataverseComponentType.IsCustomizable.get -> bool
+TALXIS.Platform.Metadata.Dataverse.DataverseComponentType.IsCustomizable.init -> void
+TALXIS.Platform.Metadata.Dataverse.DataverseComponentType.Name.get -> string!
+TALXIS.Platform.Metadata.Dataverse.DataverseComponentType.Parent.get -> TALXIS.Platform.Metadata.ComponentType?
+TALXIS.Platform.Metadata.Dataverse.DataverseComponentType.Parent.init -> void
+TALXIS.Platform.Metadata.Dataverse.DataverseComponentTypes
+TALXIS.Platform.Metadata.Dataverse.DataverseSystemColumns

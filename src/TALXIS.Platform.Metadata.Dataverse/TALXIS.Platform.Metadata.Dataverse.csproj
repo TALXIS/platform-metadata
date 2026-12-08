@@ -9,7 +9,18 @@
     <RootNamespace>TALXIS.Platform.Metadata.Dataverse</RootNamespace>
     <PackageId>TALXIS.Platform.Metadata.Dataverse</PackageId>
     <Description>What Dataverse knows about the TALXIS.Platform.Metadata model: its component type codes, aliases and flags, and the system columns every table has.</Description>
+    <!-- Public API changes must be declared in PublicAPI.*.txt. -->
+    <WarningsAsErrors>$(WarningsAsErrors);RS0016;RS0017</WarningsAsErrors>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="4.14.0" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- Builds the net462 target on any OS. -->

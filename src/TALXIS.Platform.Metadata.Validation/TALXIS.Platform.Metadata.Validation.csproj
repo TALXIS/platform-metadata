@@ -9,7 +9,18 @@
     <PackageId>TALXIS.Platform.Metadata.Validation</PackageId>
     <Description>Validation for Power Platform solution workspaces: XSD schema validation, JSON validation, duplicate GUID detection, and model loading via TALXIS.Platform.Metadata.Serialization.Xml.</Description>
     <Title>TALXIS Platform Metadata Validation</Title>
+    <!-- Public API changes must be declared in PublicAPI.*.txt. -->
+    <WarningsAsErrors>$(WarningsAsErrors);RS0016;RS0017</WarningsAsErrors>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="4.14.0" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="Schemas\*" />

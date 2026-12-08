@@ -131,7 +131,7 @@ Known leaks, left for follow-ups:
   language server use an option or the project.
 - Loading code lives in its own package for modern .NET, never in core.
 - A reused MSBuild node must not lock an extension's DLL, nor load the same assembly twice (tools-devkit-build#112).
-- `PublicApiAnalyzers` guards the contract in core, `Serialization.Xml` and `Validation`, as it already does in `Query`.
+- `PublicApiAnalyzers` guards the public API of every package: a change that is not in `PublicAPI.*.txt` fails the build.
 
 ## Related work
 
