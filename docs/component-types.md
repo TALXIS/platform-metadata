@@ -6,24 +6,6 @@ component type can be added one at a time, by this repo and by others, and so th
 runtime other than Dataverse (`runtime-architecture.md`). Details belong in the code's XML documentation and in
 `PublicAPI.*.txt`, not here.
 
-## SOLID, as it applies here
-
-- **Single responsibility.** Each of these is its own unit: a component type, the reader and writer of one type in one
-  format, one rule, and one runtime binding. A type's definition does not also carry Dataverse import behaviour or
-  SolutionPackager paths.
-- **Open/closed.** Adding a component type, a rule, a format or a runtime adds files and changes none outside its own
-  folder. The workspace, validators and summaries work through the registry, with no property, method or branch per
-  type.
-- **Liskov substitution.** Code written against the base component type works for every type: built-in or declared,
-  with or without a class, on any runtime. Nothing outside a binding or format package asks which kind of type it has
-  or casts down to find out.
-- **Interface segregation.** Small, separate interfaces: identity, layout, merging (as `IComponentMerger` already is),
-  reading, writing, rules. A rule gets a read-only context, not the whole workspace. The extension contract is only
-  what extensions need (#131).
-- **Dependency inversion.** Validation, packaging, txc and the build SDK depend on abstractions in core. Formats,
-  runtime bindings and extensions plug in. Registries and validators are passed in, not static or created inside
-  another class; defaults are put together in one place, for callers that want them. Core depends on nothing else.
-
 ## SolutionComponentFramework
 
 The SolutionComponentFramework is this repo's own, runtime-neutral way to describe a component type. It takes its name
@@ -84,19 +66,24 @@ Known leaks, left for follow-ups:
 - **One public base type for component types, generic over the component's model**: `SolutionComponentType` and
   `SolutionComponentType<T>`, with a name, an optional parent and how a component's key is read. The built-in types are
   in `SolutionComponentTypes`, named as Dataverse names them, and written in code. Readers, rules and workspace
-  queries are written against it. It stays small; what only some types have, such as merging, is a separate interface.
+  queries are written against it, and it works the same for every type: built-in or declared, with or without a class.
+  Nothing outside a binding or format package asks which kind of type it has. It stays small; what only some types
+  have, such as merging, is a separate interface.
 - **The workspace returns components by type**, instead of a list property per type: `GetComponents`, `Find`, `Add`
   and `Remove`, which also removes the components that belong to the removed one.
 - **A component is identified by its type's name and its key** (`ComponentIdentity`). Keys compare ignoring case and,
   for GUIDs, formatting. Layering, merging and source tracking use this identity, and a merger is chosen by type.
 - **The registry is per workspace** (`Workspace.Types`). It holds the built-in types, and will hold the types the loaded
   metadata declares and extensions' types.
-- **Core stays portable**: `netstandard2.0` and `net462` for the plug-in sandbox (#149, #159), AOT and WASM compatible
+- **Registries and validators are passed in**, not static and not created inside another class. The defaults are put
+  together in one place, for callers that want them.
+- **Core stays portable** and depends on nothing else: `netstandard2.0` and `net462` for the plug-in sandbox (#149, #159), AOT and WASM compatible
   (`runtime-architecture.md`). No code loading, no file access, no reflection-based discovery, and singletons rather
   than static abstract members.
 
 ## Code layout
 
+- Adding a component type, a rule, a format or a runtime adds files and changes none outside its own folder.
 - One folder and namespace for each type that has a class, named after the type in the plural (`SystemForms`, not
   `Forms`, which Dataverse's type 24 owns, #55). Child types and parts live in their parent's folder.
 - Each package uses the same folder names for its share of a type, so everything about flows is under `*/Workflows/`.
@@ -126,7 +113,8 @@ Known leaks, left for follow-ups:
 - An extension is a class library that references core. It adds rules, and classes for the types its own solutions
   declare.
 - It registers explicitly, through one entry point that an assembly attribute names.
-- This repo's own rules use the same contract, so the contract is always enough.
+- This repo's own rules use the same contract, so the contract is always enough. It holds only what extensions need
+  (#131), and a rule gets a read-only context, not the whole workspace.
 - Hosts find extensions their own way. The build SDK uses an MSBuild item passed to `ValidateSolution`; txc and a
   language server use an option or the project.
 - Loading code lives in its own package for modern .NET, never in core.
