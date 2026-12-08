@@ -82,16 +82,10 @@ public sealed class JsonValidator
 
     private IReadOnlyList<JSchema> ResolveSchemas(string filePath)
     {
-        if (_routedSchemas.TryGetValue("Flow", out var flow) && IsFlowDefinition(filePath))
+        if (_routedSchemas.TryGetValue("Flow", out var flow) && SolutionPackagerLayout.IsFlowDefinitionFile(filePath))
             return new[] { flow };
 
         return System.Array.Empty<JSchema>();
-    }
-
-    private static bool IsFlowDefinition(string filePath)
-    {
-        var segments = filePath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        return segments.Any(s => s.Equals("Workflows", StringComparison.OrdinalIgnoreCase));
     }
 
     private static IReadOnlyList<Diagnostic> ValidateAgainstSchema(JToken token, JSchema schema, string filePath)

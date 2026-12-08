@@ -98,6 +98,29 @@ public static class MergeableNodeXmlConverter
 
     // Plain attributes keep their bare name; namespace declarations become "xmlns:prefix" and
     // namespaced attributes "{namespace}local", so both survive the roundtrip.
+    /// <summary>
+    /// Whether two elements convert to the same tree: the same name, attributes and child elements, and the same text
+    /// on leaves. Whitespace between elements and attribute order do not count.
+    /// </summary>
+    internal static bool ContentEquals(XElement left, XElement right)
+    {
+        if (left.Name != right.Name) return false;
+
+        var leftAttributes = left.Attributes().ToDictionary(a => a.Name, a => a.Value);
+        var rightAttributes = right.Attributes().ToDictionary(a => a.Name, a => a.Value);
+        if (leftAttributes.Count != rightAttributes.Count
+            || leftAttributes.Any(attribute =>
+                !rightAttributes.TryGetValue(attribute.Key, out var value) || value != attribute.Value))
+            return false;
+
+        var leftChildren = left.Elements().ToList();
+        var rightChildren = right.Elements().ToList();
+        if (leftChildren.Count == 0 && rightChildren.Count == 0) return left.Value == right.Value;
+
+        return leftChildren.Count == rightChildren.Count
+            && leftChildren.Zip(rightChildren, ContentEquals).All(same => same);
+    }
+
     private static string ToAttributeKey(XAttribute attribute)
     {
         if (attribute.IsNamespaceDeclaration)

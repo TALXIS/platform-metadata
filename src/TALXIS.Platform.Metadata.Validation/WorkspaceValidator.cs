@@ -93,7 +93,7 @@ public sealed class WorkspaceValidator
 
     private static IReadOnlyList<string> DiscoverSolutionRoots(string workspacePath)
     {
-        if (File.Exists(Path.Combine(workspacePath, "Other", "Solution.xml")))
+        if (SolutionPackagerLayout.IsSolutionRoot(workspacePath))
             return System.Array.Empty<string>();
 
         var roots = new List<string>();
@@ -108,7 +108,7 @@ public sealed class WorkspaceValidator
                 if (SourceFiles.IgnoredDirectories.Contains(Path.GetFileName(child)))
                     continue;
 
-                if (File.Exists(Path.Combine(child, "Other", "Solution.xml")))
+                if (SolutionPackagerLayout.IsSolutionRoot(child))
                     roots.Add(child);
                 else
                     pending.Push(child);

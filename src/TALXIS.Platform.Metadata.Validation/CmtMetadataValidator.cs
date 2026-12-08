@@ -113,7 +113,7 @@ public sealed class CmtMetadataValidator
             if (column == null && partial)
             {
                 // A shell lacks its primary id and the system columns by definition, so only the table's own columns are worth naming.
-                if (!LogicalNames.Same(field.Name, WorkspaceEntityMetadataProvider.PrimaryIdColumn(table)) && !DataverseSystemColumns.Contains(field.Name)) unknown.Add(field.Name);
+                if (!LogicalNames.Same(field.Name, DataverseSystemColumns.PrimaryIdOf(table)) && !DataverseSystemColumns.Contains(field.Name)) unknown.Add(field.Name);
                 continue;
             }
 

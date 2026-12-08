@@ -14,8 +14,6 @@ public sealed class GuidValidator
         @"\{?[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}\}?",
         RegexOptions.Compiled);
 
-    // Filename suffix of a component's managed-layer counterpart ({id}_managed.xml).
-    private const string ManagedLayerSuffix = "_managed";
 
     /// <summary>
     /// Identity rules for child elements: the element's text content carries
@@ -268,16 +266,7 @@ public sealed class GuidValidator
 
         if (scoped.Length > 0)
         {
-            var file = scoped[scoped.Length - 1];
-            var ext = Path.GetExtension(file);
-            var name = Path.GetFileNameWithoutExtension(file);
-
-            if (name.EndsWith(ManagedLayerSuffix, StringComparison.OrdinalIgnoreCase))
-            {
-                name = name.Substring(0, name.Length - ManagedLayerSuffix.Length);
-            }
-            
-            scoped[scoped.Length - 1] = name + ext;
+            scoped[scoped.Length - 1] = SolutionPackagerLayout.WithoutManagedVariantSuffix(scoped[scoped.Length - 1]);
         }
 
         return string.Join(Path.DirectorySeparatorChar.ToString(), scoped);

@@ -65,27 +65,16 @@ public sealed class Solution : MetadataBase, ILocalizedMetadata
     }
 
     /// <summary>
-    /// Removes all root components matching the supplied type code and schema name.
+    /// Whether the solution has a root component of <paramref name="type"/> named <paramref name="schemaName"/> or with
+    /// <paramref name="id"/> (see <see cref="RootComponent.Matches"/>).
     /// </summary>
-    /// <param name="type">Dataverse component type.</param>
-    /// <param name="schemaName">Schema name used for name-based matching.</param>
-    public void RemoveRootComponent(ComponentType type, string? schemaName)
-    {
-        _rootComponents.RemoveAll(c => c.Type == type
-            && string.Equals(c.SchemaName, schemaName, StringComparison.OrdinalIgnoreCase));
-    }
+    public bool ContainsRootComponent(ComponentType type, string? schemaName, Guid? id = null) =>
+        _rootComponents.Any(c => c.Matches(type, schemaName, id));
 
     /// <summary>
-    /// Removes all root components of the supplied type matching either the schema name or the ID.
+    /// Removes the root components of <paramref name="type"/> named <paramref name="schemaName"/> or with
+    /// <paramref name="id"/> (see <see cref="RootComponent.Matches"/>).
     /// </summary>
-    /// <param name="type">Dataverse component type.</param>
-    /// <param name="schemaName">Schema name used for name-based matching; ignored when null.</param>
-    /// <param name="id">Component ID used for GUID-based matching; ignored when null.</param>
-    public void RemoveRootComponent(ComponentType type, string? schemaName, Guid? id)
-    {
-        _rootComponents.RemoveAll(c => c.Type == type
-            && ((schemaName != null && string.Equals(c.SchemaName, schemaName, StringComparison.OrdinalIgnoreCase))
-                || (id.HasValue && c.Id == id)));
-    }
-
+    public void RemoveRootComponent(ComponentType type, string? schemaName, Guid? id = null) =>
+        _rootComponents.RemoveAll(c => c.Matches(type, schemaName, id));
 }

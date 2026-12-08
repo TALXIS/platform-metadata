@@ -48,4 +48,16 @@ internal static class XmlSourceDocuments
     }
 
     internal static string SolutionKey(string uniqueName) => $"Solution:{uniqueName}";
+
+    /// <summary>The key of the solution's <see cref="SolutionPackagerLayout.RelationshipsFile"/>.</summary>
+    internal const string RelationshipsKey = "Relationships.xml";
+
+    /// <summary>The key of a per-table relationship file at <paramref name="relativePath"/> in the solution folder.</summary>
+    internal static string EntityRelationshipsKey(string relativePath) => EntityRelationshipsPrefix + relativePath;
+
+    /// <summary>The relative path a per-table relationship file's key names, or null for any other key.</summary>
+    internal static string? EntityRelationshipsPath(string key) =>
+        key.StartsWith(EntityRelationshipsPrefix, StringComparison.Ordinal) ? key.Substring(EntityRelationshipsPrefix.Length) : null;
+
+    private const string EntityRelationshipsPrefix = "Relationships:";
 }

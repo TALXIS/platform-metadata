@@ -18,6 +18,62 @@ internal static class SolutionPackagerLayout
         "Workflows",
     };
 
+    /// <summary>The solution manifest of the solution folder <paramref name="solutionRoot"/>: <c>Other/Solution.xml</c>.</summary>
+    public static string ManifestPath(string solutionRoot) => Path.Combine(solutionRoot, "Other", "Solution.xml");
+
+    /// <summary>Whether <paramref name="directory"/> is a solution folder, which its manifest marks.</summary>
+    public static bool IsSolutionRoot(string directory) => File.Exists(ManifestPath(directory));
+
+    /// <summary>The solution folder whose manifest is <paramref name="manifestPath"/>.</summary>
+    public static string? SolutionRootOf(string manifestPath) => Path.GetDirectoryName(Path.GetDirectoryName(manifestPath));
+
+    /// <summary>The relationships no table file holds, relative to the solution folder.</summary>
+    public static readonly string RelationshipsFile = Path.Combine("Other", "Relationships.xml");
+
+    /// <summary>The folder of per-table relationship files, relative to the solution folder.</summary>
+    public static readonly string RelationshipsDirectory = Path.Combine("Other", "Relationships");
+
+    /// <summary>The relationship file of <paramref name="entityLogicalName"/>, relative to the solution folder.</summary>
+    public static string EntityRelationshipsFile(string entityLogicalName) => Path.Combine(RelationshipsDirectory, entityLogicalName + ".xml");
+
+    /// <summary>The table whose relationship file is <paramref name="filePath"/>, or null when it is not one.</summary>
+    public static string? EntityOfRelationshipsFile(string filePath)
+    {
+        var directory = Path.GetDirectoryName(filePath);
+        var parent = directory == null ? null : Path.GetDirectoryName(directory);
+        return parent != null
+            && string.Equals(Path.GetFileName(directory), "Relationships", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(Path.GetFileName(parent), "Other", StringComparison.OrdinalIgnoreCase)
+            ? Path.GetFileNameWithoutExtension(filePath)
+            : null;
+    }
+
+    /// <summary>
+    /// The logical name in a table's <c>Entity.xml</c>: on <c>EntityInfo/entity</c>, or in <c>Name</c> for a stub
+    /// without <c>EntityInfo</c>.
+    /// </summary>
+    public static string? EntityName(XElement entityRoot) =>
+        entityRoot.Element("EntityInfo")?.Element("entity")?.Attribute("Name")?.Value ?? entityRoot.Element("Name")?.Value;
+
+    /// <summary>Whether <paramref name="path"/> is a cloud flow definition: a JSON file in the <c>Workflows</c> folder.</summary>
+    public static bool IsFlowDefinitionFile(string path) =>
+        string.Equals(Path.GetExtension(path), ".json", StringComparison.OrdinalIgnoreCase)
+        && (Path.GetDirectoryName(path) ?? string.Empty).Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            .Any(segment => string.Equals(segment, "Workflows", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Whether the file is the managed layer of a component, written next to it as <c>{name}_managed.xml</c>.</summary>
+    public static bool IsManagedVariant(string path) =>
+        Path.GetFileNameWithoutExtension(path).EndsWith(ManagedVariantSuffix, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The file name of the component whose managed layer <paramref name="fileName"/> is, or the name itself.</summary>
+    public static string WithoutManagedVariantSuffix(string fileName)
+    {
+        var name = Path.GetFileNameWithoutExtension(fileName);
+        return IsManagedVariant(fileName) ? name.Substring(0, name.Length - ManagedVariantSuffix.Length) + Path.GetExtension(fileName) : fileName;
+    }
+
+    private const string ManagedVariantSuffix = "_managed";
+
     /// <summary>
     /// Whether a file under <paramref name="directory"/> is solution component data as Dataverse exports it: records of
     /// solution-aware tables and SCF components, whose root element and columns come from the table definition rather

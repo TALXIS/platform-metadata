@@ -68,7 +68,7 @@ public sealed class ExportNormalizer
 
         foreach (var entity in exported.GetComponents(SolutionComponentTypes.Entity).ToArray())
         {
-            if (MatchesRootComponent(sourceSolution, ComponentType.Entity, entity.LogicalName, id: null)) continue;
+            if (sourceSolution.ContainsRootComponent(ComponentType.Entity, entity.LogicalName)) continue;
             if (source.Find(SolutionComponentTypes.Entity, entity.LogicalName) != null) continue;
 
             StripEntityWithRelationships(exported, source, entity.LogicalName, changes);
@@ -77,7 +77,7 @@ public sealed class ExportNormalizer
 
         foreach (var optionSet in exported.GetComponents(SolutionComponentTypes.OptionSet).ToArray())
         {
-            if (MatchesRootComponent(sourceSolution, ComponentType.OptionSet, optionSet.Name, id: null)) continue;
+            if (sourceSolution.ContainsRootComponent(ComponentType.OptionSet, optionSet.Name)) continue;
             if (source.GetComponents(SolutionComponentTypes.OptionSet).Any(o => NameEquals(o.Name, optionSet.Name))) continue;
 
             exported.Remove(SolutionComponentTypes.OptionSet, optionSet.Name);
@@ -87,7 +87,7 @@ public sealed class ExportNormalizer
 
         foreach (var workflow in exported.GetComponents(SolutionComponentTypes.Workflow).ToArray())
         {
-            if (MatchesRootComponent(sourceSolution, ComponentType.Workflow, workflow.UniqueName, workflow.WorkflowId)) continue;
+            if (sourceSolution.ContainsRootComponent(ComponentType.Workflow, workflow.UniqueName, ParseGuid(workflow.WorkflowId))) continue;
             if (source.Find(SolutionComponentTypes.Workflow, workflow.WorkflowId) != null) continue;
 
             exported.Remove(SolutionComponentTypes.Workflow, workflow.WorkflowId);
@@ -97,7 +97,7 @@ public sealed class ExportNormalizer
 
         foreach (var webResource in exported.GetComponents(SolutionComponentTypes.WebResource).ToArray())
         {
-            if (MatchesRootComponent(sourceSolution, ComponentType.WebResource, webResource.Name, webResource.WebResourceId)) continue;
+            if (sourceSolution.ContainsRootComponent(ComponentType.WebResource, webResource.Name, ParseGuid(webResource.WebResourceId))) continue;
             if (source.Find(SolutionComponentTypes.WebResource, webResource.WebResourceId) != null || source.GetComponents(SolutionComponentTypes.WebResource).Any(w => NameEquals(w.Name, webResource.Name))) continue;
 
             exported.Remove(SolutionComponentTypes.WebResource, webResource.WebResourceId);
@@ -107,7 +107,7 @@ public sealed class ExportNormalizer
 
         foreach (var role in exported.GetComponents(SolutionComponentTypes.Role).ToArray())
         {
-            if (MatchesRootComponent(sourceSolution, ComponentType.Role, role.Name, role.RoleId)) continue;
+            if (sourceSolution.ContainsRootComponent(ComponentType.Role, role.Name, ParseGuid(role.RoleId))) continue;
             if (source.Find(SolutionComponentTypes.Role, role.RoleId) != null) continue;
 
             exported.Remove(SolutionComponentTypes.Role, role.RoleId);
@@ -117,7 +117,7 @@ public sealed class ExportNormalizer
 
         foreach (var appModule in exported.GetComponents(SolutionComponentTypes.AppModule).ToArray())
         {
-            if (MatchesRootComponent(sourceSolution, ComponentType.AppModule, appModule.UniqueName, id: null)) continue;
+            if (sourceSolution.ContainsRootComponent(ComponentType.AppModule, appModule.UniqueName)) continue;
             if (source.GetComponents(SolutionComponentTypes.AppModule).Any(a => NameEquals(a.UniqueName, appModule.UniqueName))) continue;
 
             exported.Remove(SolutionComponentTypes.AppModule, appModule.UniqueName);
@@ -131,7 +131,7 @@ public sealed class ExportNormalizer
 
         foreach (var pluginAssembly in exported.GetComponents(SolutionComponentTypes.PluginAssembly).ToArray())
         {
-            if (MatchesRootComponent(sourceSolution, ComponentType.PluginAssembly, pluginAssembly.Name, pluginAssembly.PluginAssemblyId)) continue;
+            if (sourceSolution.ContainsRootComponent(ComponentType.PluginAssembly, pluginAssembly.Name, ParseGuid(pluginAssembly.PluginAssemblyId))) continue;
             if (source.Find(SolutionComponentTypes.PluginAssembly, pluginAssembly.PluginAssemblyId) != null || source.GetComponents(SolutionComponentTypes.PluginAssembly).Any(p => NameEquals(p.Name, pluginAssembly.Name))) continue;
 
             exported.Remove(SolutionComponentTypes.PluginAssembly, pluginAssembly.PluginAssemblyId);
@@ -141,7 +141,7 @@ public sealed class ExportNormalizer
 
         foreach (var step in exported.GetComponents(SolutionComponentTypes.SdkMessageProcessingStep).ToArray())
         {
-            if (MatchesRootComponent(sourceSolution, ComponentType.SdkMessageProcessingStep, step.Name, step.SdkMessageProcessingStepId)) continue;
+            if (sourceSolution.ContainsRootComponent(ComponentType.SdkMessageProcessingStep, step.Name, ParseGuid(step.SdkMessageProcessingStepId))) continue;
             if (source.Find(SolutionComponentTypes.SdkMessageProcessingStep, step.SdkMessageProcessingStepId) != null) continue;
 
             exported.Remove(SolutionComponentTypes.SdkMessageProcessingStep, step.SdkMessageProcessingStepId);
@@ -181,7 +181,7 @@ public sealed class ExportNormalizer
 
             foreach (var form in exported.GetComponents(SolutionComponentTypes.SystemForm).Where(f => NameEquals(f.EntityLogicalName, entityName)).ToArray())
             {
-                if (MatchesRootComponent(sourceSolution, ComponentType.SystemForm, schemaName: null, form.FormId)) continue;
+                if (sourceSolution.ContainsRootComponent(ComponentType.SystemForm, schemaName: null, ParseGuid(form.FormId))) continue;
                 if (source.Find(SolutionComponentTypes.SystemForm, form.FormId) != null) continue;
 
                 exported.Remove(SolutionComponentTypes.SystemForm, form.FormId);
@@ -190,7 +190,7 @@ public sealed class ExportNormalizer
 
             foreach (var view in exported.GetComponents(SolutionComponentTypes.SavedQuery).Where(v => NameEquals(v.EntityLogicalName, entityName)).ToArray())
             {
-                if (MatchesRootComponent(sourceSolution, ComponentType.SavedQuery, schemaName: null, view.SavedQueryId)) continue;
+                if (sourceSolution.ContainsRootComponent(ComponentType.SavedQuery, schemaName: null, ParseGuid(view.SavedQueryId))) continue;
                 if (source.Find(SolutionComponentTypes.SavedQuery, view.SavedQueryId) != null) continue;
 
                 exported.Remove(SolutionComponentTypes.SavedQuery, view.SavedQueryId);
@@ -216,7 +216,7 @@ public sealed class ExportNormalizer
             var attributesElement = document.Root?.Element("EntityInfo")?.Element("entity")?.Element("attributes");
             if (attributesElement == null) continue;
 
-            var sourceAttributeNames = GetSourceAttributeNames(source, sourceEntity);
+            var sourceAttributeNames = GetSourceAttributeNames(sourceEntity);
 
             foreach (var attributeElement in attributesElement.Elements("attribute").ToArray())
             {
@@ -238,30 +238,10 @@ public sealed class ExportNormalizer
         }
     }
 
-    private static HashSet<string> GetSourceAttributeNames(Workspace source, EntityMetadata sourceEntity)
-    {
-        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var attribute in sourceEntity.Attributes)
-        {
-            if (!string.IsNullOrEmpty(attribute.LogicalName)) names.Add(attribute.LogicalName);
-        }
-
-        if (XmlSourceDocuments.TryGet(sourceEntity, out var document))
-        {
-            var attributeElements = document.Root?.Element("EntityInfo")?.Element("entity")?.Element("attributes")?.Elements("attribute")
-                ?? Enumerable.Empty<XElement>();
-            foreach (var attributeElement in attributeElements)
-            {
-                var physicalName = attributeElement.Attribute("PhysicalName")?.Value;
-                var logicalName = attributeElement.Element("LogicalName")?.Value;
-                if (!string.IsNullOrEmpty(physicalName)) names.Add(physicalName!);
-                if (!string.IsNullOrEmpty(logicalName)) names.Add(logicalName!);
-            }
-        }
-
-        return names;
-    }
+    // A column is known by its logical name, or by its schema name (PhysicalName), which can differ in case.
+    private static HashSet<string> GetSourceAttributeNames(EntityMetadata sourceEntity) =>
+        new(sourceEntity.Attributes.SelectMany(attribute => new[] { attribute.LogicalName, attribute.SchemaName })
+            .Where(name => !string.IsNullOrEmpty(name))!, StringComparer.OrdinalIgnoreCase);
 
     private static void RecordExcludedSubcomponent(List<ExportNormalizationChange> changes, string componentKind, string displayName, string entityName, ComponentType componentType, string target)
     {
@@ -415,18 +395,6 @@ public sealed class ExportNormalizer
             target,
             $"Removed {componentKind} '{displayName}' not present in the source solution.",
             componentType));
-    }
-
-    private static bool MatchesRootComponent(Solution solution, ComponentType type, string? schemaName, string? id)
-    {
-        foreach (var rootComponent in solution.RootComponents)
-        {
-            if (rootComponent.Type != type) continue;
-            if (schemaName != null && NameEquals(rootComponent.SchemaName, schemaName)) return true;
-            if (id != null && rootComponent.Id.HasValue && Guid.TryParse(id, out var parsed) && parsed == rootComponent.Id.Value) return true;
-        }
-
-        return false;
     }
 
     private static Guid? ParseGuid(string? value) =>

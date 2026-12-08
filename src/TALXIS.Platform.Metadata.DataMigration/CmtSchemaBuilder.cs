@@ -412,7 +412,8 @@ public static class CmtSchemaBuilder
                     + "its records must already exist in the target environment.");
             }
 
-            var otherPrimaryKey = otherEntity?.PrimaryIdField ?? findEntity?.Invoke(other)?.PrimaryIdAttribute ?? other + "id";
+            var otherPrimaryKey = otherEntity?.PrimaryIdField
+                ?? (findEntity?.Invoke(other) is { } otherTable ? DataverseSystemColumns.PrimaryIdOf(otherTable) : DataverseSystemColumns.PrimaryIdOf(other));
             result.Relationships.Add(new CmtSchemaRelationship
             {
                 Name = LogicalNames.Lower(relationship.IntersectEntityName),

@@ -1158,8 +1158,6 @@ TALXIS.Platform.Metadata.Solutions.Solution.ManagedValue.get -> string!
 TALXIS.Platform.Metadata.Solutions.Solution.ManagedValue.set -> void
 TALXIS.Platform.Metadata.Solutions.Solution.Publisher.get -> TALXIS.Platform.Metadata.Solutions.Publisher?
 TALXIS.Platform.Metadata.Solutions.Solution.Publisher.set -> void
-TALXIS.Platform.Metadata.Solutions.Solution.RemoveRootComponent(TALXIS.Platform.Metadata.ComponentType type, string? schemaName) -> void
-TALXIS.Platform.Metadata.Solutions.Solution.RemoveRootComponent(TALXIS.Platform.Metadata.ComponentType type, string? schemaName, System.Guid? id) -> void
 TALXIS.Platform.Metadata.Solutions.Solution.RootComponents.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Solutions.RootComponent!>!
 TALXIS.Platform.Metadata.Solutions.Solution.Solution() -> void
 TALXIS.Platform.Metadata.Solutions.Solution.UniqueName.get -> string!
@@ -1225,3 +1223,6 @@ TALXIS.Platform.Metadata.Workspace.SolutionComponentMemberships.get -> System.Co
 TALXIS.Platform.Metadata.Workspace.Solutions.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Solutions.Solution!>!
 TALXIS.Platform.Metadata.Workspace.Types.get -> TALXIS.Platform.Metadata.SolutionComponentTypeRegistry!
 TALXIS.Platform.Metadata.Workspace.Workspace(string! rootPath, TALXIS.Platform.Metadata.SolutionComponentTypeRegistry? types = null) -> void
+TALXIS.Platform.Metadata.Solutions.RootComponent.Matches(TALXIS.Platform.Metadata.ComponentType type, string? schemaName, System.Guid? id) -> bool
+TALXIS.Platform.Metadata.Solutions.Solution.ContainsRootComponent(TALXIS.Platform.Metadata.ComponentType type, string? schemaName, System.Guid? id = null) -> bool
+TALXIS.Platform.Metadata.Solutions.Solution.RemoveRootComponent(TALXIS.Platform.Metadata.ComponentType type, string? schemaName, System.Guid? id = null) -> void

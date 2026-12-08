@@ -28,7 +28,7 @@ public sealed class SolutionValidator
             return new WorkspaceValidationReport(results, null);
         }
 
-        if (!File.Exists(Path.Combine(solutionRootPath, "Other", "Solution.xml")))
+        if (!SolutionPackagerLayout.IsSolutionRoot(solutionRootPath))
         {
             results.Add(Diagnostic.Warning(ValidationDiagnostics.SolutionManifestFileAbsent,
                 $"No Other/Solution.xml found under '{solutionRootPath}'. If this directory holds multiple solutions, validate it with {nameof(WorkspaceValidator)} instead.",

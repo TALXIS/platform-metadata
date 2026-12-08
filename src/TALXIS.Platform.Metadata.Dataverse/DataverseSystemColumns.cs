@@ -1,3 +1,5 @@
+using TALXIS.Platform.Metadata.Components;
+
 namespace TALXIS.Platform.Metadata.Dataverse;
 
 /// <summary>
@@ -41,6 +43,16 @@ public static class DataverseSystemColumns
             "utcconversiontimezonecode", "exchangerate"
         }),
         StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The primary id column of <paramref name="table"/>: its <see cref="EntityMetadata.PrimaryIdAttribute"/> when the
+    /// metadata says, otherwise the name Dataverse gives it, <c>activityid</c> for an activity table.
+    /// </summary>
+    public static string PrimaryIdOf(EntityMetadata table) =>
+        !string.IsNullOrEmpty(table.PrimaryIdAttribute) ? table.PrimaryIdAttribute! : table.IsActivity ? "activityid" : PrimaryIdOf(table.LogicalName);
+
+    /// <summary>The primary id column Dataverse gives a table that is not an activity: <c>{logical name}id</c>.</summary>
+    public static string PrimaryIdOf(string entityLogicalName) => entityLogicalName.ToLowerInvariant() + "id";
 
     /// <summary>
     /// Whether <paramref name="logicalName"/> is a system column from either list.

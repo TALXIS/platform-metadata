@@ -139,8 +139,7 @@ public sealed class SolutionManifestValidator
         Dictionary<ComponentType, HashSet<string>> loaded)
     {
         var solutionFile = solution.Source?.FilePath;
-        var otherDir = solutionFile == null ? null : Path.GetDirectoryName(solutionFile);
-        var root = otherDir == null ? null : Path.GetDirectoryName(otherDir);
+        var root = solutionFile == null ? null : SolutionPackagerLayout.SolutionRootOf(solutionFile);
         if (root == null || !Directory.Exists(root)) return loaded;
 
         var index = loaded.ToDictionary(
@@ -182,31 +181,12 @@ public sealed class SolutionManifestValidator
     private static bool IsScriptLibraryCandidate(ComponentType type, string identity) =>
         type == ComponentType.WebResource && identity.EndsWith(".js", StringComparison.OrdinalIgnoreCase);
 
-    private static string? TryReadFormId(string filePath)
-    {
-        try
-        {
-            return XDocument.Load(filePath).Root?.Element("FormId")?.Value;
-        }
-        catch (System.Xml.XmlException)
-        {
-            return null;
-        }
-    }
+    // Files the reader already reported, or skipped as not its own, are only looked into here.
+    private static XElement? TryLoadRoot(string filePath) => SourceFiles.TryLoadXml(filePath, new List<Diagnostic>())?.Root;
 
-    private static string? TryReadEntityName(string filePath)
-    {
-        try
-        {
-            var root = XDocument.Load(filePath).Root;
-            return root?.Element("EntityInfo")?.Element("entity")?.Attribute("Name")?.Value
-                ?? root?.Element("Name")?.Value;
-        }
-        catch (System.Xml.XmlException)
-        {
-            return null;
-        }
-    }
+    private static string? TryReadFormId(string filePath) => TryLoadRoot(filePath)?.Element("FormId")?.Value;
+
+    private static string? TryReadEntityName(string filePath) => TryLoadRoot(filePath) is { } root ? SolutionPackagerLayout.EntityName(root) : null;
 
     private static void Add(Dictionary<ComponentType, HashSet<string>> index, ComponentType type, string? identity)
     {

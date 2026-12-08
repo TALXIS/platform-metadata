@@ -106,7 +106,7 @@ public sealed class XmlWorkspaceReader
 
     private static void LoadSolution(Workspace workspace, string rootPath)
     {
-        var solutionFile = Path.Combine(rootPath, "Other", "Solution.xml");
+        var solutionFile = SolutionPackagerLayout.ManifestPath(rootPath);
         if (!File.Exists(solutionFile)) return;
 
         if (SourceFiles.TryLoadXml(solutionFile, workspace.DiagnosticSink) is not { } doc) return;
@@ -213,8 +213,7 @@ public sealed class XmlWorkspaceReader
         var entityInfo = root.Element("EntityInfo")?.Element("entity");
         if (entityInfo == null) return (null, null);
 
-        var logicalName = entityInfo.Attribute("Name")?.Value
-            ?? root.Element("Name")?.Value;
+        var logicalName = SolutionPackagerLayout.EntityName(root);
         if (string.IsNullOrEmpty(logicalName)) return (null, null);
 
         var entity = new EntityMetadata
@@ -287,20 +286,18 @@ public sealed class XmlWorkspaceReader
 
     private static AttributeMetadata? ParseAttribute(XElement attrEl, string filePath)
     {
-        var typeStr = attrEl.Element("Type")?.Value?.ToLowerInvariant() ?? "";
         var logicalName = attrEl.Element("LogicalName")?.Value;
         if (string.IsNullOrEmpty(logicalName)) return null;
 
-        var attr = CreateTypedAttribute(typeStr, attrEl, logicalName!);
-        if (attr == null) return null;
+        var attr = CreateTypedAttribute(AttributeXml.ParseType(attrEl.Element("Type")?.Value), attrEl, logicalName!);
         attr.SchemaName = attrEl.Attribute("PhysicalName")?.Value ?? logicalName;
         attr.IsCustomAttribute = attrEl.Element("IsCustomField")?.Value == "1";
         attr.IsAuditEnabled = attrEl.Element("IsAuditEnabled")?.Value == "1";
         attr.IsSecured = attrEl.Element("IsSecured")?.Value == "1";
         attr.IsSearchable = attrEl.Element("IsSearchable")?.Value == "1";
-        attr.IsValidForCreate = ParseBit(attrEl.Element("ValidForCreateApi"));
-        attr.IsValidForUpdate = ParseBit(attrEl.Element("ValidForUpdateApi"));
-        attr.IsValidForRead = ParseBit(attrEl.Element("ValidForReadApi"));
+        attr.IsValidForCreate = AttributeXml.ParseBit(attrEl.Element("ValidForCreateApi")?.Value);
+        attr.IsValidForUpdate = AttributeXml.ParseBit(attrEl.Element("ValidForUpdateApi")?.Value);
+        attr.IsValidForRead = AttributeXml.ParseBit(attrEl.Element("ValidForReadApi")?.Value);
         var sourceType = ParseInt(attrEl.Element("SourceType")?.Value);
         attr.SourceType = sourceType != null && Enum.IsDefined(typeof(AttributeSourceType), sourceType.Value) ? (AttributeSourceType)sourceType.Value : null;
         attr.Source = SourceFiles.Locate(filePath, attrEl);
@@ -319,18 +316,12 @@ public sealed class XmlWorkspaceReader
         return attr;
     }
 
-    private static bool? ParseBit(XElement? element) => element?.Value switch
+    private static AttributeMetadata CreateTypedAttribute(AttributeType type, XElement attrEl, string logicalName)
     {
-        "1" or "true" => true,
-        "0" or "false" => false,
-        _ => null
-    };
-
-    private static AttributeMetadata? CreateTypedAttribute(string typeStr, XElement attrEl, string logicalName)
-    {
-        switch (typeStr)
+        switch (type)
         {
-            case "nvarchar" or "ntext":
+            // Text, and any type this reader does not know, so that its column is kept.
+            default:
             {
                 var sa = new StringAttributeMetadata { LogicalName = logicalName };
                 if (int.TryParse(attrEl.Element("MaxLength")?.Value ?? attrEl.Element("Length")?.Value, out var maxLen))
@@ -347,16 +338,13 @@ public sealed class XmlWorkspaceReader
                 };
                 return sa;
             }
-            case "primarykey":
-                return new UniqueIdentifierAttributeMetadata { LogicalName = logicalName };
-
-            case "lookup" or "customer" or "owner":
+            case AttributeType.Lookup or AttributeType.Customer or AttributeType.Owner:
                 return new LookupAttributeMetadata
                 {
                     LogicalName = logicalName,
-                    LookupKind = typeStr == "owner" ? LookupKind.Owner : typeStr == "customer" ? LookupKind.Customer : LookupKind.Lookup
+                    LookupKind = AttributeXml.ToLookupKind(type)
                 };
-            case "datetime":
+            case AttributeType.DateTime:
             {
                 var da = new DateTimeAttributeMetadata { LogicalName = logicalName };
                 var fmt = attrEl.Element("Format")?.Value?.ToLowerInvariant();
@@ -365,17 +353,10 @@ public sealed class XmlWorkspaceReader
                     "date" or "dateonly" => DateTimeFormat.DateOnly,
                     _ => DateTimeFormat.DateAndTime
                 };
-                var behavior = attrEl.Element("Behavior")?.Value;
-                da.DateTimeBehavior = behavior switch
-                {
-                    "0" or "3" => DateTimeBehavior.UserLocal,
-                    "1" => DateTimeBehavior.DateOnly,
-                    "2" => DateTimeBehavior.TimeZoneIndependent,
-                    _ => DateTimeBehavior.UserLocal
-                };
+                da.DateTimeBehavior = AttributeXml.ParseBehavior(attrEl.Element("Behavior")?.Value);
                 return da;
             }
-            case "int" or "integer":
+            case AttributeType.Integer:
             {
                 var ia = new IntegerAttributeMetadata { LogicalName = logicalName };
                 if (int.TryParse(attrEl.Element("MinValue")?.Value, out var min))
@@ -393,7 +374,7 @@ public sealed class XmlWorkspaceReader
                 };
                 return ia;
             }
-            case "decimal":
+            case AttributeType.Decimal:
             {
                 var da = new DecimalAttributeMetadata { LogicalName = logicalName };
                 if (decimal.TryParse(attrEl.Element("MinValue")?.Value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var min))
@@ -404,7 +385,7 @@ public sealed class XmlWorkspaceReader
                     da.Precision = prec;
                 return da;
             }
-            case "float" or "double":
+            case AttributeType.Double:
             {
                 var da = new DoubleAttributeMetadata { LogicalName = logicalName };
                 if (double.TryParse(attrEl.Element("MinValue")?.Value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var min))
@@ -415,7 +396,7 @@ public sealed class XmlWorkspaceReader
                     da.Precision = prec;
                 return da;
             }
-            case "money":
+            case AttributeType.Money:
             {
                 var ma = new MoneyAttributeMetadata { LogicalName = logicalName };
                 if (double.TryParse(attrEl.Element("MinValue")?.Value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var min))
@@ -426,56 +407,48 @@ public sealed class XmlWorkspaceReader
                     ma.Precision = prec;
                 return ma;
             }
-            case "memo":
+            case AttributeType.Memo:
             {
                 var ma = new MemoAttributeMetadata { LogicalName = logicalName };
                 if (int.TryParse(attrEl.Element("MaxLength")?.Value ?? attrEl.Element("Length")?.Value, out var maxLen))
                     ma.MaxLength = maxLen;
                 return ma;
             }
-            case "bit" or "boolean":
+            case AttributeType.Boolean:
                 return new BooleanAttributeMetadata { LogicalName = logicalName };
 
-            case "picklist":
+            case AttributeType.Picklist:
                 return WithOptionSet(new PicklistAttributeMetadata { LogicalName = logicalName }, attrEl);
 
-            case "state":
+            case AttributeType.State:
                 return WithOptionSet(new StateAttributeMetadata { LogicalName = logicalName }, attrEl);
 
-            case "status":
+            case AttributeType.Status:
                 return WithOptionSet(new StatusAttributeMetadata { LogicalName = logicalName }, attrEl);
 
-            case "multiselectpicklist":
+            case AttributeType.MultiSelectPicklist:
             {
                 var optionSet = ReadAttributeOptionSet(attrEl);
                 return new MultiSelectPicklistAttributeMetadata { LogicalName = logicalName, OptionSet = optionSet, IsGlobal = optionSet?.IsGlobal == true };
             }
 
-            case "bigint":
+            case AttributeType.BigInt:
                 return new BigIntAttributeMetadata { LogicalName = logicalName };
 
-            case "image":
+            case AttributeType.Image:
                 return new ImageAttributeMetadata { LogicalName = logicalName };
 
-            case "file":
+            case AttributeType.File:
                 return new FileAttributeMetadata { LogicalName = logicalName };
 
-            case "uniqueidentifier":
+            case AttributeType.Uniqueidentifier:
                 return new UniqueIdentifierAttributeMetadata { LogicalName = logicalName };
 
-            case "virtual":
+            case AttributeType.Virtual:
                 return new VirtualAttributeMetadata { LogicalName = logicalName };
 
-            case "partylist":
+            case AttributeType.PartyList:
                 return new PartyListAttributeMetadata { LogicalName = logicalName };
-
-            case "entityname":
-                // EntityName — use String as a reasonable fallback
-                return new StringAttributeMetadata { LogicalName = logicalName };
-
-            default:
-                // Unknown type — use String as fallback to avoid data loss
-                return new StringAttributeMetadata { LogicalName = logicalName };
         }
     }
 
@@ -575,18 +548,18 @@ public sealed class XmlWorkspaceReader
     private static void LoadRelationships(Workspace workspace, string rootPath)
     {
         var relationshipsByName = new Dictionary<string, RelationshipMetadata>(StringComparer.OrdinalIgnoreCase);
-        var relationshipsFile = Path.Combine(rootPath, "Other", "Relationships.xml");
+        var relationshipsFile = Path.Combine(rootPath, SolutionPackagerLayout.RelationshipsFile);
         if (File.Exists(relationshipsFile))
         {
             var doc = SourceFiles.TryLoadXml(relationshipsFile, workspace.DiagnosticSink);
             if (doc != null)
             {
-                XmlSourceDocuments.SharedOf(workspace)["Relationships.xml"] = doc;
+                XmlSourceDocuments.SharedOf(workspace)[XmlSourceDocuments.RelationshipsKey] = doc;
                 LoadRelationshipElements(relationshipsByName, doc.Root, relationshipsFile, replaceExisting: false);
             }
         }
 
-        var relationshipsDir = Path.Combine(rootPath, "Other", "Relationships");
+        var relationshipsDir = Path.Combine(rootPath, SolutionPackagerLayout.RelationshipsDirectory);
         if (Directory.Exists(relationshipsDir))
         {
             foreach (var file in Directory.GetFiles(relationshipsDir, "*.xml", SearchOption.AllDirectories))
@@ -594,7 +567,7 @@ public sealed class XmlWorkspaceReader
                 var doc = SourceFiles.TryLoadXml(file, workspace.DiagnosticSink);
                 if (doc == null) continue;
                 var relativePath = SourceFiles.RelativePath(rootPath, file);
-                XmlSourceDocuments.SharedOf(workspace)[$"Relationships:{relativePath}"] = doc;
+                XmlSourceDocuments.SharedOf(workspace)[XmlSourceDocuments.EntityRelationshipsKey(relativePath)] = doc;
                 LoadRelationshipElements(relationshipsByName, doc.Root, file, replaceExisting: true);
             }
         }
@@ -1283,15 +1256,10 @@ public sealed class XmlWorkspaceReader
         XmlSourceDocuments.Set(component, document);
     }
 
-    private static bool IsManagedVariantFile(string filePath)
-    {
-        return Path.GetFileName(filePath).EndsWith("_managed.xml", StringComparison.OrdinalIgnoreCase);
-    }
-
     private static IEnumerable<string> OrderManagedVariantFiles(IEnumerable<string> filePaths)
     {
         return filePaths
-            .OrderByDescending(IsManagedVariantFile)
+            .OrderByDescending(SolutionPackagerLayout.IsManagedVariant)
             .ThenBy(path => path, StringComparer.OrdinalIgnoreCase);
     }
 

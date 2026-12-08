@@ -30,3 +30,5 @@ TALXIS.Platform.Metadata.Dataverse.DataverseComponentType.Parent.get -> TALXIS.P
 TALXIS.Platform.Metadata.Dataverse.DataverseComponentType.Parent.init -> void
 TALXIS.Platform.Metadata.Dataverse.DataverseComponentTypes
 TALXIS.Platform.Metadata.Dataverse.DataverseSystemColumns
+static TALXIS.Platform.Metadata.Dataverse.DataverseSystemColumns.PrimaryIdOf(TALXIS.Platform.Metadata.Components.EntityMetadata! table) -> string!
+static TALXIS.Platform.Metadata.Dataverse.DataverseSystemColumns.PrimaryIdOf(string! entityLogicalName) -> string!

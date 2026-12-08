@@ -112,9 +112,8 @@ public sealed class XmlWorkspaceWriter
 
     private void WriteSolutionManifest(Solution solution, string outputPath, Workspace workspace)
     {
-        var otherDir = Path.Combine(outputPath, "Other");
-        Directory.CreateDirectory(otherDir);
-        var filePath = Path.Combine(otherDir, "Solution.xml");
+        var filePath = SolutionPackagerLayout.ManifestPath(outputPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
 
         var originalKey = XmlSourceDocuments.SolutionKey(solution.UniqueName);
         var original = XmlSourceDocuments.SharedOf(workspace).TryGetValue(originalKey, out var origDoc)
@@ -327,7 +326,7 @@ public sealed class XmlWorkspaceWriter
         SetElementValueIfExists(attrEl, "RequiredLevel", RequiredLevelXml.ToXmlValue(attr.RequiredLevel));
 
         // Owner and customer columns are lookups in the model; their kind lives only in the type name.
-        var lookupType = attr is LookupAttributeMetadata ? GetXmlTypeName(attr) : null;
+        var lookupType = attr is LookupAttributeMetadata ? AttributeXml.ToXmlValue(attr.AttributeType) : null;
         if (lookupType != null && !string.Equals(attrEl.Element("Type")?.Value, lookupType, StringComparison.OrdinalIgnoreCase))
             SetElementValueIfExists(attrEl, "Type", lookupType);
 
@@ -343,8 +342,7 @@ public sealed class XmlWorkspaceWriter
     {
         if (value == null) return;
 
-        var current = attrEl.Element(elementName)?.Value;
-        if (value.Value ? current is "1" or "true" : current is "0" or "false") return;
+        if (AttributeXml.ParseBit(attrEl.Element(elementName)?.Value) == value) return;
 
         attrEl.SetElementValue(elementName, value.Value ? "1" : "0");
     }
@@ -395,7 +393,7 @@ public sealed class XmlWorkspaceWriter
         var attrEl = new XElement("attribute",
             new XAttribute("PhysicalName", physicalName));
 
-        var typeStr = GetXmlTypeName(attr);
+        var typeStr = AttributeXml.ToXmlValue(attr.AttributeType);
         attrEl.Add(new XElement("Type", typeStr));
         attrEl.Add(new XElement("Name", attr.LogicalName));
         attrEl.Add(new XElement("LogicalName", attr.LogicalName));
@@ -463,48 +461,13 @@ public sealed class XmlWorkspaceWriter
             case DateTimeAttributeMetadata dt:
                 var fmt = dt.Format == DateTimeFormat.DateOnly ? "dateonly" : "datetime";
                 attrEl.Add(new XElement("Format", fmt));
-                var behavior = dt.DateTimeBehavior switch
-                {
-                    DateTimeBehavior.DateOnly => "1",
-                    DateTimeBehavior.TimeZoneIndependent => "2",
-                    _ => "0"
-                };
-                attrEl.Add(new XElement("Behavior", behavior));
+                attrEl.Add(new XElement("Behavior", AttributeXml.ToXmlValue(dt.DateTimeBehavior)));
                 break;
             case LookupAttributeMetadata:
                 attrEl.Add(new XElement("LookupStyle", "single"));
                 attrEl.Add(new XElement("LookupTypes"));
                 break;
         }
-    }
-
-    private static string GetXmlTypeName(AttributeMetadata attr)
-    {
-        return attr.AttributeType switch
-        {
-            AttributeType.String => "nvarchar",
-            AttributeType.Memo => "memo",
-            AttributeType.Integer => "int",
-            AttributeType.BigInt => "bigint",
-            AttributeType.Decimal => "decimal",
-            AttributeType.Double => "float",
-            AttributeType.Money => "money",
-            AttributeType.Boolean => "bit",
-            AttributeType.DateTime => "datetime",
-            AttributeType.Lookup => "lookup",
-            AttributeType.Customer => "customer",
-            AttributeType.Owner => "owner",
-            AttributeType.Uniqueidentifier => "uniqueidentifier",
-            AttributeType.Picklist => "picklist",
-            AttributeType.State => "state",
-            AttributeType.Status => "status",
-            AttributeType.MultiSelectPicklist => "multiselectpicklist",
-            AttributeType.Image => "image",
-            AttributeType.File => "file",
-            AttributeType.PartyList => "partylist",
-            AttributeType.Virtual => "virtual",
-            _ => "nvarchar"
-        };
     }
 
     private void WriteGlobalOptionSets(Workspace workspace, string outputPath)
@@ -631,7 +594,7 @@ public sealed class XmlWorkspaceWriter
 
     private void WriteRelationships(Workspace workspace, string outputPath)
     {
-        var original = XmlSourceDocuments.SharedOf(workspace).TryGetValue("Relationships.xml", out var origDoc)
+        var original = XmlSourceDocuments.SharedOf(workspace).TryGetValue(XmlSourceDocuments.RelationshipsKey, out var origDoc)
             ? origDoc
             : null;
 
@@ -639,7 +602,7 @@ public sealed class XmlWorkspaceWriter
         // drop the file instead of leaving stale elements or an empty shell on disk.
         if (workspace.GetComponents(SolutionComponentTypes.EntityRelationship).Count == 0)
         {
-            if (original != null) DeleteFileIfExists(Path.Combine(outputPath, "Other", "Relationships.xml"));
+            if (original != null) DeleteFileIfExists(Path.Combine(outputPath, SolutionPackagerLayout.RelationshipsFile));
             return;
         }
 
@@ -650,7 +613,7 @@ public sealed class XmlWorkspaceWriter
             .ToArray();
         var allModelNames = new HashSet<string>(workspace.GetComponents(SolutionComponentTypes.EntityRelationship).Select(r => r.SchemaName));
 
-        var filePath = Path.Combine(outputPath, "Other", "Relationships.xml");
+        var filePath = Path.Combine(outputPath, SolutionPackagerLayout.RelationshipsFile);
         XDocument doc;
         if (original != null)
         {
@@ -666,7 +629,7 @@ public sealed class XmlWorkspaceWriter
             return;
         }
 
-        Directory.CreateDirectory(Path.Combine(outputPath, "Other"));
+        Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
         SaveDocument(doc, filePath, workspace);
     }
 
@@ -835,14 +798,15 @@ public sealed class XmlWorkspaceWriter
     private void WritePerEntityRelationshipFiles(Workspace workspace, string outputPath)
     {
         var grouped = GroupRelationshipsByEntity(workspace.GetComponents(SolutionComponentTypes.EntityRelationship));
-        var staleKeys = XmlSourceDocuments.SharedOf(workspace).Keys
-            .Where(key => key.StartsWith("Relationships:", StringComparison.Ordinal))
-            .Where(key => !grouped.ContainsKey(GetPerEntityRelationshipFileEntityName(key)))
+        var stalePaths = XmlSourceDocuments.SharedOf(workspace).Keys
+            .Select(XmlSourceDocuments.EntityRelationshipsPath)
+            .OfType<string>()
+            .Where(path => !grouped.ContainsKey(Path.GetFileNameWithoutExtension(path)))
             .ToArray();
 
-        if (grouped.Count == 0 && staleKeys.Length == 0) return;
+        if (grouped.Count == 0 && stalePaths.Length == 0) return;
 
-        var relationshipsDir = Path.Combine(outputPath, "Other", "Relationships");
+        var relationshipsDir = Path.Combine(outputPath, SolutionPackagerLayout.RelationshipsDirectory);
 
         if (grouped.Count > 0)
         {
@@ -850,10 +814,9 @@ public sealed class XmlWorkspaceWriter
 
             foreach (var group in grouped)
             {
-                var relativePath = Path.Combine("Other", "Relationships", $"{group.Key}.xml");
-                var key = $"Relationships:{relativePath}";
+                var relativePath = SolutionPackagerLayout.EntityRelationshipsFile(group.Key);
                 XDocument doc;
-                if (XmlSourceDocuments.SharedOf(workspace).TryGetValue(key, out var original))
+                if (XmlSourceDocuments.SharedOf(workspace).TryGetValue(XmlSourceDocuments.EntityRelationshipsKey(relativePath), out var original))
                 {
                     doc = CloneDocument(original);
                     PatchRelationships(doc, group.Value);
@@ -868,17 +831,12 @@ public sealed class XmlWorkspaceWriter
         }
 
         // Per-entity files whose relationships were all removed are deleted rather than left as empty shells.
-        foreach (var key in staleKeys)
-        {
-            DeleteFileIfExists(Path.Combine(outputPath, key.Substring("Relationships:".Length)));
-        }
+        foreach (var path in stalePaths)
+            DeleteFileIfExists(Path.Combine(outputPath, path));
 
         if (Directory.Exists(relationshipsDir) && !Directory.EnumerateFileSystemEntries(relationshipsDir).Any())
             Directory.Delete(relationshipsDir);
     }
-
-    private static string GetPerEntityRelationshipFileEntityName(string documentKey) =>
-        Path.GetFileNameWithoutExtension(documentKey.Substring("Relationships:".Length));
 
     private static void DeleteFileIfExists(string path)
     {
@@ -908,20 +866,8 @@ public sealed class XmlWorkspaceWriter
         return grouped.ToDictionary(kvp => kvp.Key, kvp => (IReadOnlyList<RelationshipMetadata>)kvp.Value, StringComparer.OrdinalIgnoreCase);
     }
 
-    private static string? GetPerEntityRelationshipHome(RelationshipMetadata relationship)
-    {
-        var filePath = relationship.Source?.FilePath;
-        if (string.IsNullOrEmpty(filePath)) return null;
-
-        var directory = Path.GetDirectoryName(filePath);
-        if (directory == null) return null;
-        if (!string.Equals(Path.GetFileName(directory), "Relationships", StringComparison.OrdinalIgnoreCase)) return null;
-
-        var parent = Path.GetDirectoryName(directory);
-        if (parent == null || !string.Equals(Path.GetFileName(parent), "Other", StringComparison.OrdinalIgnoreCase)) return null;
-
-        return Path.GetFileNameWithoutExtension(filePath);
-    }
+    private static string? GetPerEntityRelationshipHome(RelationshipMetadata relationship) =>
+        relationship.Source?.FilePath is { Length: > 0 } filePath ? SolutionPackagerLayout.EntityOfRelationshipsFile(filePath) : null;
 
     // --- New component types ---
 
@@ -1828,28 +1774,8 @@ public sealed class XmlWorkspaceWriter
     // Rebuilding an unchanged body would drop the file's own formatting, so it is only swapped when its content differs.
     private static void ReplaceIfChanged(XElement existing, XElement replacement)
     {
-        if (!HasSameContent(existing, replacement))
+        if (!MergeableNodeXmlConverter.ContentEquals(existing, replacement))
             existing.ReplaceWith(replacement);
-    }
-
-    // Same rules as MergeableNodeXmlConverter: name, attributes, child elements, and text only on leaves.
-    private static bool HasSameContent(XElement left, XElement right)
-    {
-        if (left.Name != right.Name) return false;
-
-        var leftAttributes = left.Attributes().ToDictionary(a => a.Name, a => a.Value);
-        var rightAttributes = right.Attributes().ToDictionary(a => a.Name, a => a.Value);
-        if (leftAttributes.Count != rightAttributes.Count
-            || leftAttributes.Any(attribute =>
-                !rightAttributes.TryGetValue(attribute.Key, out var value) || value != attribute.Value))
-            return false;
-
-        var leftChildren = left.Elements().ToList();
-        var rightChildren = right.Elements().ToList();
-        if (leftChildren.Count == 0 && rightChildren.Count == 0) return left.Value == right.Value;
-
-        return leftChildren.Count == rightChildren.Count
-            && leftChildren.Zip(rightChildren, HasSameContent).All(same => same);
     }
 
     /// <summary>
