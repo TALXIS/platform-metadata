@@ -5,6 +5,24 @@ component type can be added one at a time, by this repo and by others, and so th
 runtime other than Dataverse (`runtime-architecture.md`). Details belong in the code's XML documentation and in
 `PublicAPI.*.txt`, not here.
 
+## SOLID, as it applies here
+
+- **Single responsibility.** Each of these is its own unit: a component type, the reader and writer of one type in one
+  format, one rule, and one runtime binding. A type's definition does not also carry Dataverse import behaviour or
+  SolutionPackager paths.
+- **Open/closed.** Adding a component type, a rule, a format or a runtime adds files and changes none outside its own
+  folder. The workspace, validators and summaries work through the registry, with no property, method or branch per
+  type.
+- **Liskov substitution.** Code written against the base component type works for every type: built-in or declared,
+  with or without a class, on any runtime. Nothing outside a binding or format package asks which kind of type it has
+  or casts down to find out.
+- **Interface segregation.** Small, separate interfaces: identity, layout, merging (as `IComponentMerger` already is),
+  reading, writing, rules. A rule gets a read-only context, not the whole workspace. The extension contract is only
+  what extensions need (#131).
+- **Dependency inversion.** Validation, packaging, txc and the build SDK depend on abstractions in core. Formats,
+  runtime bindings and extensions plug in. Registries and validators are passed in, not static or created inside
+  another class; defaults are put together in one place, for callers that want them. Core depends on nothing else.
+
 ## SolutionComponentFramework
 
 The SolutionComponentFramework is this repo's own, runtime-neutral way to describe a component type. It takes its name
@@ -47,14 +65,21 @@ Three things vary below the model, and only a small part of the repo may know ab
 
 A type code, style, path, file name or folder layout outside a binding or a format package is a leak to fix. The
 `ComponentType` enum and `ComponentDefinitionRegistry` hold Dataverse facts. They stay public for compatibility, since
-tools-cli reads `Name`, `TypeCode`, `Aliases`, `Identity`, `HasParent` and `RootComponent`, but new code outside the
-Dataverse parts does not depend on them. Their SolutionPackager fields (`Directory`, `FilePattern`, `SerializedName`,
-`SerializedPath`) and `Layout/` move into the SolutionPackager format's package.
+tools-cli reads `Name`, `TypeCode`, `Aliases`, `Identity`, `HasParent`, `RootComponent`, `IsCustomizable` and
+`CanBeDeleted`, but new code outside the Dataverse parts does not depend on them. Behind that API, `ComponentDefinition`
+is split along the same lines:
+
+- its SolutionPackager fields (`Directory`, `FilePattern`, `SerializedName`, `SerializedPath`) and `Layout/` move into
+  the SolutionPackager format's package;
+- its Dataverse import behaviour (`AllowOverwriteCustomizations`, `UseForceUpdateAlways`, `CanBeDeleted`, ...) moves
+  into the Dataverse binding;
+- what is left is the runtime-neutral definition.
 
 ## Core
 
 - **One public base type for component types, generic over the component's model.** Readers, rules and workspace
-  queries are written against it.
+  queries are written against it. It stays small; what only some types have, such as merging, is a separate interface.
+- **The workspace returns components by type**, instead of a list property per type.
 - **The registry is per workspace.** It holds the built-in types, the types the loaded metadata declares, and
   extensions' types.
 - **Core stays portable**: `netstandard2.0` and `net462` for the plug-in sandbox (#149, #159), AOT and WASM compatible
