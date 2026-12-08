@@ -19,9 +19,9 @@ public sealed record ValidationResult(
     public ValidationStage Stage { get; init; } = ValidationStage.Workspace;
 
     /// <summary>
-    /// Stable rule code: a <c>TXM</c> code from <see cref="ValidationDiagnostics"/>, or a <c>TXQ</c> code from
-    /// <c>TALXIS.Platform.Metadata.Query</c> for a query. Lets consumers track or suppress a single rule instead of a
-    /// whole validation stage.
+    /// Stable rule code: a <c>TXM</c> code from <see cref="ValidationDiagnostics"/>, a <c>FLOW</c> code from
+    /// <c>FlowDiagnosticCodes</c> for a flow, or a <c>TXQ</c> code from <c>TALXIS.Platform.Metadata.Query</c> for a query.
+    /// Lets consumers track or suppress a single rule instead of a whole validation stage.
     /// </summary>
     public string Code { get; init; } = ValidationDiagnostics.Unclassified;
 }

@@ -1,3 +1,4 @@
+using TALXIS.Platform.Metadata.Components;
 using TALXIS.Platform.Metadata.Validation;
 
 namespace TALXIS.Platform.Metadata.Tests;
@@ -166,7 +167,7 @@ public class WorkspaceValidatorTests
 
             Assert.Contains(report.Results, r =>
                 r.Severity == ValidationSeverity.Error &&
-                r.Message.Contains("FLOW009", StringComparison.Ordinal) &&
+                r.Code == FlowDiagnosticCodes.RunAfterTargetUnknown &&
                 r.FilePath != null &&
                 r.FilePath.EndsWith("broken-flow.json", StringComparison.Ordinal) &&
                 r.Line > 0 &&

@@ -145,8 +145,8 @@ public sealed class SolutionValidator
                 loadError.Column) { Stage = ValidationStage.ModelLoad });
         }
 
-        foreach (var diagnostic in workspace.FlowDefinitions.SelectMany(f => f.Diagnostics))
-            results.Add(ToValidationResult(diagnostic));
+        foreach (var flowDiagnostic in workspace.FlowDefinitions.SelectMany(f => f.Diagnostics))
+            results.Add(DiagnosticFindings.ToResult(flowDiagnostic.Diagnostic) with { Stage = ValidationStage.Flow });
 
         results.AddRange(new SolutionManifestValidator().Validate(workspace));
     }
@@ -201,19 +201,4 @@ public sealed class SolutionValidator
     }
 
     internal static IEnumerable<ValidationResult> WithStage(IEnumerable<ValidationResult> results, ValidationStage stage) => results.Select(r => r with { Stage = stage });
-
-    /// <summary>
-    /// Reports a flow problem in the <see cref="ValidationStage.Flow"/> stage with a <c>Flow FLOWnnn: </c> message prefix.
-    /// The result keeps <see cref="ValidationDiagnostics.Unclassified"/> as its code, as flow results always have.
-    /// </summary>
-    internal static ValidationResult ToValidationResult(FlowDiagnostic flowDiagnostic)
-    {
-        var diagnostic = flowDiagnostic.Diagnostic;
-        return new ValidationResult(
-            DiagnosticFindings.ToValidationSeverity(diagnostic.Severity),
-            $"Flow {diagnostic.Code}: {diagnostic.Message}",
-            diagnostic.Location?.FilePath,
-            diagnostic.Location?.Line,
-            diagnostic.Location?.Column) { Stage = ValidationStage.Flow };
-    }
 }

@@ -65,7 +65,7 @@ public class FlowDiagnosticMappingTests
     }
 
     [Fact]
-    public void FlowDiagnostic_MapsToFlowStageResult()
+    public void FlowDiagnostic_MapsToAResultWithItsFlowCode()
     {
         var diagnostic = new FlowDiagnostic(
             new Diagnostic("FLOW009", DiagnosticSeverity.Error, "Action 'A' has a runAfter dependency on unknown sibling action 'B'.",
@@ -73,15 +73,14 @@ public class FlowDiagnosticMappingTests
             "properties.definition.actions.A.runAfter.B",
             "B");
 
-        var result = SolutionValidator.ToValidationResult(diagnostic);
+        var result = DiagnosticFindings.ToResult(diagnostic.Diagnostic);
 
         Assert.Equal(ValidationSeverity.Error, result.Severity);
-        Assert.Equal("Flow FLOW009: Action 'A' has a runAfter dependency on unknown sibling action 'B'.", result.Message);
+        Assert.Equal("Action 'A' has a runAfter dependency on unknown sibling action 'B'.", result.Message);
         Assert.Equal("/src/Workflows/flow.json", result.FilePath);
         Assert.Equal(12, result.Line);
         Assert.Equal(7, result.Column);
-        Assert.Equal(ValidationStage.Flow, result.Stage);
-        Assert.Equal(ValidationDiagnostics.Unclassified, result.Code);
+        Assert.Equal(FlowDiagnosticCodes.RunAfterTargetUnknown, result.Code);
     }
 
     [Fact]
@@ -94,13 +93,14 @@ public class FlowDiagnosticMappingTests
             .ToList();
 
         Assert.Equal(2, flowResults.Count);
-        var warning = Assert.Single(flowResults, r => r.Message == "[Flow] Flow FLOW005: Flow definition does not contain a triggers object.");
+        var warning = Assert.Single(flowResults, r => r.Code == FlowDiagnosticCodes.NodeContainerInvalid);
+        Assert.Equal("[Flow] Flow definition does not contain a triggers object.", warning.Message);
         Assert.Equal(ValidationSeverity.Warning, warning.Severity);
         Assert.Equal(solution.FlowFile, warning.FilePath);
         Assert.Equal(4, warning.Line);
         Assert.Equal(19, warning.Column);
 
-        var error = Assert.Single(flowResults, r => r.Message.StartsWith("[Flow] Flow FLOW009: ", StringComparison.Ordinal));
+        var error = Assert.Single(flowResults, r => r.Code == FlowDiagnosticCodes.RunAfterTargetUnknown);
         Assert.Equal(ValidationSeverity.Error, error.Severity);
         Assert.Equal(9, error.Line);
     }
