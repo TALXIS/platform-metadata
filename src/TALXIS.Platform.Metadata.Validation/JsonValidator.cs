@@ -1,9 +1,10 @@
-using System.IO;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Newtonsoft.Json.Schema;
+using TALXIS.Platform.Metadata.Serialization.Xml;
 
 namespace TALXIS.Platform.Metadata.Validation;
 
@@ -47,39 +48,31 @@ public sealed class JsonValidator
     /// <summary>
     /// Validates a JSON file against the schema that applies to it.
     /// </summary>
-    public IReadOnlyList<ValidationResult> ValidateFile(string filePath)
+    public IReadOnlyList<Diagnostic> ValidateFile(string filePath)
     {
-        if (!File.Exists(filePath)) return WorkspaceFiles.NotFound(filePath);
+        if (!AppliesTo(filePath)) return System.Array.Empty<Diagnostic>();
 
+        var results = new List<Diagnostic>();
+        var token = SourceFiles.TryLoadJson(filePath, results);
+        return token == null ? results : Validate(token, filePath);
+    }
+
+    /// <summary>Whether any schema applies to <paramref name="filePath"/>; other JSON files are not read.</summary>
+    internal bool AppliesTo(string filePath) => (_useRouting ? ResolveSchemas(filePath) : _explicitSchemas).Count > 0;
+
+    /// <summary>
+    /// Validates a loaded JSON document against the schema that applies to <paramref name="filePath"/>. It passes when it
+    /// matches any of them.
+    /// </summary>
+    internal IReadOnlyList<Diagnostic> Validate(JToken token, string filePath)
+    {
         var schemas = _useRouting ? ResolveSchemas(filePath) : _explicitSchemas;
-        if (schemas.Count == 0)
-            return System.Array.Empty<ValidationResult>();
-
-        JToken token;
-        try
-        {
-            token = LoadToken(filePath);
-        }
-        catch (JsonReaderException ex)
-        {
-            return new[]
-            {
-                new ValidationResult(
-                    ValidationSeverity.Error,
-                    $"Invalid JSON: {ex.Message}",
-                    filePath,
-                    ex.LineNumber > 0 ? ex.LineNumber : null,
-                    ex.LineNumber > 0 ? System.Math.Max(ex.LinePosition, 1) : null)
-            };
-        }
-
-        // File passes if valid against ANY of the applicable schemas.
-        var allErrors = new List<ValidationResult>();
+        var allErrors = new List<Diagnostic>();
         foreach (var schema in schemas)
         {
             var schemaErrors = ValidateAgainstSchema(token, schema, filePath);
             if (schemaErrors.Count == 0)
-                return System.Array.Empty<ValidationResult>();
+                return System.Array.Empty<Diagnostic>();
 
             allErrors.AddRange(schemaErrors);
         }
@@ -87,54 +80,24 @@ public sealed class JsonValidator
         return allErrors;
     }
 
-    /// <summary>
-    /// Returns the embedded schemas that apply to <paramref name="filePath"/> based on
-    /// its name and location. Returns an empty list for files no schema targets, so
-    /// non-metadata JSON (package.json, tsconfig.json, settings.json, ...) is skipped.
-    /// </summary>
     private IReadOnlyList<JSchema> ResolveSchemas(string filePath)
     {
-        if (_routedSchemas.TryGetValue("Flow", out var flow) && IsFlowDefinition(filePath))
+        if (_routedSchemas.TryGetValue("Flow", out var flow) && SolutionPackagerLayout.IsFlowDefinitionFile(filePath))
             return new[] { flow };
 
         return System.Array.Empty<JSchema>();
     }
 
-    private static bool IsFlowDefinition(string filePath)
+    private static IReadOnlyList<Diagnostic> ValidateAgainstSchema(JToken token, JSchema schema, string filePath)
     {
-        var segments = filePath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        return segments.Any(s => s.Equals("Workflows", StringComparison.OrdinalIgnoreCase));
-    }
-
-    private static JToken LoadToken(string filePath)
-    {
-        using var textReader = File.OpenText(filePath);
-        using var jsonReader = new JsonTextReader(textReader)
-        {
-            DateParseHandling = DateParseHandling.None
-        };
-
-        return JToken.Load(jsonReader, new JsonLoadSettings
-        {
-            CommentHandling = CommentHandling.Ignore,
-            LineInfoHandling = LineInfoHandling.Load
-        });
-    }
-
-    private static IReadOnlyList<ValidationResult> ValidateAgainstSchema(JToken token, JSchema schema, string filePath)
-    {
-        var results = new List<ValidationResult>();
+        var results = new List<Diagnostic>();
 
         token.Validate(schema, (_, args) =>
         {
             var error = args.ValidationError;
             var location = ResolveLocation(token, error);
-            results.Add(new ValidationResult(
-                ValidationSeverity.Error,
-                error.Message,
-                filePath,
-                location.lineNumber,
-                location.linePosition));
+            results.Add(Diagnostic.Error(ValidationDiagnostics.JsonSchemaViolation, error.Message,
+                new SourceLocation(filePath, location.lineNumber, location.linePosition)));
         });
 
         return results;

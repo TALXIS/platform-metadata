@@ -12,7 +12,7 @@ public class SolutionLayeringTests
     [Fact]
     public void LayerStack_TopWins()
     {
-        var stack = new LayerStack { ComponentType = ComponentType.Entity, ComponentObjectId = "account" };
+        var stack = new LayerStack { Identity = new ComponentIdentity("Entity", "account") };
         stack.AddLayer(new ComponentLayer { LayerSolutionUniqueName = "Base", LayerOrder = 0, IsManaged = true });
         stack.AddLayer(new ComponentLayer { LayerSolutionUniqueName = "ISV", LayerOrder = 1, IsManaged = true });
         stack.AddLayer(new ComponentLayer { LayerSolutionUniqueName = "Active", LayerOrder = 2, IsManaged = false, LayerKind = SolutionLayerKind.Active });
@@ -25,7 +25,7 @@ public class SolutionLayeringTests
     [Fact]
     public void LayerStack_RemoveLayer()
     {
-        var stack = new LayerStack { ComponentType = ComponentType.Entity, ComponentObjectId = "contact" };
+        var stack = new LayerStack { Identity = new ComponentIdentity("Entity", "contact") };
         stack.AddLayer(new ComponentLayer { LayerSolutionUniqueName = "Base", LayerOrder = 0, IsManaged = true });
         stack.AddLayer(new ComponentLayer { LayerSolutionUniqueName = "ISV", LayerOrder = 1, IsManaged = true });
 
@@ -43,7 +43,7 @@ public class SolutionLayeringTests
         var baseForm = new FormMetadata { FormId = "form-1", DisplayName = new Label("Base Form") };
         var customForm = new FormMetadata { FormId = "form-1", DisplayName = new Label("Custom Form") };
 
-        var stack = new LayerStack { ComponentType = ComponentType.SystemForm, ComponentObjectId = "form-1" };
+        var stack = new LayerStack { Identity = new ComponentIdentity("SystemForm", "form-1") };
         stack.AddLayer(new ComponentLayer { LayerSolutionUniqueName = "Base", LayerOrder = 0, IsManaged = true, Metadata = baseForm });
         stack.AddLayer(new ComponentLayer { LayerSolutionUniqueName = "Active", LayerOrder = 1, IsManaged = false, LayerKind = SolutionLayerKind.Active, Metadata = customForm });
 
@@ -57,7 +57,7 @@ public class SolutionLayeringTests
     {
         var entity = new EntityMetadata { LogicalName = "account" };
 
-        var stack = new LayerStack { ComponentType = ComponentType.WebResource, ComponentObjectId = "wr-1" };
+        var stack = new LayerStack { Identity = new ComponentIdentity("WebResource", "wr-1") };
         stack.AddLayer(new ComponentLayer
         {
             LayerSolutionUniqueName = "Active", LayerOrder = 0, Metadata = entity,
@@ -77,13 +77,13 @@ public class SolutionLayeringTests
 
         var components = new[]
         {
-            new LayerComponentDescriptor(ComponentType.Entity, "account", accountEntity),
-            new LayerComponentDescriptor(ComponentType.SystemForm, "form-1", mainForm)
+            new LayerComponentDescriptor(new ComponentIdentity("Entity", "account"), accountEntity),
+            new LayerComponentDescriptor(new ComponentIdentity("SystemForm", "form-1"), mainForm)
         };
 
         mgr.ImportManagedLayer(new Solution { UniqueName = "MySolution", IsManaged = true }, 1, components);
 
-        var entityStack = mgr.FindStack(ComponentType.Entity, "account");
+        var entityStack = mgr.FindStack(new ComponentIdentity("Entity", "account"));
         Assert.NotNull(entityStack);
         Assert.Single(entityStack!.Layers);
         Assert.Equal("MySolution", entityStack.Layers[0].LayerSolutionUniqueName);
@@ -92,13 +92,13 @@ public class SolutionLayeringTests
         Assert.NotNull(resolvedEntity);
         Assert.Equal("account", resolvedEntity!.LogicalName);
 
-        var formStack = mgr.FindStack(ComponentType.SystemForm, "form-1");
+        var formStack = mgr.FindStack(new ComponentIdentity("SystemForm", "form-1"));
         Assert.NotNull(formStack);
         var resolvedForm = formStack!.Layers[0].Metadata as FormMetadata;
         Assert.NotNull(resolvedForm);
         Assert.Equal("Main", resolvedForm!.DisplayName.Default);
 
-        Assert.Null(mgr.FindStack(ComponentType.Entity, "nonexistent"));
+        Assert.Null(mgr.FindStack(new ComponentIdentity("Entity", "nonexistent")));
     }
 
     [Fact]
@@ -112,24 +112,24 @@ public class SolutionLayeringTests
 
         mgr.ImportManagedLayer(new Solution { UniqueName = "Sol1", IsManaged = true }, 0, new[]
         {
-            new LayerComponentDescriptor(ComponentType.Entity, "account", sol1Entity),
-            new LayerComponentDescriptor(ComponentType.Attribute, "name", sol1Attr)
+            new LayerComponentDescriptor(new ComponentIdentity("Entity", "account"), sol1Entity),
+            new LayerComponentDescriptor(new ComponentIdentity("Attribute", "name"), sol1Attr)
         });
         mgr.ImportManagedLayer(new Solution { UniqueName = "Sol2", IsManaged = true }, 1, new[]
         {
-            new LayerComponentDescriptor(ComponentType.Entity, "account", sol2Entity)
+            new LayerComponentDescriptor(new ComponentIdentity("Entity", "account"), sol2Entity)
         });
 
         mgr.RemoveSolutionLayers("Sol1");
 
         // account stack still exists (has Sol2 layer)
-        var accountStack = mgr.FindStack(ComponentType.Entity, "account");
+        var accountStack = mgr.FindStack(new ComponentIdentity("Entity", "account"));
         Assert.NotNull(accountStack);
         Assert.Single(accountStack!.Layers);
         Assert.Equal("Sol2", accountStack.Layers[0].LayerSolutionUniqueName);
 
         // name stack was emptied and cleaned up
-        Assert.Null(mgr.FindStack(ComponentType.Attribute, "name"));
+        Assert.Null(mgr.FindStack(new ComponentIdentity("Attribute", "name")));
         Assert.Single(mgr.Stacks);
     }
 
@@ -138,8 +138,8 @@ public class SolutionLayeringTests
     {
         var mgr = new SolutionLayerManager();
 
-        var stack1 = mgr.GetOrCreateStack(ComponentType.Entity, "account");
-        var stack2 = mgr.GetOrCreateStack(ComponentType.Entity, "account");
+        var stack1 = mgr.GetOrCreateStack(new ComponentIdentity("Entity", "account"));
+        var stack2 = mgr.GetOrCreateStack(new ComponentIdentity("Entity", "account"));
 
         Assert.Same(stack1, stack2);
     }
@@ -153,14 +153,14 @@ public class SolutionLayeringTests
 
         mgr.ImportManagedLayer(new Solution { UniqueName = "Base", IsManaged = true }, 0, new[]
         {
-            new LayerComponentDescriptor(ComponentType.Entity, "account", baseEntity)
+            new LayerComponentDescriptor(new ComponentIdentity("Entity", "account"), baseEntity)
         });
         mgr.ImportActiveLayerSnapshot(new Solution { UniqueName = "Active", IsManaged = false }, 1, new[]
         {
-            new LayerComponentDescriptor(ComponentType.Entity, "account", activeEntity)
+            new LayerComponentDescriptor(new ComponentIdentity("Entity", "account"), activeEntity)
         });
 
-        var stack = mgr.FindStack(ComponentType.Entity, "account")!;
+        var stack = mgr.FindStack(new ComponentIdentity("Entity", "account"))!;
         var resolved = mgr.Resolve(stack) as EntityMetadata;
 
         Assert.NotNull(resolved);
@@ -178,14 +178,14 @@ public class SolutionLayeringTests
 
         mgr.ImportManagedLayer(managedSolution, 100, new[]
         {
-            new LayerComponentDescriptor(ComponentType.Entity, "account", managedEntity)
+            new LayerComponentDescriptor(new ComponentIdentity("Entity", "account"), managedEntity)
         });
         mgr.ImportActiveLayerSnapshot(unmanagedSolution, 0, new[]
         {
-            new LayerComponentDescriptor(ComponentType.Entity, "account", activeEntity)
+            new LayerComponentDescriptor(new ComponentIdentity("Entity", "account"), activeEntity)
         });
 
-        var stack = mgr.FindStack(ComponentType.Entity, "account")!;
+        var stack = mgr.FindStack(new ComponentIdentity("Entity", "account"))!;
 
         Assert.Equal("ManagedBase", stack.BaseLayer!.LayerSolutionUniqueName);
         Assert.Equal(SolutionLayerManager.ActiveSolutionName, stack.TopLayer!.LayerSolutionUniqueName);
@@ -219,19 +219,19 @@ public class SolutionLayeringTests
 
         workspace.RegisterSolutionSource(solution, 7, "/tmp/workspace", new[]
         {
-            new LayerComponentDescriptor(ComponentType.Entity, "account", new EntityMetadata { LogicalName = "account" }, "Entity:account")
+            new LayerComponentDescriptor(new ComponentIdentity("Entity", "account"), new EntityMetadata { LogicalName = "account" })
         });
 
         var membership = Assert.Single(workspace.SolutionComponentMemberships);
         Assert.Equal("UnmanagedUi", membership.SolutionUniqueName);
-        Assert.Equal(ComponentType.Entity, membership.Identity.Type);
-        Assert.Equal("account", membership.Identity.ObjectId);
+        Assert.Equal("Entity", membership.Identity.TypeName);
+        Assert.Equal("account", membership.Identity.Key);
 
         var snapshot = Assert.Single(workspace.ComponentSourceSnapshots);
         Assert.Equal("UnmanagedUi", snapshot.SourceSolutionUniqueName);
         Assert.False(snapshot.IsManaged);
 
-        var layer = workspace.Layers.FindStack(ComponentType.Entity, "account")!.TopLayer!;
+        var layer = workspace.Layers.FindStack(new ComponentIdentity("Entity", "account"))!.TopLayer!;
         Assert.Equal(SolutionLayerManager.ActiveSolutionName, layer.LayerSolutionUniqueName);
         Assert.Equal("UnmanagedUi", layer.SourceSolutionUniqueName);
         Assert.Equal(SolutionLayerKind.Active, layer.LayerKind);
@@ -239,7 +239,7 @@ public class SolutionLayeringTests
         Assert.True(workspace.RemoveSolution("UnmanagedUi"));
         Assert.Empty(workspace.SolutionComponentMemberships);
         Assert.Empty(workspace.ComponentSourceSnapshots);
-        Assert.Null(workspace.Layers.FindStack(ComponentType.Entity, "account"));
+        Assert.Null(workspace.Layers.FindStack(new ComponentIdentity("Entity", "account")));
     }
 
     [Fact]
@@ -253,30 +253,18 @@ public class SolutionLayeringTests
 
         workspace.RegisterSolutionSource(firstSolution, 0, "/tmp/one", new[]
         {
-            new LayerComponentDescriptor(
-                ComponentType.Entity,
-                "account",
-                new EntityMetadata { LogicalName = "account", DisplayName = new Label("One") },
-                "Entity:account")
+            new LayerComponentDescriptor(new ComponentIdentity("Entity", "account"), new EntityMetadata { LogicalName = "account", DisplayName = new Label("One") })
         });
         workspace.RegisterSolutionSource(firstSolution, 1, "/tmp/one", new[]
         {
-            new LayerComponentDescriptor(
-                ComponentType.Entity,
-                "account",
-                new EntityMetadata { LogicalName = "account", DisplayName = new Label("One Again") },
-                "Entity:account")
+            new LayerComponentDescriptor(new ComponentIdentity("Entity", "account"), new EntityMetadata { LogicalName = "account", DisplayName = new Label("One Again") })
         });
         workspace.RegisterSolutionSource(secondSolution, 1, "/tmp/two", new[]
         {
-            new LayerComponentDescriptor(
-                ComponentType.Entity,
-                "account",
-                new EntityMetadata { LogicalName = "account", DisplayName = new Label("Two") },
-                "Entity:account")
+            new LayerComponentDescriptor(new ComponentIdentity("Entity", "account"), new EntityMetadata { LogicalName = "account", DisplayName = new Label("Two") })
         });
 
-        var stack = workspace.Layers.FindStack(ComponentType.Entity, "account")!;
+        var stack = workspace.Layers.FindStack(new ComponentIdentity("Entity", "account"))!;
 
         Assert.Equal(3, stack.Layers.Count);
         Assert.All(stack.Layers, layer => Assert.Equal(SolutionLayerKind.Active, layer.LayerKind));
@@ -284,14 +272,14 @@ public class SolutionLayeringTests
         Assert.Equal("Two", ((EntityMetadata)workspace.Layers.Resolve(stack)!).DisplayName.Default);
 
         Assert.True(workspace.RemoveSolution("UnmanagedTwo"));
-        stack = workspace.Layers.FindStack(ComponentType.Entity, "account")!;
+        stack = workspace.Layers.FindStack(new ComponentIdentity("Entity", "account"))!;
 
         Assert.Equal(2, stack.Layers.Count);
         Assert.Equal("UnmanagedOne", stack.TopLayer!.SourceSolutionUniqueName);
         Assert.Equal("One Again", ((EntityMetadata)workspace.Layers.Resolve(stack)!).DisplayName.Default);
 
         Assert.True(workspace.RemoveSolution("UnmanagedOne"));
-        Assert.Null(workspace.Layers.FindStack(ComponentType.Entity, "account"));
+        Assert.Null(workspace.Layers.FindStack(new ComponentIdentity("Entity", "account")));
     }
 
     [Fact]
@@ -305,15 +293,14 @@ public class SolutionLayeringTests
 
         mgr.ImportManagedLayer(new Solution { UniqueName = "Base", IsManaged = true }, 0, new[]
         {
-            new LayerComponentDescriptor(ComponentType.SystemForm, "form-1", baseForm)
+            new LayerComponentDescriptor(new ComponentIdentity("SystemForm", "form-1"), baseForm)
         });
         mgr.ImportActiveLayerSnapshot(new Solution { UniqueName = "Active", IsManaged = false }, 1, new[]
         {
-            new LayerComponentDescriptor(ComponentType.SystemForm, "form-1", activeForm)
+            new LayerComponentDescriptor(new ComponentIdentity("SystemForm", "form-1"), activeForm)
         });
 
-        var stack = mgr.FindStack(ComponentType.SystemForm, "form-1")!;
-        stack.RequiresMerge = true;
+        var stack = mgr.FindStack(new ComponentIdentity("SystemForm", "form-1"))!;
 
         var resolved = mgr.Resolve(stack) as FormMetadata;
         Assert.NotNull(resolved);
@@ -321,31 +308,10 @@ public class SolutionLayeringTests
     }
 
     [Fact]
-    public void SolutionLayerManager_MarksKnownMergeableStacksAutomatically()
-    {
-        var mgr = new SolutionLayerManager();
-
-        mgr.ImportManagedLayer(new Solution { UniqueName = "Base", IsManaged = true }, 0, new[]
-        {
-            new LayerComponentDescriptor(ComponentType.SystemForm, "form-1", new FormMetadata { FormId = "form-1" }),
-            new LayerComponentDescriptor(ComponentType.SiteMap, "site-map", new SiteMapMetadata { UniqueName = "site-map" }),
-            new LayerComponentDescriptor(ComponentType.AppModule, "app", new AppModuleMetadata { UniqueName = "app" }),
-            new LayerComponentDescriptor(ComponentType.RibbonCustomization, "account", new RibbonMetadata { EntityLogicalName = "account" }),
-            new LayerComponentDescriptor(ComponentType.Entity, "account", new EntityMetadata { LogicalName = "account" })
-        });
-
-        Assert.True(mgr.FindStack(ComponentType.SystemForm, "form-1")!.RequiresMerge);
-        Assert.True(mgr.FindStack(ComponentType.SiteMap, "site-map")!.RequiresMerge);
-        Assert.True(mgr.FindStack(ComponentType.AppModule, "app")!.RequiresMerge);
-        Assert.True(mgr.FindStack(ComponentType.RibbonCustomization, "account")!.RequiresMerge);
-        Assert.False(mgr.FindStack(ComponentType.Entity, "account")!.RequiresMerge);
-    }
-
-    [Fact]
     public void Workspace_EnumerateLayerComponents_UsesStableLayerIdentities()
     {
         var workspace = new Workspace("/tmp/workspace");
-        workspace.AddRelationship(new OneToManyRelationshipMetadata
+        workspace.Add(SolutionComponentTypes.EntityRelationship, new OneToManyRelationshipMetadata
         {
             SchemaName = "account_contact",
             ReferencedEntity = "account",
@@ -353,24 +319,24 @@ public class SolutionLayeringTests
             ReferencingEntity = "contact",
             ReferencingAttribute = "parentcustomerid"
         });
-        workspace.AddForm(new FormMetadata { FormId = "form-1", EntityLogicalName = "account" });
-        workspace.AddSiteMap(new SiteMapMetadata { UniqueName = "app_sitemap" });
-        workspace.AddAppModule(new AppModuleMetadata { UniqueName = "app" });
-        workspace.AddRibbon(new RibbonMetadata { EntityLogicalName = "account" });
+        workspace.Add(SolutionComponentTypes.SystemForm, new FormMetadata { FormId = "form-1", EntityLogicalName = "account" });
+        workspace.Add(SolutionComponentTypes.SiteMap, new SiteMapMetadata { UniqueName = "app_sitemap" });
+        workspace.Add(SolutionComponentTypes.AppModule, new AppModuleMetadata { UniqueName = "app" });
+        workspace.Add(SolutionComponentTypes.RibbonCustomization, new RibbonMetadata { EntityLogicalName = "account" });
 
         var components = workspace.EnumerateLayerComponents().ToArray();
 
-        Assert.Contains(components, c => c.Type == ComponentType.EntityRelationship && c.ObjectId == "account_contact");
-        Assert.Contains(components, c => c.Type == ComponentType.SystemForm && c.ObjectId == "form-1");
-        Assert.Contains(components, c => c.Type == ComponentType.SiteMap && c.ObjectId == "app_sitemap");
-        Assert.Contains(components, c => c.Type == ComponentType.AppModule && c.ObjectId == "app");
-        Assert.Contains(components, c => c.Type == ComponentType.RibbonCustomization && c.ObjectId == "account");
+        Assert.Contains(components, c => c.Identity.Equals(new ComponentIdentity("EntityRelationship", "account_contact")));
+        Assert.Contains(components, c => c.Identity.Equals(new ComponentIdentity("SystemForm", "form-1")));
+        Assert.Contains(components, c => c.Identity.Equals(new ComponentIdentity("SiteMap", "app_sitemap")));
+        Assert.Contains(components, c => c.Identity.Equals(new ComponentIdentity("AppModule", "app")));
+        Assert.Contains(components, c => c.Identity.Equals(new ComponentIdentity("RibbonCustomization", "account")));
     }
 
     /// <summary>Stub merger that returns a FormMetadata indicating how many layers were merged.</summary>
     private sealed class StubFormMerger : IComponentMerger
     {
-        public ComponentType ComponentType => ComponentType.SystemForm;
+        public SolutionComponentType ComponentType => SolutionComponentTypes.SystemForm;
 
         public MetadataBase? Merge(IReadOnlyList<ComponentLayer> layers)
         {

@@ -40,4 +40,4 @@ The metadata model must depend only on `System.*` namespaces. No Dataverse SDK, 
 The library must target netstandard2.0 for maximum consumer compatibility (MSBuild tasks, template scripts, CLI, runtime services).
 
 ### Component types are extensible
-New component types should be addable without modifying existing code. Use `ComponentDefinitionRegistry` to register type-specific behavior.
+New component types should be addable without modifying existing code. Define a `SolutionComponentType` and register it in the workspace's `Types`; the workspace, validators and writers work through the registry, with no member or branch per type ([docs/component-types.md](docs/component-types.md)).

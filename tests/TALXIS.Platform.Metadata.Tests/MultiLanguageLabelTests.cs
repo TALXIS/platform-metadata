@@ -1,8 +1,8 @@
 using System.Xml.Linq;
 using TALXIS.Platform.Metadata.Components;
 using TALXIS.Platform.Metadata.Components.Attributes;
-using TALXIS.Platform.Metadata.Solutions;
 using TALXIS.Platform.Metadata.Serialization.Xml;
+using TALXIS.Platform.Metadata.Solutions;
 
 namespace TALXIS.Platform.Metadata.Tests;
 
@@ -64,7 +64,7 @@ public class MultiLanguageLabelTests
                 """);
 
             var workspace = new XmlWorkspaceReader().Load(dir);
-            var entity = workspace.FindEntity("test_entity")!;
+            var entity = workspace.Find(SolutionComponentTypes.Entity, "test_entity")!;
 
             Assert.Equal("Test Entity", entity.DisplayName[1033]);
             Assert.Equal("Testentität", entity.DisplayName[1031]);
@@ -114,7 +114,7 @@ public class MultiLanguageLabelTests
                 """);
 
             var workspace = new XmlWorkspaceReader().Load(dir);
-            var attr = workspace.FindEntity("test_entity")!.FindAttribute("test_name")!;
+            var attr = workspace.Find(SolutionComponentTypes.Entity, "test_entity")!.FindAttribute("test_name")!;
 
             Assert.Equal("Name", attr.DisplayName[1033]);
             Assert.Equal("Name (DE)", attr.DisplayName[1031]);
@@ -152,7 +152,7 @@ public class MultiLanguageLabelTests
                 """);
 
             var workspace = new XmlWorkspaceReader().Load(dir);
-            var option = workspace.GlobalOptionSets[0].Options[0];
+            var option = workspace.GetComponents(SolutionComponentTypes.OptionSet)[0].Options[0];
 
             Assert.Equal("Active", option.Label[1033]);
             Assert.Equal("Aktiv", option.Label[1031]);
@@ -195,7 +195,7 @@ public class MultiLanguageLabelTests
                 """);
 
             var workspace = new XmlWorkspaceReader().Load(dir);
-            var entity = workspace.FindEntity("test_entity")!;
+            var entity = workspace.Find(SolutionComponentTypes.Entity, "test_entity")!;
 
             Assert.Equal("A test entity", entity.Description[1033]);
             Assert.Equal("Eine Testentität", entity.Description[1031]);
@@ -242,7 +242,7 @@ public class MultiLanguageLabelTests
             {
                 new XmlWorkspaceWriter().Write(workspace, outputPath);
                 var reloaded = new XmlWorkspaceReader().Load(outputPath);
-                var entity = reloaded.FindEntity("test_entity")!;
+                var entity = reloaded.Find(SolutionComponentTypes.Entity, "test_entity")!;
 
                 Assert.Equal("Test Entity", entity.DisplayName[1033]);
                 Assert.Equal("Testentität", entity.DisplayName[1031]);
@@ -283,7 +283,7 @@ public class MultiLanguageLabelTests
 
             // Load, add German, write
             var workspace = new XmlWorkspaceReader().Load(dir);
-            var entity = workspace.FindEntity("test_entity")!;
+            var entity = workspace.Find(SolutionComponentTypes.Entity, "test_entity")!;
             entity.DisplayName[1031] = "Testentität";
 
             var outputPath = CreateTempDir();
@@ -309,7 +309,7 @@ public class MultiLanguageLabelTests
 
                 // Also verify round-trip via reader
                 var reloaded = new XmlWorkspaceReader().Load(outputPath);
-                var reloadedEntity = reloaded.FindEntity("test_entity")!;
+                var reloadedEntity = reloaded.Find(SolutionComponentTypes.Entity, "test_entity")!;
                 Assert.Equal("Test Entity", reloadedEntity.DisplayName[1033]);
                 Assert.Equal("Testentität", reloadedEntity.DisplayName[1031]);
                 Assert.Equal(2, reloadedEntity.DisplayName.LocalizedLabels.Count);

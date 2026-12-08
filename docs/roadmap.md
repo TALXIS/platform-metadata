@@ -102,7 +102,7 @@ Extended API for editing the form body tree.
 - [ ] XSD validation errors → LSP diagnostics with source location
 - [ ] Duplicate GUID detection → diagnostics
 - [ ] Dangling references (control → non-existent attribute) → warning
-- [ ] Model-load errors from `Workspace.LoadErrors` → diagnostics
+- [ ] Model-load problems from `Workspace.Diagnostics` → LSP diagnostics
 - [ ] Leverage `SourceLocation` from core model for precise positions
 
 ### Completions

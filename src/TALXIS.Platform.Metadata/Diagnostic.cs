@@ -41,12 +41,29 @@ public sealed class Diagnostic
     public SourceLocation? Location { get; }
 
     /// <inheritdoc />
+    /// <summary>Creates an error.</summary>
+    public static Diagnostic Error(string code, string message, SourceLocation? location = null) =>
+        new(code, DiagnosticSeverity.Error, message, location);
+
+    /// <summary>Creates a warning.</summary>
+    public static Diagnostic Warning(string code, string message, SourceLocation? location = null) =>
+        new(code, DiagnosticSeverity.Warning, message, location);
+
+    /// <summary>
+    /// Formats the diagnostic the way compilers do: <c>path(line,column): CODE Severity: message</c>, leaving out the
+    /// parts of the location that are not known.
+    /// </summary>
     public override string ToString()
     {
         var text = Code + " " + Severity + ": " + Message;
         if (Location == null) return text;
 
-        var position = "(" + Location.Line.ToString(CultureInfo.InvariantCulture) + "," + Location.Column.ToString(CultureInfo.InvariantCulture) + ")";
+        var position = Location.Line switch
+        {
+            null => string.Empty,
+            var line when Location.Column == null => "(" + line.Value.ToString(CultureInfo.InvariantCulture) + ")",
+            var line => "(" + line.Value.ToString(CultureInfo.InvariantCulture) + "," + Location.Column!.Value.ToString(CultureInfo.InvariantCulture) + ")",
+        };
         return Location.FilePath + position + ": " + text;
     }
 }

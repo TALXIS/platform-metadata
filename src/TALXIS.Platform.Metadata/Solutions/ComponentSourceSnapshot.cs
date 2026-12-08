@@ -26,10 +26,6 @@ public sealed class ComponentSourceSnapshot
     /// </summary>
     public string? SourceRootPath { get; set; }
 
-    /// <summary>
-    /// Gets or sets the source document key/path within the project.
-    /// </summary>
-    public string? SourceDocumentKey { get; set; }
 
     /// <summary>
     /// Gets or sets caller-defined source precedence order.

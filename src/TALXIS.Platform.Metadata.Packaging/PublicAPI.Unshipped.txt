@@ -1,0 +1,53 @@
+#nullable enable
+override TALXIS.Platform.Metadata.Packaging.MissingRootComponent.Equals(object? obj) -> bool
+override TALXIS.Platform.Metadata.Packaging.MissingRootComponent.GetHashCode() -> int
+override TALXIS.Platform.Metadata.Packaging.MissingRootComponent.ToString() -> string!
+static TALXIS.Platform.Metadata.Packaging.MissingRootComponent.operator !=(TALXIS.Platform.Metadata.Packaging.MissingRootComponent? left, TALXIS.Platform.Metadata.Packaging.MissingRootComponent? right) -> bool
+static TALXIS.Platform.Metadata.Packaging.MissingRootComponent.operator ==(TALXIS.Platform.Metadata.Packaging.MissingRootComponent? left, TALXIS.Platform.Metadata.Packaging.MissingRootComponent? right) -> bool
+TALXIS.Platform.Metadata.Packaging.ISolutionPackagerService
+TALXIS.Platform.Metadata.Packaging.ISolutionPackagerService.Pack(string! folder, string! zipPath, bool managed) -> TALXIS.Platform.Metadata.Packaging.SolutionPackagerResult!
+TALXIS.Platform.Metadata.Packaging.ISolutionPackagerService.Pack(string! folder, string! zipPath, TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions! options) -> TALXIS.Platform.Metadata.Packaging.SolutionPackagerResult!
+TALXIS.Platform.Metadata.Packaging.ISolutionPackagerService.Unpack(string! zipPath, string! outputFolder, bool managed) -> TALXIS.Platform.Metadata.Packaging.SolutionPackagerResult!
+TALXIS.Platform.Metadata.Packaging.ISolutionPackagerService.Unpack(string! zipPath, string! outputFolder, TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions! options) -> TALXIS.Platform.Metadata.Packaging.SolutionPackagerResult!
+TALXIS.Platform.Metadata.Packaging.MissingRootComponent
+TALXIS.Platform.Metadata.Packaging.MissingRootComponent.<Clone>$() -> TALXIS.Platform.Metadata.Packaging.MissingRootComponent!
+TALXIS.Platform.Metadata.Packaging.MissingRootComponent.Deconstruct(out string! Type, out string! Key) -> void
+TALXIS.Platform.Metadata.Packaging.MissingRootComponent.Equals(TALXIS.Platform.Metadata.Packaging.MissingRootComponent? other) -> bool
+TALXIS.Platform.Metadata.Packaging.MissingRootComponent.Key.get -> string!
+TALXIS.Platform.Metadata.Packaging.MissingRootComponent.Key.init -> void
+TALXIS.Platform.Metadata.Packaging.MissingRootComponent.MissingRootComponent(string! Type, string! Key) -> void
+TALXIS.Platform.Metadata.Packaging.MissingRootComponent.Type.get -> string!
+TALXIS.Platform.Metadata.Packaging.MissingRootComponent.Type.init -> void
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions.AllowDeletes.get -> bool
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions.AllowDeletes.set -> void
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions.AllowWrites.get -> bool
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions.AllowWrites.set -> void
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions.ErrorLevel.get -> System.Diagnostics.TraceLevel
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions.ErrorLevel.set -> void
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions.Localize.get -> bool
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions.Localize.set -> void
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions.LogFilePath.get -> string?
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions.LogFilePath.set -> void
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions.Managed.get -> bool
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions.Managed.set -> void
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions.MappingFilePath.get -> string?
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions.MappingFilePath.set -> void
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions.SolutionPackagerOptions() -> void
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions.SourceLocale.get -> string?
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions.SourceLocale.set -> void
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions.UseUnmanagedFileForMissingManaged.get -> bool
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions.UseUnmanagedFileForMissingManaged.set -> void
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerResult
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerResult.Errors.get -> System.Collections.Generic.IReadOnlyList<string!>!
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerResult.HasErrors.get -> bool
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerResult.HasMissingRootComponents.get -> bool
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerResult.MissingRootComponents.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Packaging.MissingRootComponent!>!
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerResult.MissingRootComponentWarnings.get -> System.Collections.Generic.IReadOnlyList<string!>!
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerResult.Warnings.get -> System.Collections.Generic.IReadOnlyList<string!>!
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerService
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerService.Pack(string! folder, string! zipPath, bool managed) -> TALXIS.Platform.Metadata.Packaging.SolutionPackagerResult!
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerService.Pack(string! folder, string! zipPath, TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions! options) -> TALXIS.Platform.Metadata.Packaging.SolutionPackagerResult!
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerService.SolutionPackagerService() -> void
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerService.Unpack(string! zipPath, string! outputFolder, bool managed) -> TALXIS.Platform.Metadata.Packaging.SolutionPackagerResult!
+TALXIS.Platform.Metadata.Packaging.SolutionPackagerService.Unpack(string! zipPath, string! outputFolder, TALXIS.Platform.Metadata.Packaging.SolutionPackagerOptions! options) -> TALXIS.Platform.Metadata.Packaging.SolutionPackagerResult!

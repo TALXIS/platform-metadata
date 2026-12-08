@@ -95,11 +95,11 @@ public class SchemaValidatorTests
         var results = _validator.ValidateXml(doc, "Entity.xml");
 
         Assert.NotEmpty(results);
-        Assert.Contains(results, r => r.Severity == ValidationSeverity.Error);
+        Assert.Contains(results, r => r.Severity == DiagnosticSeverity.Error);
     }
 
     [Fact]
-    public void ValidationResult_ContainsFilePathAndMessage()
+    public void Diagnostic_ContainsFilePathAndMessage()
     {
         var xml = """
             <?xml version="1.0" encoding="utf-8"?>
@@ -113,7 +113,7 @@ public class SchemaValidatorTests
 
         Assert.NotEmpty(results);
         var first = results[0];
-        Assert.Equal("src/Entities/Entity.xml", first.FilePath);
+        Assert.Equal("src/Entities/Entity.xml", first.Location!.FilePath);
         Assert.False(string.IsNullOrWhiteSpace(first.Message));
     }
 
@@ -188,7 +188,7 @@ public class SchemaValidatorTests
         var doc = XDocument.Parse(xml);
         var results = _validator.ValidateXml(doc, "Customizations.xml");
 
-        var errors = results.Where(r => r.Severity == ValidationSeverity.Error).ToList();
+        var errors = results.Where(r => r.Severity == DiagnosticSeverity.Error).ToList();
         Assert.Empty(errors);
     }
 
@@ -282,7 +282,7 @@ public class SchemaValidatorTests
         var doc = XDocument.Parse(xml);
         var results = _validator.ValidateXml(doc, "Customizations.xml");
 
-        Assert.DoesNotContain(results, r => r.Severity == ValidationSeverity.Error);
+        Assert.DoesNotContain(results, r => r.Severity == DiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -302,7 +302,7 @@ public class SchemaValidatorTests
         var doc = XDocument.Parse(xml);
         var results = _validator.ValidateXml(doc, "Customizations.xml");
 
-        Assert.Contains(results, r => r.Severity == ValidationSeverity.Error && r.Message.Contains("connectionreferencelogicalname"));
+        Assert.Contains(results, r => r.Severity == DiagnosticSeverity.Error && r.Message.Contains("connectionreferencelogicalname"));
     }
 
     [Fact]
@@ -335,7 +335,7 @@ public class SchemaValidatorTests
         var doc = XDocument.Parse(xml);
         var results = _validator.ValidateXml(doc, "Controls/fx_Fx.SampleControl/ControlManifest.xml.data.xml");
 
-        Assert.Contains(results, r => r.Severity == ValidationSeverity.Error);
+        Assert.Contains(results, r => r.Severity == DiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -351,7 +351,7 @@ public class SchemaValidatorTests
         var doc = XDocument.Parse(xml);
         var results = _validator.ValidateXml(doc, "Relationships.xml");
 
-        var errors = results.Where(r => r.Severity == ValidationSeverity.Error).ToList();
+        var errors = results.Where(r => r.Severity == DiagnosticSeverity.Error).ToList();
         Assert.Empty(errors);
     }
 
@@ -383,7 +383,7 @@ public class SchemaValidatorTests
         var doc = XDocument.Parse(xml);
         var results = _validator.ValidateXml(doc, "SdkMessageProcessingStep.xml");
 
-        var errors = results.Where(r => r.Severity == ValidationSeverity.Error).ToList();
+        var errors = results.Where(r => r.Severity == DiagnosticSeverity.Error).ToList();
         Assert.Empty(errors);
     }
 
@@ -418,7 +418,7 @@ public class SchemaValidatorTests
         var doc = XDocument.Parse(xml);
         var results = _validator.ValidateXml(doc, "AppModule.xml");
 
-        var errors = results.Where(r => r.Severity == ValidationSeverity.Error).ToList();
+        var errors = results.Where(r => r.Severity == DiagnosticSeverity.Error).ToList();
         Assert.Empty(errors);
     }
 
@@ -429,7 +429,7 @@ public class SchemaValidatorTests
         if (!Directory.Exists(basePath)) return;
 
         var solutions = new[] { "Solutions.DataModel", "Solutions.UI", "Solutions.Logic", "Solutions.Security" };
-        var allErrors = new List<ValidationResult>();
+        var allErrors = new List<Diagnostic>();
 
         foreach (var solution in solutions)
         {
@@ -442,7 +442,7 @@ public class SchemaValidatorTests
             }
         }
 
-        var errors = allErrors.Where(r => r.Severity == ValidationSeverity.Error).ToList();
+        var errors = allErrors.Where(r => r.Severity == DiagnosticSeverity.Error).ToList();
         Assert.Empty(errors);
     }
 
@@ -468,7 +468,7 @@ public class SchemaValidatorTests
         var doc = XDocument.Parse(xml);
         var results = _validator.ValidateXml(doc, "EnvironmentVariable.xml");
 
-        var errors = results.Where(r => r.Severity == ValidationSeverity.Error).ToList();
+        var errors = results.Where(r => r.Severity == DiagnosticSeverity.Error).ToList();
         Assert.Empty(errors);
     }
 
@@ -575,7 +575,7 @@ public class SchemaValidatorTests
         var doc = XDocument.Parse(xml);
         var results = _validator.ValidateXml(doc, "PluginAssembly.xml");
 
-        var errors = results.Where(r => r.Severity == ValidationSeverity.Error).ToList();
+        var errors = results.Where(r => r.Severity == DiagnosticSeverity.Error).ToList();
         Assert.Empty(errors);
     }
 
@@ -602,7 +602,7 @@ public class SchemaValidatorTests
         var doc = XDocument.Parse(xml);
         var results = _validator.ValidateXml(doc, "Entity.xml");
 
-        var errors = results.Where(r => r.Severity == ValidationSeverity.Error).ToList();
+        var errors = results.Where(r => r.Severity == DiagnosticSeverity.Error).ToList();
         Assert.Empty(errors);
     }
 
@@ -628,7 +628,7 @@ public class SchemaValidatorTests
         var doc = XDocument.Parse(xml);
         var results = _validator.ValidateXml(doc, "Customizations.xml");
 
-        var errors = results.Where(r => r.Severity == ValidationSeverity.Error).ToList();
+        var errors = results.Where(r => r.Severity == DiagnosticSeverity.Error).ToList();
         Assert.Empty(errors);
     }
 
@@ -668,7 +668,7 @@ public class SchemaValidatorTests
         var doc = XDocument.Parse(xml);
         var results = _validator.ValidateXml(doc, "SystemForms.xml");
 
-        var errors = results.Where(r => r.Severity == ValidationSeverity.Error).ToList();
+        var errors = results.Where(r => r.Severity == DiagnosticSeverity.Error).ToList();
         Assert.Empty(errors);
     }
 
@@ -702,7 +702,7 @@ public class SchemaValidatorTests
         var doc = XDocument.Parse(xml);
         var results = _validator.ValidateXml(doc, "SystemForms.xml");
 
-        var errors = results.Where(r => r.Severity == ValidationSeverity.Error).ToList();
+        var errors = results.Where(r => r.Severity == DiagnosticSeverity.Error).ToList();
         Assert.Empty(errors);
     }
 
@@ -736,7 +736,7 @@ public class SchemaValidatorTests
         var doc = XDocument.Parse(xml);
         var results = _validator.ValidateXml(doc, "SystemForms.xml");
 
-        var errors = results.Where(r => r.Severity == ValidationSeverity.Error).ToList();
+        var errors = results.Where(r => r.Severity == DiagnosticSeverity.Error).ToList();
         Assert.Empty(errors);
     }
 
@@ -757,7 +757,7 @@ public class SchemaValidatorTests
         var doc = XDocument.Parse(xml);
         var results = _validator.ValidateXml(doc, "Connector.xml");
 
-        var errors = results.Where(r => r.Severity == ValidationSeverity.Error).ToList();
+        var errors = results.Where(r => r.Severity == DiagnosticSeverity.Error).ToList();
         Assert.Empty(errors);
     }
 
@@ -781,7 +781,7 @@ public class SchemaValidatorTests
         var doc = XDocument.Parse(xml);
         var results = _validator.ValidateXml(doc, "EnvironmentVariable.xml");
 
-        var errors = results.Where(r => r.Severity == ValidationSeverity.Error).ToList();
+        var errors = results.Where(r => r.Severity == DiagnosticSeverity.Error).ToList();
         Assert.Empty(errors);
     }
 
@@ -809,7 +809,7 @@ public class SchemaValidatorTests
         var doc = XDocument.Parse(xml);
         var results = _validator.ValidateXml(doc, "Entity.xml");
 
-        var errors = results.Where(r => r.Severity == ValidationSeverity.Error).ToList();
+        var errors = results.Where(r => r.Severity == DiagnosticSeverity.Error).ToList();
         Assert.Empty(errors);
     }
 
@@ -843,7 +843,7 @@ public class SchemaValidatorTests
         var doc = XDocument.Parse(xml);
         var results = _validator.ValidateXml(doc, "AppModule.xml");
 
-        var errors = results.Where(r => r.Severity == ValidationSeverity.Error).ToList();
+        var errors = results.Where(r => r.Severity == DiagnosticSeverity.Error).ToList();
         Assert.Empty(errors);
     }
 
@@ -872,7 +872,7 @@ public class SchemaValidatorTests
         var doc = XDocument.Parse(xml);
         var results = _validator.ValidateXml(doc, "FieldSecurityProfiles.xml");
 
-        var errors = results.Where(r => r.Severity == ValidationSeverity.Error).ToList();
+        var errors = results.Where(r => r.Severity == DiagnosticSeverity.Error).ToList();
         Assert.Empty(errors);
     }
 
@@ -906,12 +906,12 @@ public class SchemaValidatorTests
         var doc = XDocument.Parse(xml);
         var results = _validator.ValidateXml(doc, "Customizations.xml");
 
-        var errors = results.Where(r => r.Severity == ValidationSeverity.Error).ToList();
+        var errors = results.Where(r => r.Severity == DiagnosticSeverity.Error).ToList();
         Assert.Empty(errors);
         // The image-config elements must be fully modeled — no "could not find
         // schema information" warnings for them or their children.
         Assert.DoesNotContain(results, r =>
-            r.Severity == ValidationSeverity.Warning &&
+            r.Severity == DiagnosticSeverity.Warning &&
             (r.Message.Contains("ImageConfig") || r.Message.Contains("primaryimageattribute")
              || r.Message.Contains("attributelogicalname") || r.Message.Contains("canstorefullimage")
              || r.Message.Contains("parententitylogicalname")));
@@ -945,7 +945,7 @@ public class SchemaValidatorTests
         var doc = XDocument.Parse(xml);
         var results = _validator.ValidateXml(doc, "OptionSet.xml");
 
-        var errors = results.Where(r => r.Severity == ValidationSeverity.Error).ToList();
+        var errors = results.Where(r => r.Severity == DiagnosticSeverity.Error).ToList();
         Assert.Empty(errors);
     }
 
@@ -961,7 +961,7 @@ public class SchemaValidatorTests
         var results = _validator.ValidateXml(doc, "tst_unknown.xml");
 
         var result = Assert.Single(results);
-        Assert.Equal(ValidationSeverity.Warning, result.Severity);
+        Assert.Equal(DiagnosticSeverity.Warning, result.Severity);
         Assert.Equal(ValidationDiagnostics.SchemaNotFound, result.Code);
         Assert.Contains("tst_unknown", result.Message);
     }
@@ -1061,7 +1061,7 @@ public class SchemaValidatorTests
 
         var results = _validator.ValidateXml(doc, "solutioncomponentconfigurations.xml");
 
-        Assert.Contains(results, r => r.Severity == ValidationSeverity.Error && r.Message.Contains(expectedInMessage));
+        Assert.Contains(results, r => r.Severity == DiagnosticSeverity.Error && r.Message.Contains(expectedInMessage));
     }
 
     [Fact]
@@ -1077,7 +1077,7 @@ public class SchemaValidatorTests
 
         var results = _validator.ValidateXml(doc, "solutioncomponentconfigurations.xml");
 
-        Assert.Contains(results, r => r.Severity == ValidationSeverity.Error && r.Message.Contains("entityid.logicalname"));
+        Assert.Contains(results, r => r.Severity == DiagnosticSeverity.Error && r.Message.Contains("entityid.logicalname"));
     }
 
     [Theory]
@@ -1095,7 +1095,7 @@ public class SchemaValidatorTests
 
         var results = _validator.ValidateXml(doc, "solutioncomponentconfigurations.xml");
 
-        Assert.Contains(results, r => r.Severity == ValidationSeverity.Error && r.Message.Contains("entityid.logicalname"));
+        Assert.Contains(results, r => r.Severity == DiagnosticSeverity.Error && r.Message.Contains("entityid.logicalname"));
     }
 
     [Fact]
@@ -1125,7 +1125,7 @@ public class SchemaValidatorTests
         var doc = XDocument.Parse(xml);
         var results = _validator.ValidateXml(doc, "Entity.xml");
 
-        Assert.Contains(results, r => r.Severity == ValidationSeverity.Error && r.Message.Contains("IsExportKey"));
+        Assert.Contains(results, r => r.Severity == DiagnosticSeverity.Error && r.Message.Contains("IsExportKey"));
     }
 
     private static XDocument OneToManyRelationship(string extraElements) => XDocument.Parse($"""
@@ -1170,6 +1170,6 @@ public class SchemaValidatorTests
     {
         var results = _validator.ValidateXml(OneToManyRelationship(extraElements), "SystemUser.xml");
 
-        Assert.Contains(results, r => r.Severity == ValidationSeverity.Error && r.Message.Contains(expectedInMessage));
+        Assert.Contains(results, r => r.Severity == DiagnosticSeverity.Error && r.Message.Contains(expectedInMessage));
     }
 }

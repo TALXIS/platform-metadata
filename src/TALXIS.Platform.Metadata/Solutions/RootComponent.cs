@@ -42,6 +42,15 @@ public sealed class RootComponent
     public Guid? Id { get; set; }
 
     /// <summary>
+    /// Whether this entry is the component of <paramref name="type"/> named <paramref name="schemaName"/> or with
+    /// <paramref name="id"/>. A null name or id is not compared.
+    /// </summary>
+    public bool Matches(ComponentType type, string? schemaName, Guid? id) =>
+        Type == type
+        && ((schemaName != null && string.Equals(SchemaName, schemaName, StringComparison.OrdinalIgnoreCase))
+            || (id.HasValue && Id == id));
+
+    /// <summary>
     /// Gets or sets the raw behavior value serialized in <c>solution.xml</c>.
     /// Use <see cref="BehaviorOption"/> for a strongly typed view.
     /// </summary>

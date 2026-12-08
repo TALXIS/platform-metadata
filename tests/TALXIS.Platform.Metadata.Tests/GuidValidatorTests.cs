@@ -68,7 +68,7 @@ public class GuidValidatorTests : IDisposable
 
         Assert.NotEmpty(results);
         Assert.True(results.Count >= 2, "Expected at least 2 results (one per occurrence)");
-        Assert.All(results, r => Assert.Equal(ValidationSeverity.Error, r.Severity));
+        Assert.All(results, r => Assert.Equal(DiagnosticSeverity.Error, r.Severity));
         Assert.All(results, r => Assert.Contains("Duplicate GUID", r.Message));
     }
 
@@ -92,7 +92,7 @@ public class GuidValidatorTests : IDisposable
 
         Assert.NotEmpty(results);
         Assert.True(results.Count >= 2, "Expected at least 2 results (one per occurrence)");
-        Assert.All(results, r => Assert.Equal(ValidationSeverity.Error, r.Severity));
+        Assert.All(results, r => Assert.Equal(DiagnosticSeverity.Error, r.Severity));
         Assert.All(results, r => Assert.Contains("Duplicate GUID", r.Message));
     }
 
@@ -195,7 +195,7 @@ public class GuidValidatorTests : IDisposable
 
         Assert.NotEmpty(results);
         Assert.True(results.Count >= 2, "Expected at least 2 results (one per occurrence)");
-        Assert.All(results, r => Assert.Equal(ValidationSeverity.Error, r.Severity));
+        Assert.All(results, r => Assert.Equal(DiagnosticSeverity.Error, r.Severity));
     }
 
     [Fact]
@@ -227,7 +227,7 @@ public class GuidValidatorTests : IDisposable
         // component types (formid vs savedqueryid) IS flagged as a duplicate.
         Assert.NotEmpty(results);
         Assert.True(results.Count >= 2, "Expected at least 2 results (one per occurrence)");
-        Assert.All(results, r => Assert.Equal(ValidationSeverity.Error, r.Severity));
+        Assert.All(results, r => Assert.Equal(DiagnosticSeverity.Error, r.Severity));
     }
 
     [Fact]
@@ -281,10 +281,10 @@ public class GuidValidatorTests : IDisposable
 
         // The real collision (against other.xml) is still reported...
         Assert.Contains(results, r =>
-            r.FilePath != null && Path.GetFileName(r.FilePath) == "other.xml");
+            r.Location?.FilePath != null && Path.GetFileName(r.Location?.FilePath) == "other.xml");
         // ...but the twins never point at each other.
         Assert.DoesNotContain(results, r =>
-            r.FilePath != null && Path.GetFileName(r.FilePath) == "form.xml"
+            r.Location?.FilePath != null && Path.GetFileName(r.Location?.FilePath) == "form.xml"
             && r.Message.Contains("form_managed.xml"));
     }
 

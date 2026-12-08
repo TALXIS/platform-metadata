@@ -118,13 +118,13 @@ public class CmtPackageMutationTests : IDisposable
         Assert.True(new CmtPackageXmlWriter().Save(new CmtPackage(schema, data), directory));
         var package = new CmtPackageXmlReader().LoadDirectory(directory);
 
-        Assert.Empty(package.LoadErrors);
+        Assert.Empty(package.Diagnostics);
         Assert.Equal(ToJson(schema), ToJson(package.Schema));
         Assert.Equal(ToJson(data), ToJson(package.Data!));
         Assert.Empty(new SchemaValidator().ValidateFile(Path.Combine(directory, CmtPackageLayout.SchemaFileName)));
         Assert.Empty(new SchemaValidator().ValidateFile(Path.Combine(directory, CmtPackageLayout.DataFileName)));
-        Assert.DoesNotContain(new CmtDataSchemaValidator().Validate(package.Schema), r => r.Severity == ValidationSeverity.Error);
-        Assert.DoesNotContain(new CmtPackageValidator().Validate(package), r => r.Severity == ValidationSeverity.Error);
+        Assert.DoesNotContain(new CmtDataSchemaValidator().Validate(package.Schema), r => r.Severity == DiagnosticSeverity.Error);
+        Assert.DoesNotContain(new CmtPackageValidator().Validate(package), r => r.Severity == DiagnosticSeverity.Error);
     }
 
     [Fact]

@@ -1,7 +1,7 @@
 using System.Xml;
 using System.Xml.Linq;
 
-namespace TALXIS.Platform.Metadata.DataMigration;
+namespace TALXIS.Platform.Metadata.Serialization.Xml;
 
 /// <summary>
 /// Element insert/remove helpers that keep the indentation of a hand-edited document intact, so patching
@@ -80,6 +80,27 @@ internal static class XmlPatch
         foreach (var value in values) Append(container, new XElement(name, value));
     }
 
+    /// <summary>
+    /// Replaces all of <paramref name="container"/>'s content with <paramref name="children"/>, each on its own line with the
+    /// indentation the old content used.
+    /// </summary>
+    public static void ReplaceChildren(XElement container, IEnumerable<XElement> children)
+    {
+        var replacements = children.ToList();
+        var lineBreaks = container.Nodes().OfType<XText>().Select(text => text.Value).Where(ContainsNewLine).ToList();
+        container.RemoveNodes();
+
+        if (lineBreaks.Count == 0 || replacements.Count == 0)
+        {
+            container.Add(replacements);
+            return;
+        }
+
+        foreach (var child in replacements)
+            container.Add(new XText(lineBreaks[0]), child);
+        container.Add(new XText(lineBreaks[lineBreaks.Count - 1]));
+    }
+
     // The whitespace text (containing a line break) directly before the element, or null.
     private static string? LeadingWhitespace(XElement element)
     {
@@ -88,6 +109,8 @@ internal static class XmlPatch
         var text = ((XText)previous).Value;
         return text.IndexOf('\n') >= 0 ? text : null;
     }
+
+    private static bool ContainsNewLine(string value) => value.IndexOf('\n') >= 0 || value.IndexOf('\r') >= 0;
 
     // CDATA derives from XText but is content, not layout.
     private static bool IsWhitespace(XNode node) =>

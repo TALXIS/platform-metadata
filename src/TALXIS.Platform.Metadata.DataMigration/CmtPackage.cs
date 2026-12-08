@@ -19,17 +19,18 @@ public sealed class CmtPackage
         Data = data;
     }
 
-    /// <summary>The schema (data_schema.xml). Empty when the file could not be loaded; see <see cref="LoadErrors"/>.</summary>
+    /// <summary>The schema (data_schema.xml). Empty when the file could not be loaded; see <see cref="Diagnostics"/>.</summary>
     public CmtDataSchema Schema { get; }
 
     /// <summary>The records (data.xml), or <c>null</c> when no data file was supplied or it could not be loaded.</summary>
     public CmtData? Data { get; }
 
     /// <summary>
-    /// Files that could not be read or parsed, and records or associations skipped because their id is not a
-    /// GUID. A package with load errors is not roundtrip-safe to save: skipped content would be dropped.
+    /// Problems found while reading: files that could not be read or parsed, and records or associations skipped
+    /// because their id is not a GUID. A package with any of them is not roundtrip-safe to save: skipped content
+    /// would be dropped.
     /// </summary>
-    public IReadOnlyList<WorkspaceLoadError> LoadErrors { get; internal set; } = Array.Empty<WorkspaceLoadError>();
+    public IReadOnlyList<Diagnostic> Diagnostics { get; internal set; } = Array.Empty<Diagnostic>();
 
     internal XDocument? SchemaDocument { get; set; }
     internal XDocument? DataDocument { get; set; }

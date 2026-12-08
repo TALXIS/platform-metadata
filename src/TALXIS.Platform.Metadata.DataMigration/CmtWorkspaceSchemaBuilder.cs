@@ -13,9 +13,9 @@ public static class CmtWorkspaceSchemaBuilder
     /// </summary>
     public static CmtSchemaEntity BuildEntity(Workspace metadata, string entityLogicalName, CmtSchemaBuildOptions options, ICollection<string> warnings, CmtDataSchema? target = null)
     {
-        var entity = metadata.FindEntity(entityLogicalName)
+        var entity = metadata.Find(SolutionComponentTypes.Entity, entityLogicalName)
             ?? throw new InvalidOperationException($"The workspace does not declare entity '{entityLogicalName}'.");
 
-        return CmtSchemaBuilder.BuildEntity(entity, metadata.FindRelationshipsForEntity(entityLogicalName), options, warnings, target, metadata.FindEntity);
+        return CmtSchemaBuilder.BuildEntity(entity, metadata.GetComponents(SolutionComponentTypes.EntityRelationship).Where(relationship => relationship.Involves(entityLogicalName)).ToArray(), options, warnings, target, name => metadata.Find(SolutionComponentTypes.Entity, name));
     }
 }

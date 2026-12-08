@@ -52,16 +52,6 @@ public sealed class WorkflowMetadata : MetadataBase, ILocalizedMetadata, IVersio
     public string? XamlFileName { get; set; }
 
     /// <summary>
-    /// Gets or sets the state code.
-    /// </summary>
-    public int? StateCode { get; set; }
-
-    /// <summary>
-    /// Gets or sets the status code.
-    /// </summary>
-    public int? StatusCode { get; set; }
-
-    /// <summary>
     /// Gets or sets whether the process triggers on create.
     /// </summary>
     public bool TriggerOnCreate { get; set; }

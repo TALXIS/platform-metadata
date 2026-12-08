@@ -27,11 +27,6 @@ public sealed class ComponentLayer
     public string? SourceRootPath { get; set; }
 
     /// <summary>
-    /// Gets or sets the optional source document key/path.
-    /// </summary>
-    public string? SourceDocumentKey { get; set; }
-
-    /// <summary>
     /// Gets or sets the caller-defined source project order.
     /// </summary>
     public int SourceOrder { get; set; }
@@ -55,11 +50,6 @@ public sealed class ComponentLayer
     /// Gets or sets the optional solution row identifier when available from Dataverse.
     /// </summary>
     public Guid? SolutionId { get; set; }
-
-    /// <summary>
-    /// Gets or sets the optional supporting solution identifier when available from Dataverse.
-    /// </summary>
-    public Guid? SupportingSolutionId { get; set; }
 
     /// <summary>
     /// Gets or sets the optional Dataverse overwrite time used to order live layers.

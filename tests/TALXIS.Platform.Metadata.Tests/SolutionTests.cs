@@ -100,40 +100,6 @@ public class SolutionTests
     }
 
     [Fact]
-    public void FindRootComponent_ReturnsCorrectComponent()
-    {
-        var solution = new Solution { UniqueName = "MySolution" };
-        var target = new RootComponent { Type = ComponentType.SavedQuery, SchemaName = "activeaccounts" };
-        solution.AddRootComponent(new RootComponent { Type = ComponentType.Entity, SchemaName = "account" });
-        solution.AddRootComponent(target);
-
-        var found = solution.FindRootComponent(ComponentType.SavedQuery, "activeaccounts");
-
-        Assert.Same(target, found);
-    }
-
-    [Fact]
-    public void FindRootComponent_CaseInsensitive()
-    {
-        var solution = new Solution { UniqueName = "MySolution" };
-        var component = new RootComponent { Type = ComponentType.Entity, SchemaName = "Account" };
-        solution.AddRootComponent(component);
-
-        Assert.Same(component, solution.FindRootComponent(ComponentType.Entity, "account"));
-        Assert.Same(component, solution.FindRootComponent(ComponentType.Entity, "ACCOUNT"));
-    }
-
-    [Fact]
-    public void FindRootComponent_UnknownComponent_ReturnsNull()
-    {
-        var solution = new Solution { UniqueName = "MySolution" };
-        solution.AddRootComponent(new RootComponent { Type = ComponentType.Entity, SchemaName = "account" });
-
-        Assert.Null(solution.FindRootComponent(ComponentType.Entity, "nonexistent"));
-        Assert.Null(solution.FindRootComponent(ComponentType.PluginAssembly, "account"));
-    }
-
-    [Fact]
     public void Publisher_Properties_CanBeSetAndRead()
     {
         var publisher = new Publisher
@@ -184,15 +150,4 @@ public class SolutionTests
         Assert.Equal(RootComponentBehavior.DoNotIncludeSubcomponents, component.BehaviorOption);
     }
 
-    [Fact]
-    public void FindRootComponent_WithNullSchemaName()
-    {
-        var solution = new Solution { UniqueName = "MySolution" };
-        var component = new RootComponent { Type = ComponentType.SiteMap, SchemaName = null };
-        solution.AddRootComponent(component);
-
-        var found = solution.FindRootComponent(ComponentType.SiteMap, null);
-
-        Assert.Same(component, found);
-    }
 }

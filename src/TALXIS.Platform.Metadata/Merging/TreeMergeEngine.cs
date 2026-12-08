@@ -126,7 +126,7 @@ public static class TreeMergeEngine
             return candidates[0];
 
         // Try matching by element-specific key attributes
-        foreach (var keySet in ElementMatchKeyRegistry.GetKeySets(name))
+        foreach (var keySet in ElementMatchKeys.GetKeySets(name))
         {
             if (!HasAllKeys(target, keySet)) continue;
 
@@ -260,7 +260,7 @@ public static class TreeMergeEngine
     {
         var name = target.Name;
 
-        foreach (var keySet in ElementMatchKeyRegistry.GetKeySets(name))
+        foreach (var keySet in ElementMatchKeys.GetKeySets(name))
         {
             if (!HasAllKeys(target, keySet)) continue;
 

@@ -7,7 +7,7 @@ using TALXIS.Platform.Metadata.Solutions;
 /// </summary>
 public interface IComponentMerger
 {
-    ComponentType ComponentType { get; }
+    SolutionComponentType ComponentType { get; }
 
     /// <summary>
     /// Merges ordered layers (base first, customizations on top) into a single metadata object.

@@ -241,32 +241,6 @@ public class TreeMergeEngineTests
         Assert.Equal("false", result.Children[0].GetAttribute("enabled"));
     }
 
-    [Fact]
-    public void Merge_UsesCustomRegisteredKeys()
-    {
-        ElementMatchKeyRegistry.Register("customNode", new[] { "logicalName", "variant" });
-        var baseTree = Node("root",
-            Node("customNode", new Dictionary<string, string>
-            {
-                ["logicalName"] = "account",
-                ["variant"] = "main",
-                ["value"] = "base"
-            }));
-        var modified = Node("customNode", new Dictionary<string, string>
-        {
-            ["logicalName"] = "account",
-            ["variant"] = "main",
-            ["value"] = "layer"
-        });
-        modified.Action = MergeAction.Modified;
-        var layer = Node("root", modified);
-
-        var result = TreeMergeEngine.Merge(baseTree, layer);
-
-        Assert.Single(result.Children);
-        Assert.Equal("layer", result.Children[0].GetAttribute("value"));
-    }
-
     // --- Helpers ---
 
     private static MergeableNode Node(string name, params MergeableNode[] children)

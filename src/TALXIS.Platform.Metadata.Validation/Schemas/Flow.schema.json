@@ -1,57 +1,31 @@
 {
-    "$schema": "http://json-schema.org/draft-07/schema#",
-    "title": "Power Automate Schema",
-    "type": "object",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Power Automate Schema",
+  "$comment": "The FLOW rules check the shape of properties, connectionReferences, definition, triggers and actions; this schema checks only what they do not.",
+  "type": "object",
+  "properties": {
     "properties": {
-        "properties": {
-            "type": "object",
-            "properties": {
-                "connectionReferences": {
-                    "type": "object",
-                    "properties": {},
-                    "required": []
-                },
-                "definition": {
-                    "type": "object",
-                    "properties": {
-                        "$schema": {
-                            "type": "string"
-                        },
-                        "contentVersion": {
-                            "type": "string"
-                        },
-                        "parameters": {
-                            "type": "object",
-                            "properties": {},
-                            "required": []
-                        },
-                        "triggers": {
-                            "type": "object",
-                            "properties": {},
-                            "required": []
-                        },
-                        "actions": {
-                            "type": "object",
-                            "properties": {},
-                            "required": []
-                        }
-                    },
-                    "required": [
-                        "parameters",
-                        "triggers",
-                        "actions"
-                    ]
-                }
+      "properties": {
+        "definition": {
+          "properties": {
+            "$schema": {
+              "type": "string"
             },
-            "required": [
-                "definition"
-            ]
-        },
-        "schemaVersion": {
-            "type": "string"
+            "contentVersion": {
+              "type": "string"
+            },
+            "parameters": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "parameters"
+          ]
         }
+      }
     },
-    "required": [
-        "properties"
-    ]
+    "schemaVersion": {
+      "type": "string"
+    }
+  }
 }

@@ -7,8 +7,7 @@ namespace TALXIS.Platform.Metadata.Validation;
 /// </summary>
 public static class ValidationDiagnostics
 {
-    /// <summary>Finding produced by a rule that has not been assigned a code yet.</summary>
-    public const string Unclassified = "TXM000";
+    // TXM000 was the code of findings without a rule. Every finding has its own code now; TXM000 is not reused.
 
     /// <summary>A root component declared in Solution.xml has no matching component file in the solution.</summary>
     public const string RootComponentFileAbsent = "TXM001";
@@ -144,4 +143,37 @@ public static class ValidationDiagnostics
     /// validator does not know yet; a misspelt root element of a known component also lands here.
     /// </summary>
     public const string SchemaNotFound = "TXM037";
+
+    /// <summary>
+    /// Checking the loaded model failed unexpectedly. The message names the exception; the model's other findings may be
+    /// missing.
+    /// </summary>
+    public const string ModelCheckFailed = "TXM038";
+
+    /// <summary>Two different components use the same GUID.</summary>
+    public const string DuplicateGuid = "TXM039";
+
+    /// <summary>A JSON file does not match the JSON schema that applies to it.</summary>
+    public const string JsonSchemaViolation = "TXM040";
+
+    /// <summary>An XML file does not match the XSD that applies to it. The XSD decides whether it is an error or a warning.</summary>
+    public const string XmlSchemaViolation = "TXM041";
+
+    /// <summary>A one-to-many relationship is declared but has no definition: no entity or column on either side.</summary>
+    public const string RelationshipUndefined = "TXM042";
+
+    /// <summary>
+    /// A relationship names a column that its entity does not define. A warning when the entity is a shell in this
+    /// solution or another solution in the workspace defines the column; an error otherwise.
+    /// </summary>
+    public const string RelationshipColumnUndefined = "TXM043";
+
+    /// <summary>The referencing column of a one-to-many relationship is of a type that cannot back a relationship.</summary>
+    public const string RelationshipColumnNotLookup = "TXM044";
+
+    /// <summary>A many-to-many relationship is missing one of its entity names or its intersect entity name.</summary>
+    public const string ManyToManyNameMissing = "TXM045";
+
+    /// <summary>A custom lookup column has no one-to-many relationship in this solution.</summary>
+    public const string LookupWithoutRelationship = "TXM046";
 }

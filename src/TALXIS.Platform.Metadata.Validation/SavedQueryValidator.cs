@@ -17,22 +17,11 @@ public sealed class SavedQueryValidator
 
     /// <summary>Validates a file on disk; files that are not saved queries are skipped.</summary>
     /// <param name="filePath">Path to the XML file.</param>
-    public IReadOnlyList<ValidationResult> ValidateFile(string filePath)
+    public IReadOnlyList<Diagnostic> ValidateFile(string filePath)
     {
-        if (!File.Exists(filePath)) return WorkspaceFiles.NotFound(filePath);
-
-        try
-        {
-            // Most workspace files are not views: read only the root element's name before loading the whole file.
-            if (RootName(filePath) != SavedQueries) return Array.Empty<ValidationResult>();
-            // Whitespace between CDATA sections is part of the stored query; without PreserveWhitespace it is dropped.
-            return ValidateXml(XDocument.Load(filePath, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace), filePath);
-        }
-        catch (XmlException)
-        {
-            // Malformed XML is already reported by the schema validation stage.
-            return Array.Empty<ValidationResult>();
-        }
+        var results = new List<Diagnostic>();
+        var document = SourceFiles.TryLoadXml(filePath, results);
+        return document == null ? results : ValidateXml(document, filePath);
     }
 
     /// <summary>Validates an in-memory document. Documents whose root is not &lt;savedqueries&gt; are skipped.</summary>
@@ -41,14 +30,14 @@ public sealed class SavedQueryValidator
     /// so that whitespace between a query's CDATA sections is kept.
     /// </param>
     /// <param name="sourcePath">File path reported on findings.</param>
-    public IReadOnlyList<ValidationResult> ValidateXml(XDocument document, string? sourcePath = null)
+    public IReadOnlyList<Diagnostic> ValidateXml(XDocument document, string? sourcePath = null)
     {
         if (document == null) throw new ArgumentNullException(nameof(document));
-        if (document.Root?.Name != SavedQueries) return Array.Empty<ValidationResult>();
+        if (document.Root?.Name != SavedQueries) return Array.Empty<Diagnostic>();
 
-        var results = new List<ValidationResult>();
+        var results = new List<Diagnostic>();
         foreach (var fetchXml in document.Root.Elements("savedquery").Elements("fetchxml"))
-            results.AddRange(Check(fetchXml, sourcePath ?? string.Empty).Select(DiagnosticFindings.ToResult));
+            results.AddRange(Check(fetchXml, sourcePath ?? string.Empty));
 
         return results;
     }
@@ -95,12 +84,5 @@ public sealed class SavedQueryValidator
             : null;
         return new Diagnostic(QueryDiagnosticCodes.InvalidSyntax, DiagnosticSeverity.Error,
             $"The <fetchxml> holds {what} next to <{query.Name}>. It holds one FetchXML document and nothing else.", location);
-    }
-
-    private static XName? RootName(string filePath)
-    {
-        var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null };
-        using var reader = XmlReader.Create(filePath, settings);
-        return reader.MoveToContent() == XmlNodeType.Element ? XName.Get(reader.LocalName, reader.NamespaceURI) : null;
     }
 }

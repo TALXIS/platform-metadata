@@ -2,11 +2,11 @@ namespace TALXIS.Platform.Metadata.Merging;
 
 /// <summary>
 /// Provides element-specific key sets used to match mergeable tree nodes across solution layers.
-/// Each inner array represents a key set whose attributes must all match.
+/// Each inner array represents a key set whose attributes must all match. The table follows Dataverse's form, site map,
+/// app module and ribbon merging, so it is fixed.
 /// </summary>
-public static class ElementMatchKeyRegistry
+internal static class ElementMatchKeys
 {
-    private static readonly object SyncRoot = new();
     private static readonly Dictionary<string, IReadOnlyList<IReadOnlyList<string>>> KeySets =
         new(StringComparer.OrdinalIgnoreCase)
         {
@@ -35,32 +35,8 @@ public static class ElementMatchKeyRegistry
     private static readonly IReadOnlyList<IReadOnlyList<string>> DefaultKeySets =
         KeySetsFor(K("id"), K("Id"), K("name"), K("Name"), K("ordinalvalue"));
 
-    public static IReadOnlyList<IReadOnlyList<string>> GetKeySets(string elementName)
-    {
-        lock (SyncRoot)
-        {
-            return KeySets.TryGetValue(elementName, out var keySets)
-                ? keySets
-                : DefaultKeySets;
-        }
-    }
-
-    public static void Register(string elementName, params string[][] keySets)
-    {
-        if (string.IsNullOrWhiteSpace(elementName))
-            throw new ArgumentException("Element name must not be empty.", nameof(elementName));
-        if (keySets.Length == 0)
-            throw new ArgumentException("At least one key set is required.", nameof(keySets));
-        if (keySets.Any(static keySet => keySet.Length == 0 || keySet.Any(string.IsNullOrWhiteSpace)))
-            throw new ArgumentException("Key sets must not contain empty keys.", nameof(keySets));
-
-        lock (SyncRoot)
-        {
-            KeySets[elementName] = keySets
-                .Select(static keySet => keySet.ToArray())
-                .ToArray();
-        }
-    }
+    public static IReadOnlyList<IReadOnlyList<string>> GetKeySets(string elementName) =>
+        KeySets.TryGetValue(elementName, out var keySets) ? keySets : DefaultKeySets;
 
     private static string[] K(params string[] keys) => keys;
 

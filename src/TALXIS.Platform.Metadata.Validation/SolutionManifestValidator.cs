@@ -42,11 +42,11 @@ public sealed class SolutionManifestValidator
     /// </summary>
     /// <param name="workspace">Loaded workspace.</param>
     /// <returns>Findings, ordered per solution.</returns>
-    public IReadOnlyList<ValidationResult> Validate(Workspace workspace)
+    public IReadOnlyList<Diagnostic> Validate(Workspace workspace)
     {
         if (workspace == null) throw new ArgumentNullException(nameof(workspace));
 
-        var results = new List<ValidationResult>();
+        var results = new List<Diagnostic>();
         var loaded = BuildLoadedComponentIndex(workspace);
 
         // The loaded index is workspace-wide, so "on disk but undeclared" can only be decided when a
@@ -70,34 +70,29 @@ public sealed class SolutionManifestValidator
         return results;
     }
 
-    private static void ValidateStepAssemblyReferences(Workspace workspace, List<ValidationResult> results)
+    private static void ValidateStepAssemblyReferences(Workspace workspace, List<Diagnostic> results)
     {
-        if (workspace.SdkMessageProcessingSteps.Count == 0) return;
+        if (workspace.GetComponents(SolutionComponentTypes.SdkMessageProcessingStep).Count == 0) return;
 
         var assemblies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var pluginAssembly in workspace.PluginAssemblies)
+        foreach (var pluginAssembly in workspace.GetComponents(SolutionComponentTypes.PluginAssembly))
         {
             if (pluginAssembly.Name != null) assemblies.Add(Normalize(ComponentType.PluginAssembly, pluginAssembly.Name));
             if (pluginAssembly.FullName != null) assemblies.Add(Normalize(ComponentType.PluginAssembly, pluginAssembly.FullName));
         }
 
-        foreach (var step in workspace.SdkMessageProcessingSteps)
+        foreach (var step in workspace.GetComponents(SolutionComponentTypes.SdkMessageProcessingStep))
         {
             var assemblyName = GetStepAssemblySimpleName(step.PluginTypeName);
             if (assemblyName == null) continue;
             if (assemblyName.StartsWith("Microsoft.", StringComparison.OrdinalIgnoreCase)) continue;
             if (assemblies.Contains(assemblyName)) continue;
 
-            results.Add(DiagnosticFindings.At(
-                ValidationSeverity.Warning,
+            results.Add(Diagnostic.Warning(ValidationDiagnostics.StepAssemblyNotInSolution,
                 $"SdkMessageProcessingStep '{step.Name ?? step.SdkMessageProcessingStepId}' references plugin assembly " +
                 $"'{assemblyName}' that is not part of this source. If the assembly ships from another solution, " +
                 "make sure that solution is imported first; otherwise the step registration fails on import.",
-                step.Source) with
-            {
-                Stage = ValidationStage.SolutionManifest,
-                Code = ValidationDiagnostics.StepAssemblyNotInSolution
-            });
+                step.Source));
         }
     }
 
@@ -115,17 +110,18 @@ public sealed class SolutionManifestValidator
     private static Dictionary<ComponentType, HashSet<string>> BuildLoadedComponentIndex(Workspace workspace)
     {
         var index = new Dictionary<ComponentType, HashSet<string>>();
+        // A component type is named as Dataverse names its type code.
         foreach (var component in workspace.EnumerateLayerComponents())
         {
-            if (string.IsNullOrWhiteSpace(component.ObjectId)) continue;
-            Add(index, component.Type, component.ObjectId);
+            if (Enum.TryParse<ComponentType>(component.Identity.TypeName, out var type))
+                Add(index, type, component.Identity.Key);
         }
 
         // Manifests declare these types by schema name while the descriptors carry ids,
         // so both identities must be present in the index.
-        foreach (var webResource in workspace.WebResources)
+        foreach (var webResource in workspace.GetComponents(SolutionComponentTypes.WebResource))
             Add(index, ComponentType.WebResource, webResource.Name);
-        foreach (var pluginAssembly in workspace.PluginAssemblies)
+        foreach (var pluginAssembly in workspace.GetComponents(SolutionComponentTypes.PluginAssembly))
         {
             Add(index, ComponentType.PluginAssembly, pluginAssembly.Name);
             Add(index, ComponentType.PluginAssembly, pluginAssembly.FullName);
@@ -143,8 +139,7 @@ public sealed class SolutionManifestValidator
         Dictionary<ComponentType, HashSet<string>> loaded)
     {
         var solutionFile = solution.Source?.FilePath;
-        var otherDir = solutionFile == null ? null : Path.GetDirectoryName(solutionFile);
-        var root = otherDir == null ? null : Path.GetDirectoryName(otherDir);
+        var root = solutionFile == null ? null : SolutionPackagerLayout.SolutionRootOf(solutionFile);
         if (root == null || !Directory.Exists(root)) return loaded;
 
         var index = loaded.ToDictionary(
@@ -186,31 +181,12 @@ public sealed class SolutionManifestValidator
     private static bool IsScriptLibraryCandidate(ComponentType type, string identity) =>
         type == ComponentType.WebResource && identity.EndsWith(".js", StringComparison.OrdinalIgnoreCase);
 
-    private static string? TryReadFormId(string filePath)
-    {
-        try
-        {
-            return XDocument.Load(filePath).Root?.Element("FormId")?.Value;
-        }
-        catch (System.Xml.XmlException)
-        {
-            return null;
-        }
-    }
+    // Files the reader already reported, or skipped as not its own, are only looked into here.
+    private static XElement? TryLoadRoot(string filePath) => SourceFiles.TryLoadXml(filePath, new List<Diagnostic>())?.Root;
 
-    private static string? TryReadEntityName(string filePath)
-    {
-        try
-        {
-            var root = XDocument.Load(filePath).Root;
-            return root?.Element("EntityInfo")?.Element("entity")?.Attribute("Name")?.Value
-                ?? root?.Element("Name")?.Value;
-        }
-        catch (System.Xml.XmlException)
-        {
-            return null;
-        }
-    }
+    private static string? TryReadFormId(string filePath) => TryLoadRoot(filePath)?.Element("FormId")?.Value;
+
+    private static string? TryReadEntityName(string filePath) => TryLoadRoot(filePath) is { } root ? SolutionPackagerLayout.EntityName(root) : null;
 
     private static void Add(Dictionary<ComponentType, HashSet<string>> index, ComponentType type, string? identity)
     {
@@ -228,7 +204,7 @@ public sealed class SolutionManifestValidator
     private static void ValidateDeclaredComponentsExist(
         Solution solution,
         Dictionary<ComponentType, HashSet<string>> loaded,
-        List<ValidationResult> results)
+        List<Diagnostic> results)
     {
         foreach (var rootComponent in solution.RootComponents)
         {
@@ -240,22 +216,17 @@ public sealed class SolutionManifestValidator
 
             if (loaded.TryGetValue(rootComponent.Type, out var identifiers) && identifiers.Contains(identity)) continue;
 
-            results.Add(DiagnosticFindings.At(
-                ValidationSeverity.Error,
+            results.Add(Diagnostic.Error(ValidationDiagnostics.RootComponentFileAbsent,
                 $"Solution '{solution.UniqueName}' declares a {rootComponent.Type} root component '{identity}' " +
                 "that has no matching file in the solution. The packager fails, or the import succeeds with the component silently absent.",
-                solution.Source) with
-            {
-                Stage = ValidationStage.SolutionManifest,
-                Code = ValidationDiagnostics.RootComponentFileAbsent
-            });
+                solution.Source));
         }
     }
 
     private static void ValidateComponentsAreDeclared(
         Solution solution,
         Dictionary<ComponentType, HashSet<string>> loaded,
-        List<ValidationResult> results)
+        List<Diagnostic> results)
     {
         var declared = new Dictionary<ComponentType, HashSet<string>>();
         foreach (var rootComponent in solution.RootComponents)
@@ -283,15 +254,10 @@ public sealed class SolutionManifestValidator
                 if (inManifest != null && inManifest.Contains(identity)) continue;
                 if (IsScriptLibraryCandidate(type, identity)) continue;
 
-                results.Add(DiagnosticFindings.At(
-                    ValidationSeverity.Warning,
-                    $"{type} '{identity}' exists in the solution source but is not declared as a root component " +
+                results.Add(Diagnostic.Warning(ValidationDiagnostics.ComponentNotDeclaredAsRootComponent,
+                $"{type} '{identity}' exists in the solution source but is not declared as a root component " +
                     $"in solution '{solution.UniqueName}'. It will not be part of the exported solution.",
-                    solution.Source) with
-                {
-                    Stage = ValidationStage.SolutionManifest,
-                    Code = ValidationDiagnostics.ComponentNotDeclaredAsRootComponent
-                });
+                solution.Source));
             }
         }
     }
@@ -303,7 +269,7 @@ public sealed class SolutionManifestValidator
     /// such as a Code App's CanvasApp root component - one generated artifact (schema entry,
     /// .meta.xml, package folder) silently overwrites another's.
     /// </summary>
-    private static void ValidateNoDuplicateRootComponents(Solution solution, List<ValidationResult> results)
+    private static void ValidateNoDuplicateRootComponents(Solution solution, List<Diagnostic> results)
     {
         // Dataverse schema names are case-insensitive, so two declarations differing only by
         // casing still collide - the case-insensitive key keeps the first-seen casing, which is
@@ -329,16 +295,11 @@ public sealed class SolutionManifestValidator
             {
                 if (identityEntry.Value <= 1) continue;
 
-                results.Add(DiagnosticFindings.At(
-                    ValidationSeverity.Error,
-                    $"Solution '{solution.UniqueName}' declares {identityEntry.Value} {typeEntry.Key} root components with the same identity '{identityEntry.Key}'. " +
+                results.Add(Diagnostic.Error(ValidationDiagnostics.DuplicateRootComponent,
+                $"Solution '{solution.UniqueName}' declares {identityEntry.Value} {typeEntry.Key} root components with the same identity '{identityEntry.Key}'. " +
                     "On import they collapse into a single component, and build-time generated artifacts overwrite each other. " +
                     "Remove the duplicate declaration, or rename one of the components so identities stay unique.",
-                    solution.Source) with
-                {
-                    Stage = ValidationStage.SolutionManifest,
-                    Code = ValidationDiagnostics.DuplicateRootComponent
-                });
+                solution.Source));
             }
         }
     }
@@ -354,14 +315,14 @@ public sealed class SolutionManifestValidator
     private static string? GetDeclaredIdentity(RootComponent rootComponent)
     {
         if (rootComponent.Id.HasValue) return rootComponent.Id.Value.ToString();
-        if (!string.IsNullOrWhiteSpace(rootComponent.SchemaName)) return rootComponent.SchemaName!.Trim().Trim('{', '}');
+        if (!string.IsNullOrWhiteSpace(rootComponent.SchemaName)) return ComponentIdentity.NormalizeKey(rootComponent.SchemaName!);
         
         return null;
     }
 
     private static string Normalize(ComponentType type, string value)
     {
-        var normalized = value.Trim().Trim('{', '}');
+        var normalized = ComponentIdentity.NormalizeKey(value);
 
         // Plugin assemblies are declared by full assembly name whose Version is stamped at build
         // time, so only the simple name is stable enough to compare.

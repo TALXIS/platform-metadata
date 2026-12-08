@@ -14,7 +14,6 @@ namespace TALXIS.Platform.Metadata.Serialization.Xml;
 /// </summary>
 public sealed class XmlWorkspaceWriter
 {
-    private static readonly XNamespace Xsi = "http://www.w3.org/2001/XMLSchema-instance";
 
     /// <summary>
     /// Writes a workspace to disk in SolutionPackager XML format.
@@ -95,101 +94,29 @@ public sealed class XmlWorkspaceWriter
 
     private static Workspace CreateSolutionExportWorkspace(Workspace workspace, Solution solution, string sourceRoot)
     {
-        var exportWorkspace = new Workspace(sourceRoot);
+        var exportWorkspace = new Workspace(sourceRoot, workspace.Types);
         exportWorkspace.AddSolution(solution);
-        exportWorkspace.CopyOriginalDocumentsFrom(workspace);
+        XmlSourceDocuments.CopyShared(workspace, exportWorkspace);
 
         foreach (var snapshot in workspace.ComponentSourceSnapshots.Where(source =>
             string.Equals(source.SourceSolutionUniqueName, solution.UniqueName, StringComparison.OrdinalIgnoreCase)))
         {
-            if (snapshot.Metadata != null)
-                AddMetadata(exportWorkspace, snapshot.Metadata);
+            if (snapshot.Metadata == null) continue;
+            var type = workspace.Types.Find(snapshot.Identity.TypeName)
+                ?? throw new InvalidOperationException($"Cannot export a component of the unregistered type '{snapshot.Identity.TypeName}'.");
+            exportWorkspace.Add(type, snapshot.Metadata);
         }
 
         return exportWorkspace;
     }
 
-    private static void AddMetadata(Workspace workspace, MetadataBase metadata)
-    {
-        switch (metadata)
-        {
-            case EntityMetadata entity:
-                workspace.AddEntity(entity);
-                break;
-            case OptionSetMetadata optionSet:
-                workspace.AddGlobalOptionSet(optionSet);
-                break;
-            case RelationshipMetadata relationship:
-                workspace.AddRelationship(relationship);
-                break;
-            case FormMetadata form:
-                workspace.AddForm(form);
-                break;
-            case SavedQueryMetadata view:
-                workspace.AddView(view);
-                break;
-            case PluginAssemblyMetadata pluginAssembly:
-                workspace.AddPluginAssembly(pluginAssembly);
-                break;
-            case SdkMessageProcessingStepMetadata step:
-                workspace.AddSdkMessageProcessingStep(step);
-                break;
-            case SecurityRoleMetadata securityRole:
-                workspace.AddSecurityRole(securityRole);
-                break;
-            case AppModuleMetadata appModule:
-                workspace.AddAppModule(appModule);
-                break;
-            case SiteMapMetadata siteMap:
-                workspace.AddSiteMap(siteMap);
-                break;
-            case WebResourceMetadata webResource:
-                workspace.AddWebResource(webResource);
-                break;
-            case WorkflowMetadata workflow:
-                workspace.AddWorkflow(workflow);
-                break;
-            case RibbonMetadata ribbon:
-                workspace.AddRibbon(ribbon);
-                break;
-            case FlowDefinitionMetadata flowDefinition:
-                workspace.AddFlowDefinition(flowDefinition);
-                break;
-            case GenericComponentMetadata genericComponent:
-                workspace.AddGenericComponent(genericComponent);
-                break;
-            default:
-                throw new InvalidOperationException($"Cannot export source-owned component of type '{metadata.GetType().FullName}'.");
-        }
-    }
-
-    /// <summary>
-    /// Writes only the Solution.xml manifest of one solution to the output path,
-    /// patching the original document when the workspace holds one.
-    /// </summary>
-    /// <param name="workspace">Workspace holding the solution and its roundtrip documents.</param>
-    /// <param name="solutionUniqueName">Unique name of the solution to write.</param>
-    /// <param name="outputPath">Root directory of the target SolutionPackager project.</param>
-    public void WriteSolutionManifest(Workspace workspace, string solutionUniqueName, string outputPath)
-    {
-        if (workspace == null) throw new ArgumentNullException(nameof(workspace));
-        if (string.IsNullOrWhiteSpace(solutionUniqueName)) throw new ArgumentException("Solution unique name is required.", nameof(solutionUniqueName));
-        if (outputPath == null) throw new ArgumentNullException(nameof(outputPath));
-
-        var solution = workspace.FindSolution(solutionUniqueName)
-            ?? throw new InvalidOperationException($"Solution '{solutionUniqueName}' is not loaded in the workspace.");
-
-        WriteSolutionManifest(solution, outputPath, workspace);
-    }
-
     private void WriteSolutionManifest(Solution solution, string outputPath, Workspace workspace)
     {
-        var otherDir = Path.Combine(outputPath, "Other");
-        Directory.CreateDirectory(otherDir);
-        var filePath = Path.Combine(otherDir, "Solution.xml");
+        var filePath = SolutionPackagerLayout.ManifestPath(outputPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
 
-        var originalKey = Workspace.GetSolutionDocumentKey(solution.UniqueName);
-        var original = workspace.OriginalDocuments.TryGetValue(originalKey, out var origDoc)
+        var originalKey = XmlSourceDocuments.SolutionKey(solution.UniqueName);
+        var original = XmlSourceDocuments.SharedOf(workspace).TryGetValue(originalKey, out var origDoc)
             ? origDoc
             : null;
 
@@ -241,18 +168,22 @@ public sealed class XmlWorkspaceWriter
         var rootComponents = manifest.Element("RootComponents");
         if (rootComponents != null)
         {
-            ReplaceChildElementsPreservingWhitespace(rootComponents, solution.RootComponents.Select(rc =>
-            {
-                var rcEl = new XElement("RootComponent",
-                    new XAttribute("type", ((int)rc.Type).ToString()));
-                if (rc.SchemaName != null)
-                    rcEl.Add(new XAttribute("schemaName", rc.SchemaName));
-                if (rc.Id.HasValue)
-                    rcEl.Add(new XAttribute("id", $"{{{rc.Id.Value}}}"));
-                rcEl.Add(new XAttribute("behavior", rc.Behavior.ToString()));
-                return rcEl;
-            }));
+            XmlPatch.ReplaceChildren(rootComponents, solution.RootComponents.Select(BuildRootComponent));
         }
+    }
+
+    // SolutionPackager names form, view and step files by their id in braces.
+    private static string BracedIdFileName(string id) => (id.StartsWith("{", StringComparison.Ordinal) ? id : "{" + id + "}") + ".xml";
+
+    private static XElement BuildRootComponent(RootComponent rootComponent)
+    {
+        var element = new XElement("RootComponent", new XAttribute("type", ((int)rootComponent.Type).ToString()));
+        if (rootComponent.SchemaName != null)
+            element.Add(new XAttribute("schemaName", rootComponent.SchemaName));
+        if (rootComponent.Id.HasValue)
+            element.Add(new XAttribute("id", rootComponent.Id.Value.ToString("B")));
+        element.Add(new XAttribute("behavior", rootComponent.Behavior.ToString()));
+        return element;
     }
 
     private static XDocument BuildSolutionFromScratch(Solution solution)
@@ -276,19 +207,7 @@ public sealed class XmlWorkspaceWriter
             manifest.Add(pubEl);
         }
 
-        var rootComponents = new XElement("RootComponents");
-        foreach (var rc in solution.RootComponents)
-        {
-            var rcEl = new XElement("RootComponent",
-                new XAttribute("type", ((int)rc.Type).ToString()));
-            if (rc.SchemaName != null)
-                rcEl.Add(new XAttribute("schemaName", rc.SchemaName));
-            if (rc.Id.HasValue)
-                rcEl.Add(new XAttribute("id", $"{{{rc.Id.Value}}}"));
-            rcEl.Add(new XAttribute("behavior", rc.Behavior.ToString()));
-            rootComponents.Add(rcEl);
-        }
-        manifest.Add(rootComponents);
+        manifest.Add(new XElement("RootComponents", solution.RootComponents.Select(BuildRootComponent)));
         manifest.Add(new XElement("MissingDependencies"));
 
         var root = new XElement("ImportExportXml",
@@ -296,7 +215,7 @@ public sealed class XmlWorkspaceWriter
             new XAttribute("SolutionPackageVersion", "9.1"),
             new XAttribute("languagecode", "1033"),
             new XAttribute("generatedBy", "CrmLive"),
-            new XAttribute(XNamespace.Xmlns + "xsi", Xsi.NamespaceName),
+            new XAttribute(XNamespace.Xmlns + "xsi", XmlNamespaces.Xsi.NamespaceName),
             manifest);
 
         return new XDocument(new XDeclaration("1.0", "utf-8", null), root);
@@ -304,14 +223,13 @@ public sealed class XmlWorkspaceWriter
 
     private void WriteEntities(Workspace workspace, string outputPath)
     {
-        foreach (var entity in workspace.Entities)
+        foreach (var entity in workspace.GetComponents(SolutionComponentTypes.Entity))
         {
             var entityDir = Path.Combine(outputPath, "Entities", entity.LogicalName);
             Directory.CreateDirectory(entityDir);
             var filePath = Path.Combine(entityDir, "Entity.xml");
 
-            var key = $"Entity:{entity.LogicalName}";
-            var original = workspace.OriginalDocuments.TryGetValue(key, out var origDoc)
+            var original = XmlSourceDocuments.TryGet(entity, out var origDoc)
                 ? origDoc
                 : null;
 
@@ -408,7 +326,7 @@ public sealed class XmlWorkspaceWriter
         SetElementValueIfExists(attrEl, "RequiredLevel", RequiredLevelXml.ToXmlValue(attr.RequiredLevel));
 
         // Owner and customer columns are lookups in the model; their kind lives only in the type name.
-        var lookupType = attr is LookupAttributeMetadata ? GetXmlTypeName(attr) : null;
+        var lookupType = attr is LookupAttributeMetadata ? AttributeXml.ToXmlValue(attr.AttributeType) : null;
         if (lookupType != null && !string.Equals(attrEl.Element("Type")?.Value, lookupType, StringComparison.OrdinalIgnoreCase))
             SetElementValueIfExists(attrEl, "Type", lookupType);
 
@@ -424,8 +342,7 @@ public sealed class XmlWorkspaceWriter
     {
         if (value == null) return;
 
-        var current = attrEl.Element(elementName)?.Value;
-        if (value.Value ? current is "1" or "true" : current is "0" or "false") return;
+        if (AttributeXml.ParseBit(attrEl.Element(elementName)?.Value) == value) return;
 
         attrEl.SetElementValue(elementName, value.Value ? "1" : "0");
     }
@@ -458,7 +375,7 @@ public sealed class XmlWorkspaceWriter
         entityInfoEl.Add(new XElement("ChangeTrackingEnabled", entity.ChangeTrackingEnabled ? "1" : "0"));
 
         var root = new XElement("Entity",
-            new XAttribute(XNamespace.Xmlns + "xsi", Xsi.NamespaceName),
+            new XAttribute(XNamespace.Xmlns + "xsi", XmlNamespaces.Xsi.NamespaceName),
             new XElement("Name",
                 new XAttribute("LocalizedName", displayName),
                 new XAttribute("OriginalName", displayName),
@@ -476,7 +393,7 @@ public sealed class XmlWorkspaceWriter
         var attrEl = new XElement("attribute",
             new XAttribute("PhysicalName", physicalName));
 
-        var typeStr = GetXmlTypeName(attr);
+        var typeStr = AttributeXml.ToXmlValue(attr.AttributeType);
         attrEl.Add(new XElement("Type", typeStr));
         attrEl.Add(new XElement("Name", attr.LogicalName));
         attrEl.Add(new XElement("LogicalName", attr.LogicalName));
@@ -544,13 +461,7 @@ public sealed class XmlWorkspaceWriter
             case DateTimeAttributeMetadata dt:
                 var fmt = dt.Format == DateTimeFormat.DateOnly ? "dateonly" : "datetime";
                 attrEl.Add(new XElement("Format", fmt));
-                var behavior = dt.DateTimeBehavior switch
-                {
-                    DateTimeBehavior.DateOnly => "1",
-                    DateTimeBehavior.TimeZoneIndependent => "2",
-                    _ => "0"
-                };
-                attrEl.Add(new XElement("Behavior", behavior));
+                attrEl.Add(new XElement("Behavior", AttributeXml.ToXmlValue(dt.DateTimeBehavior)));
                 break;
             case LookupAttributeMetadata:
                 attrEl.Add(new XElement("LookupStyle", "single"));
@@ -559,49 +470,18 @@ public sealed class XmlWorkspaceWriter
         }
     }
 
-    private static string GetXmlTypeName(AttributeMetadata attr)
-    {
-        if (attr is LookupAttributeMetadata lookup)
-            return lookup.LookupKind switch { LookupKind.Owner => "owner", LookupKind.Customer => "customer", _ => "lookup" };
-
-        return attr.AttributeType switch
-        {
-            AttributeType.String => "nvarchar",
-            AttributeType.Memo => "memo",
-            AttributeType.Integer => "int",
-            AttributeType.BigInt => "bigint",
-            AttributeType.Decimal => "decimal",
-            AttributeType.Double => "float",
-            AttributeType.Money => "money",
-            AttributeType.Boolean => "bit",
-            AttributeType.DateTime => "datetime",
-            AttributeType.Lookup => "lookup",
-            AttributeType.Uniqueidentifier => "uniqueidentifier",
-            AttributeType.Picklist => "picklist",
-            AttributeType.State => "state",
-            AttributeType.Status => "status",
-            AttributeType.MultiSelectPicklist => "multiselectpicklist",
-            AttributeType.Image => "image",
-            AttributeType.File => "file",
-            AttributeType.PartyList => "partylist",
-            AttributeType.Virtual => "virtual",
-            _ => "nvarchar"
-        };
-    }
-
     private void WriteGlobalOptionSets(Workspace workspace, string outputPath)
     {
-        if (workspace.GlobalOptionSets.Count == 0) return;
+        if (workspace.GetComponents(SolutionComponentTypes.OptionSet).Count == 0) return;
 
         var optionSetsDir = Path.Combine(outputPath, "OptionSets");
         Directory.CreateDirectory(optionSetsDir);
 
-        foreach (var optionSet in workspace.GlobalOptionSets)
+        foreach (var optionSet in workspace.GetComponents(SolutionComponentTypes.OptionSet))
         {
             var filePath = Path.Combine(optionSetsDir, $"{optionSet.Name}.xml");
 
-            var key = $"OptionSet:{optionSet.Name}";
-            var original = workspace.OriginalDocuments.TryGetValue(key, out var origDoc)
+            var original = XmlSourceDocuments.TryGet(optionSet, out var origDoc)
                 ? origDoc
                 : null;
 
@@ -655,7 +535,7 @@ public sealed class XmlWorkspaceWriter
                     existingOptions[val] = optEl;
             }
 
-            ReplaceChildElementsPreservingWhitespace(optionsEl, optionSet.Options.Select(opt =>
+            XmlPatch.ReplaceChildren(optionsEl, optionSet.Options.Select(opt =>
             {
                 if (existingOptions.TryGetValue(opt.Value, out var existingEl))
                 {
@@ -679,7 +559,7 @@ public sealed class XmlWorkspaceWriter
         var root = new XElement("optionset",
             new XAttribute("Name", optionSet.Name),
             new XAttribute("localizedName", optionSet.DisplayName.Default ?? optionSet.Name),
-            new XAttribute(XNamespace.Xmlns + "xsi", Xsi.NamespaceName));
+            new XAttribute(XNamespace.Xmlns + "xsi", XmlNamespaces.Xsi.NamespaceName));
 
         root.Add(new XElement("OptionSetType", "picklist"));
         root.Add(new XElement("IsGlobal", optionSet.IsGlobal ? "1" : "0"));
@@ -714,26 +594,26 @@ public sealed class XmlWorkspaceWriter
 
     private void WriteRelationships(Workspace workspace, string outputPath)
     {
-        var original = workspace.OriginalDocuments.TryGetValue("Relationships.xml", out var origDoc)
+        var original = XmlSourceDocuments.SharedOf(workspace).TryGetValue(XmlSourceDocuments.RelationshipsKey, out var origDoc)
             ? origDoc
             : null;
 
         // An original document with an empty model means every relationship was removed —
         // drop the file instead of leaving stale elements or an empty shell on disk.
-        if (workspace.Relationships.Count == 0)
+        if (workspace.GetComponents(SolutionComponentTypes.EntityRelationship).Count == 0)
         {
-            if (original != null) DeleteFileIfExists(Path.Combine(outputPath, "Other", "Relationships.xml"));
+            if (original != null) DeleteFileIfExists(Path.Combine(outputPath, SolutionPackagerLayout.RelationshipsFile));
             return;
         }
 
         // The main file holds full definitions only for relationships not homed in a per-entity
         // file; per-entity-homed relationships appear here at most as skeletal name-only stubs.
-        var mainRelationships = workspace.Relationships
+        var mainRelationships = workspace.GetComponents(SolutionComponentTypes.EntityRelationship)
             .Where(rel => GetPerEntityRelationshipHome(rel) == null)
             .ToArray();
-        var allModelNames = new HashSet<string>(workspace.Relationships.Select(r => r.SchemaName));
+        var allModelNames = new HashSet<string>(workspace.GetComponents(SolutionComponentTypes.EntityRelationship).Select(r => r.SchemaName));
 
-        var filePath = Path.Combine(outputPath, "Other", "Relationships.xml");
+        var filePath = Path.Combine(outputPath, SolutionPackagerLayout.RelationshipsFile);
         XDocument doc;
         if (original != null)
         {
@@ -749,7 +629,7 @@ public sealed class XmlWorkspaceWriter
             return;
         }
 
-        Directory.CreateDirectory(Path.Combine(outputPath, "Other"));
+        Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
         SaveDocument(doc, filePath, workspace);
     }
 
@@ -773,7 +653,7 @@ public sealed class XmlWorkspaceWriter
             }
             else
             {
-                AddChildElementPreservingWhitespace(root, BuildRelationshipElement(rel));
+                XmlPatch.Append(root, BuildRelationshipElement(rel));
             }
         }
 
@@ -784,31 +664,11 @@ public sealed class XmlWorkspaceWriter
             .Where(e =>
             {
                 var name = e.Attribute("Name")?.Value;
-                return !string.IsNullOrEmpty(name) && !keepNames.Contains(name);
+                return !string.IsNullOrEmpty(name) && !keepNames.Contains(name!);
             })
             .ToList();
         foreach (var s in stale)
-        {
-            if (s.PreviousNode is XText leadingWhitespace && string.IsNullOrWhiteSpace(leadingWhitespace.Value))
-                leadingWhitespace.Remove();
-            s.Remove();
-        }
-    }
-
-    private static void AddChildElementPreservingWhitespace(XElement parent, XElement child)
-    {
-        var childIndent = parent.Nodes()
-            .OfType<XText>()
-            .Select(text => text.Value)
-            .FirstOrDefault(ContainsNewLine);
-
-        if (childIndent != null && parent.LastNode is XText closingIndent && ContainsNewLine(closingIndent.Value))
-        {
-            closingIndent.AddBeforeSelf(new XText(childIndent), child);
-            return;
-        }
-
-        parent.Add(child);
+            XmlPatch.Remove(s);
     }
 
     private static void PatchRelationshipChildren(XElement relEl, RelationshipMetadata rel)
@@ -849,7 +709,7 @@ public sealed class XmlWorkspaceWriter
         var rolesEl = relEl.Element("EntityRelationshipRoles");
         if (rolesEl != null)
         {
-            ReplaceChildElementsPreservingWhitespace(rolesEl, rel.Roles.Select(BuildRelationshipRoleElement));
+            XmlPatch.ReplaceChildren(rolesEl, rel.Roles.Select(BuildRelationshipRoleElement));
         }
     }
 
@@ -925,7 +785,7 @@ public sealed class XmlWorkspaceWriter
     private static XDocument BuildRelationshipsFromScratch(IReadOnlyList<RelationshipMetadata> relationships)
     {
         var root = new XElement("EntityRelationships",
-            new XAttribute(XNamespace.Xmlns + "xsi", Xsi.NamespaceName));
+            new XAttribute(XNamespace.Xmlns + "xsi", XmlNamespaces.Xsi.NamespaceName));
 
         foreach (var rel in relationships)
         {
@@ -937,15 +797,16 @@ public sealed class XmlWorkspaceWriter
 
     private void WritePerEntityRelationshipFiles(Workspace workspace, string outputPath)
     {
-        var grouped = GroupRelationshipsByEntity(workspace.Relationships);
-        var staleKeys = workspace.OriginalDocuments.Keys
-            .Where(key => key.StartsWith("Relationships:", StringComparison.Ordinal))
-            .Where(key => !grouped.ContainsKey(GetPerEntityRelationshipFileEntityName(key)))
+        var grouped = GroupRelationshipsByEntity(workspace.GetComponents(SolutionComponentTypes.EntityRelationship));
+        var stalePaths = XmlSourceDocuments.SharedOf(workspace).Keys
+            .Select(XmlSourceDocuments.EntityRelationshipsPath)
+            .OfType<string>()
+            .Where(path => !grouped.ContainsKey(Path.GetFileNameWithoutExtension(path)))
             .ToArray();
 
-        if (grouped.Count == 0 && staleKeys.Length == 0) return;
+        if (grouped.Count == 0 && stalePaths.Length == 0) return;
 
-        var relationshipsDir = Path.Combine(outputPath, "Other", "Relationships");
+        var relationshipsDir = Path.Combine(outputPath, SolutionPackagerLayout.RelationshipsDirectory);
 
         if (grouped.Count > 0)
         {
@@ -953,10 +814,9 @@ public sealed class XmlWorkspaceWriter
 
             foreach (var group in grouped)
             {
-                var relativePath = Path.Combine("Other", "Relationships", $"{group.Key}.xml");
-                var key = $"Relationships:{relativePath}";
+                var relativePath = SolutionPackagerLayout.EntityRelationshipsFile(group.Key);
                 XDocument doc;
-                if (workspace.OriginalDocuments.TryGetValue(key, out var original))
+                if (XmlSourceDocuments.SharedOf(workspace).TryGetValue(XmlSourceDocuments.EntityRelationshipsKey(relativePath), out var original))
                 {
                     doc = CloneDocument(original);
                     PatchRelationships(doc, group.Value);
@@ -971,17 +831,12 @@ public sealed class XmlWorkspaceWriter
         }
 
         // Per-entity files whose relationships were all removed are deleted rather than left as empty shells.
-        foreach (var key in staleKeys)
-        {
-            DeleteFileIfExists(Path.Combine(outputPath, key.Substring("Relationships:".Length)));
-        }
+        foreach (var path in stalePaths)
+            DeleteFileIfExists(Path.Combine(outputPath, path));
 
         if (Directory.Exists(relationshipsDir) && !Directory.EnumerateFileSystemEntries(relationshipsDir).Any())
             Directory.Delete(relationshipsDir);
     }
-
-    private static string GetPerEntityRelationshipFileEntityName(string documentKey) =>
-        Path.GetFileNameWithoutExtension(documentKey.Substring("Relationships:".Length));
 
     private static void DeleteFileIfExists(string path)
     {
@@ -1011,29 +866,16 @@ public sealed class XmlWorkspaceWriter
         return grouped.ToDictionary(kvp => kvp.Key, kvp => (IReadOnlyList<RelationshipMetadata>)kvp.Value, StringComparer.OrdinalIgnoreCase);
     }
 
-    private static string? GetPerEntityRelationshipHome(RelationshipMetadata relationship)
-    {
-        var filePath = relationship.Source?.FilePath;
-        if (string.IsNullOrEmpty(filePath)) return null;
-
-        var directory = Path.GetDirectoryName(filePath);
-        if (directory == null) return null;
-        if (!string.Equals(Path.GetFileName(directory), "Relationships", StringComparison.OrdinalIgnoreCase)) return null;
-
-        var parent = Path.GetDirectoryName(directory);
-        if (parent == null || !string.Equals(Path.GetFileName(parent), "Other", StringComparison.OrdinalIgnoreCase)) return null;
-
-        return Path.GetFileNameWithoutExtension(filePath);
-    }
+    private static string? GetPerEntityRelationshipHome(RelationshipMetadata relationship) =>
+        relationship.Source?.FilePath is { Length: > 0 } filePath ? SolutionPackagerLayout.EntityOfRelationshipsFile(filePath) : null;
 
     // --- New component types ---
 
     private void SaveForms(Workspace workspace, string outputPath)
     {
-        foreach (var form in workspace.Forms)
+        foreach (var form in workspace.GetComponents(SolutionComponentTypes.SystemForm))
         {
-            var key = $"Form:{form.EntityLogicalName}:{form.FormId}";
-            if (!workspace.OriginalDocuments.TryGetValue(key, out var origDoc))
+            if (!XmlSourceDocuments.TryGet(form, out var origDoc))
                 continue; // Forms have complex XML bodies — skip if no original
 
             var doc = CloneDocument(origDoc);
@@ -1045,7 +887,7 @@ public sealed class XmlWorkspaceWriter
                 var formType = form.FormType ?? "main";
                 var entityDir = Path.Combine(outputPath, "Entities", form.EntityLogicalName ?? "Unknown", "FormXml", formType);
                 Directory.CreateDirectory(entityDir);
-                var fileName = form.FormId.StartsWith("{") ? $"{form.FormId}.xml" : $"{{{form.FormId}}}.xml";
+                var fileName = BracedIdFileName(form.FormId);
                 filePath = Path.Combine(entityDir, fileName);
             }
 
@@ -1086,10 +928,9 @@ public sealed class XmlWorkspaceWriter
 
     private void SaveViews(Workspace workspace, string outputPath)
     {
-        foreach (var view in workspace.Views)
+        foreach (var view in workspace.GetComponents(SolutionComponentTypes.SavedQuery))
         {
-            var key = $"View:{view.EntityLogicalName}:{view.SavedQueryId}";
-            if (!workspace.OriginalDocuments.TryGetValue(key, out var origDoc))
+            if (!XmlSourceDocuments.TryGet(view, out var origDoc))
                 continue; // Views have complex XML bodies — skip if no original
 
             var doc = CloneDocument(origDoc);
@@ -1097,7 +938,7 @@ public sealed class XmlWorkspaceWriter
 
             var entityDir = Path.Combine(outputPath, "Entities", view.EntityLogicalName ?? "Unknown", "SavedQueries");
             Directory.CreateDirectory(entityDir);
-            var fileName = view.SavedQueryId.StartsWith("{") ? $"{view.SavedQueryId}.xml" : $"{{{view.SavedQueryId}}}.xml";
+            var fileName = BracedIdFileName(view.SavedQueryId);
             var filePath = Path.Combine(entityDir, fileName);
             SaveDocument(doc, filePath, workspace);
         }
@@ -1128,10 +969,9 @@ public sealed class XmlWorkspaceWriter
 
     private void SaveWebResources(Workspace workspace, string outputPath)
     {
-        foreach (var webResource in workspace.WebResources)
+        foreach (var webResource in workspace.GetComponents(SolutionComponentTypes.WebResource))
         {
-            var key = $"WebResource:{webResource.Name}";
-            var original = workspace.OriginalDocuments.TryGetValue(key, out var origDoc) ? origDoc : null;
+            var original = XmlSourceDocuments.TryGet(webResource, out var origDoc) ? origDoc : null;
 
             XDocument doc;
             if (original != null)
@@ -1201,10 +1041,9 @@ public sealed class XmlWorkspaceWriter
 
     private void SaveWorkflows(Workspace workspace, string outputPath)
     {
-        foreach (var workflow in workspace.Workflows)
+        foreach (var workflow in workspace.GetComponents(SolutionComponentTypes.Workflow))
         {
-            var key = $"Workflow:{workflow.WorkflowId}";
-            if (!workspace.OriginalDocuments.TryGetValue(key, out var origDoc))
+            if (!XmlSourceDocuments.TryGet(workflow, out var origDoc))
                 continue; // Workflows have complex XAML bodies — skip if no original
 
             var doc = CloneDocument(origDoc);
@@ -1263,10 +1102,9 @@ public sealed class XmlWorkspaceWriter
 
     private void SavePluginAssemblies(Workspace workspace, string outputPath)
     {
-        foreach (var assembly in workspace.PluginAssemblies)
+        foreach (var assembly in workspace.GetComponents(SolutionComponentTypes.PluginAssembly))
         {
-            var key = $"PluginAssembly:{assembly.Name}";
-            var original = workspace.OriginalDocuments.TryGetValue(key, out var origDoc) ? origDoc : null;
+            var original = XmlSourceDocuments.TryGet(assembly, out var origDoc) ? origDoc : null;
 
             XDocument doc;
             if (original != null)
@@ -1386,10 +1224,9 @@ public sealed class XmlWorkspaceWriter
 
     private void SaveSdkMessageProcessingSteps(Workspace workspace, string outputPath)
     {
-        foreach (var step in workspace.SdkMessageProcessingSteps)
+        foreach (var step in workspace.GetComponents(SolutionComponentTypes.SdkMessageProcessingStep))
         {
-            var key = $"Step:{step.SdkMessageProcessingStepId}";
-            var original = workspace.OriginalDocuments.TryGetValue(key, out var origDoc) ? origDoc : null;
+            var original = XmlSourceDocuments.TryGet(step, out var origDoc) ? origDoc : null;
 
             XDocument doc;
             if (original != null)
@@ -1404,9 +1241,7 @@ public sealed class XmlWorkspaceWriter
 
             var stepsDir = Path.Combine(outputPath, "SdkMessageProcessingSteps");
             Directory.CreateDirectory(stepsDir);
-            var fileName = step.SdkMessageProcessingStepId.StartsWith("{")
-                ? $"{step.SdkMessageProcessingStepId}.xml"
-                : $"{{{step.SdkMessageProcessingStepId}}}.xml";
+            var fileName = BracedIdFileName(step.SdkMessageProcessingStepId);
             var filePath = Path.Combine(stepsDir, fileName);
             SaveDocument(doc, filePath, workspace);
         }
@@ -1531,10 +1366,9 @@ public sealed class XmlWorkspaceWriter
 
     private void SaveSecurityRoles(Workspace workspace, string outputPath)
     {
-        foreach (var role in workspace.SecurityRoles)
+        foreach (var role in workspace.GetComponents(SolutionComponentTypes.Role))
         {
-            var key = $"Role:{role.RoleId}";
-            var original = workspace.OriginalDocuments.TryGetValue(key, out var origDoc) ? origDoc : null;
+            var original = XmlSourceDocuments.TryGet(role, out var origDoc) ? origDoc : null;
 
             XDocument doc;
             if (original != null)
@@ -1575,7 +1409,7 @@ public sealed class XmlWorkspaceWriter
         var privilegesEl = root.Element("RolePrivileges");
         if (privilegesEl != null)
         {
-            ReplaceChildElementsPreservingWhitespace(privilegesEl, role.Privileges.Select(priv =>
+            XmlPatch.ReplaceChildren(privilegesEl, role.Privileges.Select(priv =>
                 new XElement("RolePrivilege",
                     new XAttribute("name", priv.Name),
                     new XAttribute("level", priv.Level))));
@@ -1606,10 +1440,9 @@ public sealed class XmlWorkspaceWriter
 
     private void SaveAppModules(Workspace workspace, string outputPath)
     {
-        foreach (var appModule in workspace.AppModules)
+        foreach (var appModule in workspace.GetComponents(SolutionComponentTypes.AppModule))
         {
-            var key = $"AppModule:{appModule.UniqueName}";
-            if (!workspace.OriginalDocuments.TryGetValue(key, out var origDoc))
+            if (!XmlSourceDocuments.TryGet(appModule, out var origDoc))
                 continue; // AppModules have complex XML bodies — skip if no original
 
             var doc = CloneDocument(origDoc);
@@ -1658,7 +1491,7 @@ public sealed class XmlWorkspaceWriter
 
         if (appModule.Body == null && root.Element("AppModuleComponents") is { } componentsEl)
         {
-            ReplaceChildElementsPreservingWhitespace(componentsEl, appModule.Components.Select(comp =>
+            XmlPatch.ReplaceChildren(componentsEl, appModule.Components.Select(comp =>
             {
                 var compEl = new XElement("AppModuleComponent",
                     new XAttribute("type", ((int)comp.Type).ToString()));
@@ -1672,7 +1505,7 @@ public sealed class XmlWorkspaceWriter
 
         if (appModule.Body == null && root.Element("AppModuleRoleMaps") is { } roleMapsEl)
         {
-            ReplaceChildElementsPreservingWhitespace(roleMapsEl, appModule.RoleIds.Select(roleId =>
+            XmlPatch.ReplaceChildren(roleMapsEl, appModule.RoleIds.Select(roleId =>
                 new XElement("Role",
                     new XAttribute("id", roleId))));
         }
@@ -1680,10 +1513,9 @@ public sealed class XmlWorkspaceWriter
 
     private void SaveSiteMaps(Workspace workspace, string outputPath)
     {
-        foreach (var siteMap in workspace.SiteMaps)
+        foreach (var siteMap in workspace.GetComponents(SolutionComponentTypes.SiteMap))
         {
-            var key = $"SiteMap:{siteMap.UniqueName}";
-            if (!workspace.OriginalDocuments.TryGetValue(key, out var origDoc))
+            if (!XmlSourceDocuments.TryGet(siteMap, out var origDoc))
                 continue; // SiteMaps have complex XML bodies — skip if no original
 
             var doc = CloneDocument(origDoc);
@@ -1727,10 +1559,9 @@ public sealed class XmlWorkspaceWriter
 
     private void SaveRibbons(Workspace workspace, string outputPath)
     {
-        foreach (var ribbon in workspace.Ribbons)
+        foreach (var ribbon in workspace.GetComponents(SolutionComponentTypes.RibbonCustomization))
         {
-            var key = $"Ribbon:{ribbon.EntityLogicalName}";
-            var doc = workspace.OriginalDocuments.TryGetValue(key, out var original)
+            var doc = XmlSourceDocuments.TryGet(ribbon, out var original)
                 ? CloneDocument(original)
                 : BuildRibbonFromScratch(ribbon);
 
@@ -1840,14 +1671,15 @@ public sealed class XmlWorkspaceWriter
 
     private void SaveGenericComponents(Workspace workspace, string outputPath)
     {
-        foreach (var component in workspace.GenericComponents)
+        foreach (var component in workspace.GetComponents(SolutionComponentTypes.GenericComponent))
         {
             if (component.FilePath == null) continue;
 
-            var key = $"Generic:{component.FilePath}";
             XDocument doc;
 
-            if (workspace.OriginalDocuments.TryGetValue(key, out var origDoc))
+            // The content is the component; the document it was read from is used while the content is unchanged.
+            if (XmlSourceDocuments.TryGet(component, out var origDoc)
+                && (component.SerializedContent == null || component.SerializedContent == origDoc.ToString()))
             {
                 doc = CloneDocument(origDoc);
             }
@@ -1919,34 +1751,17 @@ public sealed class XmlWorkspaceWriter
 
         foreach (var directory in Directory.GetDirectories(sourcePath, "*", SearchOption.AllDirectories))
         {
-            var relativeDirectory = GetRelativePath(sourcePath, directory);
+            var relativeDirectory = SourceFiles.RelativePath(sourcePath, directory);
             Directory.CreateDirectory(Path.Combine(outputPath, relativeDirectory));
         }
 
         foreach (var file in Directory.GetFiles(sourcePath, "*", SearchOption.AllDirectories))
         {
-            var relativeFile = GetRelativePath(sourcePath, file);
+            var relativeFile = SourceFiles.RelativePath(sourcePath, file);
             var targetFile = Path.Combine(outputPath, relativeFile);
             Directory.CreateDirectory(Path.GetDirectoryName(targetFile)!);
             File.Copy(file, targetFile, overwrite: true);
         }
-    }
-
-    private static string GetRelativePath(string basePath, string path)
-    {
-        var baseUri = new Uri(AppendDirectorySeparator(Path.GetFullPath(basePath)));
-        var pathUri = new Uri(Path.GetFullPath(path));
-        return Uri.UnescapeDataString(baseUri.MakeRelativeUri(pathUri).ToString())
-            .Replace('/', Path.DirectorySeparatorChar);
-    }
-
-    private static string AppendDirectorySeparator(string path)
-    {
-        if (path.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal)
-            || path.EndsWith(Path.AltDirectorySeparatorChar.ToString(), StringComparison.Ordinal))
-            return path;
-
-        return path + Path.DirectorySeparatorChar;
     }
 
     private static bool PathsEqual(string left, string right)
@@ -1959,28 +1774,8 @@ public sealed class XmlWorkspaceWriter
     // Rebuilding an unchanged body would drop the file's own formatting, so it is only swapped when its content differs.
     private static void ReplaceIfChanged(XElement existing, XElement replacement)
     {
-        if (!HasSameContent(existing, replacement))
+        if (!MergeableNodeXmlConverter.ContentEquals(existing, replacement))
             existing.ReplaceWith(replacement);
-    }
-
-    // Same rules as MergeableNodeXmlConverter: name, attributes, child elements, and text only on leaves.
-    private static bool HasSameContent(XElement left, XElement right)
-    {
-        if (left.Name != right.Name) return false;
-
-        var leftAttributes = left.Attributes().ToDictionary(a => a.Name, a => a.Value);
-        var rightAttributes = right.Attributes().ToDictionary(a => a.Name, a => a.Value);
-        if (leftAttributes.Count != rightAttributes.Count
-            || leftAttributes.Any(attribute =>
-                !rightAttributes.TryGetValue(attribute.Key, out var value) || value != attribute.Value))
-            return false;
-
-        var leftChildren = left.Elements().ToList();
-        var rightChildren = right.Elements().ToList();
-        if (leftChildren.Count == 0 && rightChildren.Count == 0) return left.Value == right.Value;
-
-        return leftChildren.Count == rightChildren.Count
-            && leftChildren.Zip(rightChildren, HasSameContent).All(same => same);
     }
 
     /// <summary>
@@ -2003,7 +1798,7 @@ public sealed class XmlWorkspaceWriter
     {
         var format = XmlFileFormat.Of(doc) ?? XmlFileFormat.Detect(filePath);
         XmlFileFormat? dominant = null;
-        XmlFileFormat Dominant() => dominant ??= XmlFileFormat.Dominant(workspace.OriginalDocuments.Values);
+        XmlFileFormat Dominant() => dominant ??= XmlFileFormat.Dominant(XmlSourceDocuments.AllOf(workspace));
 
         var newLine = format?.NewLine ?? Dominant().NewLine!;
         var hasByteOrderMark = format?.HasByteOrderMark ?? Dominant().HasByteOrderMark;
@@ -2068,43 +1863,5 @@ public sealed class XmlWorkspaceWriter
         return (doc.Root?.DescendantNodesAndSelf() ?? Enumerable.Empty<XNode>())
             .OfType<XText>()
             .Any(static text => string.IsNullOrWhiteSpace(text.Value));
-    }
-
-    private static void ReplaceChildElementsPreservingWhitespace(XElement parent, IEnumerable<XElement> children)
-    {
-        var replacements = children.ToList();
-        var childIndent = parent.Nodes()
-            .OfType<XText>()
-            .Select(text => text.Value)
-            .FirstOrDefault(ContainsNewLine);
-        var closingIndent = parent.Nodes()
-            .OfType<XText>()
-            .Select(text => text.Value)
-            .LastOrDefault(ContainsNewLine);
-
-        parent.RemoveNodes();
-
-        if (childIndent == null || closingIndent == null || replacements.Count == 0)
-        {
-            foreach (var child in replacements)
-            {
-                parent.Add(child);
-            }
-
-            return;
-        }
-
-        foreach (var child in replacements)
-        {
-            parent.Add(new XText(childIndent));
-            parent.Add(child);
-        }
-
-        parent.Add(new XText(closingIndent));
-    }
-
-    private static bool ContainsNewLine(string value)
-    {
-        return value.Contains('\n') || value.Contains('\r');
     }
 }

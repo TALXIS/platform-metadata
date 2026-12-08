@@ -1,4 +1,5 @@
 using TALXIS.Platform.Metadata.Components;
+using TALXIS.Platform.Metadata.Dataverse;
 using TALXIS.Platform.Metadata.Serialization.Xml;
 
 namespace TALXIS.Platform.Metadata.Validation;
@@ -25,7 +26,7 @@ internal sealed class WorkspaceEntityMetadataProvider : IEntityMetadataProvider
     {
         _metadata = metadata;
         _copies = metadata.Layers.Stacks
-            .Where(s => s.ComponentType == ComponentType.Entity)
+            .Where(s => string.Equals(s.Identity.TypeName, SolutionComponentTypes.Entity.Name, StringComparison.OrdinalIgnoreCase))
             .SelectMany(s => s.Layers.Select(l => l.Metadata).OfType<EntityMetadata>())
             .GroupBy(e => e.LogicalName, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.Distinct().ToList(), StringComparer.OrdinalIgnoreCase);
@@ -41,26 +42,17 @@ internal sealed class WorkspaceEntityMetadataProvider : IEntityMetadataProvider
         if (!_results.TryGetValue(request.LogicalName!, out var result))
         {
             var table = Find(request.LogicalName!);
+            // A table added to a solution without all its columns, typically one owned by another solution, lacks its primary
+            // id column. Temporary heuristic: a table from another publisher can also carry its primary id with only some
+            // columns, so completeness should come from the metamodel's effective table view once it exists.
             result = table == null
                 ? EntityMetadataResult.Unknown($"Table '{request.LogicalName}' is not in the workspace.")
-                : EntityMetadataResult.Found(table, attributesComplete: table.FindAttribute(PrimaryIdColumn(table)) != null);
+                : EntityMetadataResult.Found(table, attributesComplete: table.FindAttribute(DataverseSystemColumns.PrimaryIdOf(table)) != null);
             _results[request.LogicalName!] = result;
         }
 
         return result;
     }
-
-    /// <summary>
-    /// The table's primary id column: the declared one, else Dataverse's naming convention.
-    /// </summary>
-    /// <remarks>
-    /// A table added to a solution without all its columns, typically one owned by another solution, lacks its primary id
-    /// column, which is how <see cref="RetrieveEntity"/> decides that its attributes are incomplete. Temporary heuristic: a
-    /// table from another publisher can also carry its primary id with only some columns, so completeness should come from
-    /// the metamodel's effective table view once it exists.
-    /// </remarks>
-    public static string PrimaryIdColumn(EntityMetadata table) =>
-        !string.IsNullOrEmpty(table.PrimaryIdAttribute) ? table.PrimaryIdAttribute! : table.IsActivity ? "activityid" : $"{table.LogicalName.ToLowerInvariant()}id";
 
     private EntityMetadata? Find(string logicalName)
     {
@@ -88,7 +80,7 @@ internal sealed class WorkspaceEntityMetadataProvider : IEntityMetadataProvider
 
     private EntityMetadata? Combine(string logicalName)
     {
-        var effective = _metadata.FindEntity(logicalName);
+        var effective = _metadata.Find(SolutionComponentTypes.Entity, logicalName);
         if (effective == null) return null;
         if (!_copies.TryGetValue(logicalName, out var copies) || copies.Count < 2) return effective;
 

@@ -203,7 +203,7 @@ public class CmtSchemaBuilderTests : IDisposable
         var schema = new CmtDataSchema();
         CmtSchemaBuilder.AddOrReplaceEntity(schema, builtParent);
         CmtSchemaBuilder.AddOrReplaceEntity(schema, builtChild);
-        Assert.DoesNotContain(new CmtDataSchemaValidator().Validate(schema), r => r.Severity == ValidationSeverity.Error);
+        Assert.DoesNotContain(new CmtDataSchemaValidator().Validate(schema), r => r.Severity == DiagnosticSeverity.Error);
         var path = Path.Combine(Directory.CreateDirectory(_root).FullName, "data_schema.xml");
         new CmtPackageXmlWriter().SaveSchema(new CmtPackage(schema), path);
         Assert.Contains("<relationship name=\"cmtl_cmtl_parent_cmtl_child\" manyToMany=\"true\" isreflexive=\"false\" "
@@ -215,7 +215,7 @@ public class CmtSchemaBuilderTests : IDisposable
     public void BuildEntity_FromWorkspace_BuildsByNameAndThrowsWhenAbsent()
     {
         var workspace = new XmlWorkspaceReader().Load(Path.Combine(AppContext.BaseDirectory, "TestData", "SampleWorkspace"));
-        var name = workspace.Entities[0].LogicalName;
+        var name = workspace.GetComponents(SolutionComponentTypes.Entity)[0].LogicalName;
 
         var entity = CmtWorkspaceSchemaBuilder.BuildEntity(workspace, name, new CmtSchemaBuildOptions(), new List<string>());
 

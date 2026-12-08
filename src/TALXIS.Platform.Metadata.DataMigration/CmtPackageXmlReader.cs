@@ -11,18 +11,17 @@ namespace TALXIS.Platform.Metadata.DataMigration;
 /// </summary>
 public sealed class CmtPackageXmlReader
 {
-    private const LoadOptions XmlLoadOptions = LoadOptions.PreserveWhitespace | LoadOptions.SetLineInfo;
 
     /// <summary>
     /// Loads a package from <paramref name="schemaPath"/> and, when it exists, <paramref name="dataPath"/>; a missing
     /// data file leaves <see cref="CmtPackage.Data"/> null. Unreadable or malformed files, and records or associations
-    /// whose ids do not parse (those are skipped), are reported in <see cref="CmtPackage.LoadErrors"/>.
+    /// whose ids do not parse (those are skipped), are reported in <see cref="CmtPackage.Diagnostics"/>.
     /// </summary>
     /// <param name="schemaPath">Path to data_schema.xml.</param>
     /// <param name="dataPath">Path to data.xml, or <c>null</c> for a schema-only package.</param>
     public CmtPackage Load(string schemaPath, string? dataPath = null)
     {
-        var errors = new List<WorkspaceLoadError>();
+        var errors = new List<Diagnostic>();
         var schemaFile = TryLoad(schemaPath, errors);
         var schema = schemaFile == null ? new CmtDataSchema() : ReadSchema(schemaFile.Value.Document, schemaPath);
 
@@ -32,7 +31,7 @@ public sealed class CmtPackageXmlReader
 
         return new CmtPackage(schema, data)
         {
-            LoadErrors = errors,
+            Diagnostics = errors,
             SchemaDocument = schemaFile?.Document,
             SchemaBytes = schemaFile?.Bytes,
             DataDocument = dataFile?.Document,
@@ -52,15 +51,15 @@ public sealed class CmtPackageXmlReader
 
     /// <summary>
     /// Reads a package from already loaded documents. Records or associations whose ids do not parse are
-    /// skipped and reported in <see cref="CmtPackage.LoadErrors"/>.
+    /// skipped and reported in <see cref="CmtPackage.Diagnostics"/>.
     /// </summary>
     /// <param name="schema">The data_schema.xml document.</param>
     /// <param name="data">The data.xml document, or <c>null</c> for a schema-only package.</param>
     public CmtPackage Read(XDocument schema, XDocument? data)
     {
-        var errors = new List<WorkspaceLoadError>();
+        var errors = new List<Diagnostic>();
         var model = data == null ? null : ReadData(data, null, errors);
-        return new CmtPackage(ReadSchema(schema), model) { LoadErrors = errors, SchemaDocument = schema, DataDocument = data };
+        return new CmtPackage(ReadSchema(schema), model) { Diagnostics = errors, SchemaDocument = schema, DataDocument = data };
     }
 
     /// <summary>Reads a data_schema.xml document.</summary>
@@ -85,14 +84,7 @@ public sealed class CmtPackageXmlReader
 
     internal static Guid? ParseGuid(string? value) => Guid.TryParse(value, out var id) ? id : null;
 
-    /// <summary>Parses document bytes the way the reader loads files: whitespace and line information preserved.</summary>
-    internal static XDocument Parse(byte[] bytes)
-    {
-        using var stream = new MemoryStream(bytes);
-        return XDocument.Load(stream, XmlLoadOptions);
-    }
-
-    private static CmtData ReadData(XDocument document, string? sourcePath, List<WorkspaceLoadError> errors)
+    private static CmtData ReadData(XDocument document, string? sourcePath, List<Diagnostic> errors)
     {
         var data = new CmtData();
         var root = document.Root;
@@ -164,7 +156,7 @@ public sealed class CmtPackageXmlReader
         return relationship;
     }
 
-    private static CmtDataEntity ReadDataEntity(XElement element, string? sourcePath, List<WorkspaceLoadError> errors)
+    private static CmtDataEntity ReadDataEntity(XElement element, string? sourcePath, List<Diagnostic> errors)
     {
         var entity = new CmtDataEntity
         {
@@ -189,13 +181,13 @@ public sealed class CmtPackageXmlReader
     // A record whose id does not parse is skipped and reported: silently mapping it to Guid.Empty would
     // make the writer rewrite the attribute and the validators match the wrong record. Activity parties are the
     // exception: CMT imports them without an id, so an absent one reads as Guid.Empty and is never written.
-    private static CmtDataRecord? ReadRecord(XElement element, string? sourcePath, List<WorkspaceLoadError> errors, bool isParty = false)
+    private static CmtDataRecord? ReadRecord(XElement element, string? sourcePath, List<Diagnostic> errors, bool isParty = false)
     {
         var idText = Attr(element, "id");
         var id = isParty && idText == null ? Guid.Empty : ParseGuid(idText);
         if (id == null)
         {
-            errors.Add(LoadError(element, sourcePath, $"<{element.Name.LocalName}> has no valid GUID in its id attribute ('{idText}'); the record is skipped."));
+            errors.Add(SkippedValue(element, sourcePath, $"<{element.Name.LocalName}> has no valid GUID in its id attribute ('{idText}'); the record is skipped."));
             return null;
         }
 
@@ -225,13 +217,13 @@ public sealed class CmtPackageXmlReader
         return record;
     }
 
-    private static CmtDataManyToManyRelationship? ReadManyToMany(XElement element, string? sourcePath, List<WorkspaceLoadError> errors)
+    private static CmtDataManyToManyRelationship? ReadManyToMany(XElement element, string? sourcePath, List<Diagnostic> errors)
     {
         var sourceIdText = Attr(element, "sourceid");
         var sourceId = ParseGuid(sourceIdText);
         if (sourceId == null)
         {
-            errors.Add(LoadError(element, sourcePath, $"<m2mrelationship> has no valid GUID in its sourceid attribute ('{sourceIdText}'); the association is skipped."));
+            errors.Add(SkippedValue(element, sourcePath, $"<m2mrelationship> has no valid GUID in its sourceid attribute ('{sourceIdText}'); the association is skipped."));
             return null;
         }
 
@@ -251,41 +243,24 @@ public sealed class CmtPackageXmlReader
             if (targetId != null)
                 m2m.TargetIds.Add(targetId.Value);
             else
-                errors.Add(LoadError(target, sourcePath, $"<targetid> '{target.Value}' is not a GUID; the target is skipped."));
+                errors.Add(SkippedValue(target, sourcePath, $"<targetid> '{target.Value}' is not a GUID; the target is skipped."));
         }
         return m2m;
     }
 
-    private static (XDocument Document, byte[] Bytes)? TryLoad(string path, List<WorkspaceLoadError> errors)
+    private static (XDocument Document, byte[] Bytes)? TryLoad(string path, List<Diagnostic> errors)
     {
-        try
-        {
-            var bytes = File.ReadAllBytes(path);
-            return (Parse(bytes), bytes);
-        }
-        catch (XmlException ex)
-        {
-            errors.Add(new WorkspaceLoadError(path, ex.Message, ex.LineNumber, ex.LinePosition));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            errors.Add(new WorkspaceLoadError(path, ex.Message));
-        }
-        return null;
+        var bytes = SourceFiles.TryReadBytes(path, errors);
+        var document = bytes == null ? null : SourceFiles.TryParseXml(path, bytes, errors);
+        return document == null ? null : (document, bytes!);
     }
 
-    private static WorkspaceLoadError LoadError(XElement element, string? sourcePath, string message)
-    {
-        var line = (IXmlLineInfo)element;
-        return line.HasLineInfo()
-            ? new WorkspaceLoadError(sourcePath ?? string.Empty, message, line.LineNumber, line.LinePosition)
-            : new WorkspaceLoadError(sourcePath ?? string.Empty, message);
-    }
+    private static Diagnostic SkippedValue(XElement element, string? sourcePath, string message) =>
+        Diagnostic.Warning(ReadDiagnosticCodes.InvalidValue, message, SourceFiles.Locate(sourcePath ?? string.Empty, element));
 
     private static void SetSource(MetadataBase model, XElement element, string? sourcePath)
     {
-        var line = (IXmlLineInfo)element;
-        if (line.HasLineInfo()) model.Source = new SourceLocation(sourcePath ?? string.Empty, line.LineNumber, line.LinePosition);
+        if (((IXmlLineInfo)element).HasLineInfo()) model.Source = SourceFiles.Locate(sourcePath ?? string.Empty, element);
     }
 
     private static string? Attr(XElement element, string name) => element.Attribute(name)?.Value;

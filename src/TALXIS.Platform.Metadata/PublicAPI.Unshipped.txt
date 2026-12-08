@@ -1,0 +1,1228 @@
+#nullable enable
+abstract TALXIS.Platform.Metadata.Components.AttributeMetadata.AttributeType.get -> TALXIS.Platform.Metadata.Components.AttributeType
+abstract TALXIS.Platform.Metadata.Components.RelationshipMetadata.Involves(string! entityLogicalName) -> bool
+abstract TALXIS.Platform.Metadata.SolutionComponentType.GetKey(TALXIS.Platform.Metadata.MetadataBase! component) -> string?
+abstract TALXIS.Platform.Metadata.SolutionComponentType.GetParentKey(TALXIS.Platform.Metadata.MetadataBase! component) -> string?
+abstract TALXIS.Platform.Metadata.SolutionComponentType.ModelType.get -> System.Type!
+const TALXIS.Platform.Metadata.Components.FlowDiagnosticCodes.ConnectionReferenceEntryNotObject = "FLOW003" -> string!
+const TALXIS.Platform.Metadata.Components.FlowDiagnosticCodes.ConnectionReferencesNotObject = "FLOW002" -> string!
+const TALXIS.Platform.Metadata.Components.FlowDiagnosticCodes.ConnectionReferenceUnknown = "FLOW010" -> string!
+const TALXIS.Platform.Metadata.Components.FlowDiagnosticCodes.DefinitionInvalid = "FLOW004" -> string!
+const TALXIS.Platform.Metadata.Components.FlowDiagnosticCodes.DescriptionTooLong = "FLOW011" -> string!
+const TALXIS.Platform.Metadata.Components.FlowDiagnosticCodes.NestedActionContainerInvalid = "FLOW007" -> string!
+const TALXIS.Platform.Metadata.Components.FlowDiagnosticCodes.NodeContainerInvalid = "FLOW005" -> string!
+const TALXIS.Platform.Metadata.Components.FlowDiagnosticCodes.NodeNotObject = "FLOW006" -> string!
+const TALXIS.Platform.Metadata.Components.FlowDiagnosticCodes.PropertiesMissing = "FLOW001" -> string!
+const TALXIS.Platform.Metadata.Components.FlowDiagnosticCodes.RunAfterNotObject = "FLOW008" -> string!
+const TALXIS.Platform.Metadata.Components.FlowDiagnosticCodes.RunAfterTargetUnknown = "FLOW009" -> string!
+const TALXIS.Platform.Metadata.ReadDiagnosticCodes.InvalidValue = "TXS003" -> string!
+const TALXIS.Platform.Metadata.ReadDiagnosticCodes.MalformedDocument = "TXS001" -> string!
+const TALXIS.Platform.Metadata.ReadDiagnosticCodes.PathNotFound = "TXS004" -> string!
+const TALXIS.Platform.Metadata.ReadDiagnosticCodes.UnreadableFile = "TXS002" -> string!
+const TALXIS.Platform.Metadata.Solutions.SolutionLayerManager.ActiveSolutionName = "Active" -> string!
+override TALXIS.Platform.Metadata.ComponentIdentity.Equals(object? obj) -> bool
+override TALXIS.Platform.Metadata.ComponentIdentity.GetHashCode() -> int
+override TALXIS.Platform.Metadata.ComponentIdentity.ToString() -> string!
+override TALXIS.Platform.Metadata.Components.Attributes.BigIntAttributeMetadata.AttributeType.get -> TALXIS.Platform.Metadata.Components.AttributeType
+override TALXIS.Platform.Metadata.Components.Attributes.BooleanAttributeMetadata.AttributeType.get -> TALXIS.Platform.Metadata.Components.AttributeType
+override TALXIS.Platform.Metadata.Components.Attributes.DateTimeAttributeMetadata.AttributeType.get -> TALXIS.Platform.Metadata.Components.AttributeType
+override TALXIS.Platform.Metadata.Components.Attributes.DecimalAttributeMetadata.AttributeType.get -> TALXIS.Platform.Metadata.Components.AttributeType
+override TALXIS.Platform.Metadata.Components.Attributes.DoubleAttributeMetadata.AttributeType.get -> TALXIS.Platform.Metadata.Components.AttributeType
+override TALXIS.Platform.Metadata.Components.Attributes.FileAttributeMetadata.AttributeType.get -> TALXIS.Platform.Metadata.Components.AttributeType
+override TALXIS.Platform.Metadata.Components.Attributes.ImageAttributeMetadata.AttributeType.get -> TALXIS.Platform.Metadata.Components.AttributeType
+override TALXIS.Platform.Metadata.Components.Attributes.IntegerAttributeMetadata.AttributeType.get -> TALXIS.Platform.Metadata.Components.AttributeType
+override TALXIS.Platform.Metadata.Components.Attributes.LookupAttributeMetadata.AttributeType.get -> TALXIS.Platform.Metadata.Components.AttributeType
+override TALXIS.Platform.Metadata.Components.Attributes.MemoAttributeMetadata.AttributeType.get -> TALXIS.Platform.Metadata.Components.AttributeType
+override TALXIS.Platform.Metadata.Components.Attributes.MoneyAttributeMetadata.AttributeType.get -> TALXIS.Platform.Metadata.Components.AttributeType
+override TALXIS.Platform.Metadata.Components.Attributes.MultiSelectPicklistAttributeMetadata.AttributeType.get -> TALXIS.Platform.Metadata.Components.AttributeType
+override TALXIS.Platform.Metadata.Components.Attributes.PartyListAttributeMetadata.AttributeType.get -> TALXIS.Platform.Metadata.Components.AttributeType
+override TALXIS.Platform.Metadata.Components.Attributes.PicklistAttributeMetadata.AttributeType.get -> TALXIS.Platform.Metadata.Components.AttributeType
+override TALXIS.Platform.Metadata.Components.Attributes.StateAttributeMetadata.AttributeType.get -> TALXIS.Platform.Metadata.Components.AttributeType
+override TALXIS.Platform.Metadata.Components.Attributes.StatusAttributeMetadata.AttributeType.get -> TALXIS.Platform.Metadata.Components.AttributeType
+override TALXIS.Platform.Metadata.Components.Attributes.StringAttributeMetadata.AttributeType.get -> TALXIS.Platform.Metadata.Components.AttributeType
+override TALXIS.Platform.Metadata.Components.Attributes.UniqueIdentifierAttributeMetadata.AttributeType.get -> TALXIS.Platform.Metadata.Components.AttributeType
+override TALXIS.Platform.Metadata.Components.Attributes.VirtualAttributeMetadata.AttributeType.get -> TALXIS.Platform.Metadata.Components.AttributeType
+override TALXIS.Platform.Metadata.Components.ManyToManyRelationshipMetadata.Involves(string! entityLogicalName) -> bool
+override TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.Involves(string! entityLogicalName) -> bool
+override TALXIS.Platform.Metadata.Diagnostic.ToString() -> string!
+override TALXIS.Platform.Metadata.Label.ToString() -> string!
+override TALXIS.Platform.Metadata.SolutionComponentType.ToString() -> string!
+override TALXIS.Platform.Metadata.SolutionComponentType<T>.GetKey(TALXIS.Platform.Metadata.MetadataBase! component) -> string?
+override TALXIS.Platform.Metadata.SolutionComponentType<T>.GetParentKey(TALXIS.Platform.Metadata.MetadataBase! component) -> string?
+override TALXIS.Platform.Metadata.SolutionComponentType<T>.ModelType.get -> System.Type!
+override TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor.Equals(object? obj) -> bool
+override TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor.GetHashCode() -> int
+override TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor.ToString() -> string!
+override TALXIS.Platform.Metadata.SourceLocation.Equals(object? obj) -> bool
+override TALXIS.Platform.Metadata.SourceLocation.GetHashCode() -> int
+override TALXIS.Platform.Metadata.SourceLocation.ToString() -> string!
+static readonly TALXIS.Platform.Metadata.SolutionComponentTypes.AppModule -> TALXIS.Platform.Metadata.SolutionComponentType<TALXIS.Platform.Metadata.Components.AppModuleMetadata!>!
+static readonly TALXIS.Platform.Metadata.SolutionComponentTypes.Entity -> TALXIS.Platform.Metadata.SolutionComponentType<TALXIS.Platform.Metadata.Components.EntityMetadata!>!
+static readonly TALXIS.Platform.Metadata.SolutionComponentTypes.EntityRelationship -> TALXIS.Platform.Metadata.SolutionComponentType<TALXIS.Platform.Metadata.Components.RelationshipMetadata!>!
+static readonly TALXIS.Platform.Metadata.SolutionComponentTypes.GenericComponent -> TALXIS.Platform.Metadata.SolutionComponentType<TALXIS.Platform.Metadata.Components.GenericComponentMetadata!>!
+static readonly TALXIS.Platform.Metadata.SolutionComponentTypes.OptionSet -> TALXIS.Platform.Metadata.SolutionComponentType<TALXIS.Platform.Metadata.Components.OptionSetMetadata!>!
+static readonly TALXIS.Platform.Metadata.SolutionComponentTypes.PluginAssembly -> TALXIS.Platform.Metadata.SolutionComponentType<TALXIS.Platform.Metadata.Components.PluginAssemblyMetadata!>!
+static readonly TALXIS.Platform.Metadata.SolutionComponentTypes.RibbonCustomization -> TALXIS.Platform.Metadata.SolutionComponentType<TALXIS.Platform.Metadata.Components.RibbonMetadata!>!
+static readonly TALXIS.Platform.Metadata.SolutionComponentTypes.Role -> TALXIS.Platform.Metadata.SolutionComponentType<TALXIS.Platform.Metadata.Components.SecurityRoleMetadata!>!
+static readonly TALXIS.Platform.Metadata.SolutionComponentTypes.SavedQuery -> TALXIS.Platform.Metadata.SolutionComponentType<TALXIS.Platform.Metadata.Components.SavedQueryMetadata!>!
+static readonly TALXIS.Platform.Metadata.SolutionComponentTypes.SdkMessageProcessingStep -> TALXIS.Platform.Metadata.SolutionComponentType<TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata!>!
+static readonly TALXIS.Platform.Metadata.SolutionComponentTypes.SiteMap -> TALXIS.Platform.Metadata.SolutionComponentType<TALXIS.Platform.Metadata.Components.SiteMapMetadata!>!
+static readonly TALXIS.Platform.Metadata.SolutionComponentTypes.SystemForm -> TALXIS.Platform.Metadata.SolutionComponentType<TALXIS.Platform.Metadata.Components.FormMetadata!>!
+static readonly TALXIS.Platform.Metadata.SolutionComponentTypes.WebResource -> TALXIS.Platform.Metadata.SolutionComponentType<TALXIS.Platform.Metadata.Components.WebResourceMetadata!>!
+static readonly TALXIS.Platform.Metadata.SolutionComponentTypes.Workflow -> TALXIS.Platform.Metadata.SolutionComponentType<TALXIS.Platform.Metadata.Components.WorkflowMetadata!>!
+static TALXIS.Platform.Metadata.ComponentIdentity.KeysEqual(string? left, string? right) -> bool
+static TALXIS.Platform.Metadata.ComponentIdentity.NormalizeKey(string! key) -> string!
+static TALXIS.Platform.Metadata.Components.EntityMetadataResult.Found(TALXIS.Platform.Metadata.Components.EntityMetadata! entityMetadata, bool attributesComplete) -> TALXIS.Platform.Metadata.Components.EntityMetadataResult!
+static TALXIS.Platform.Metadata.Components.EntityMetadataResult.NotFound() -> TALXIS.Platform.Metadata.Components.EntityMetadataResult!
+static TALXIS.Platform.Metadata.Components.EntityMetadataResult.Unknown(string? reason = null) -> TALXIS.Platform.Metadata.Components.EntityMetadataResult!
+static TALXIS.Platform.Metadata.Diagnostic.Error(string! code, string! message, TALXIS.Platform.Metadata.SourceLocation? location = null) -> TALXIS.Platform.Metadata.Diagnostic!
+static TALXIS.Platform.Metadata.Diagnostic.Warning(string! code, string! message, TALXIS.Platform.Metadata.SourceLocation? location = null) -> TALXIS.Platform.Metadata.Diagnostic!
+static TALXIS.Platform.Metadata.Merging.TreeMergeEngine.ComputeDiff(TALXIS.Platform.Metadata.Merging.MergeableNode! baseTree, TALXIS.Platform.Metadata.Merging.MergeableNode! modifiedTree) -> TALXIS.Platform.Metadata.Merging.MergeableNode!
+static TALXIS.Platform.Metadata.Merging.TreeMergeEngine.DeepClone(TALXIS.Platform.Metadata.Merging.MergeableNode! source) -> TALXIS.Platform.Metadata.Merging.MergeableNode!
+static TALXIS.Platform.Metadata.Merging.TreeMergeEngine.Merge(TALXIS.Platform.Metadata.Merging.MergeableNode! baseTree, TALXIS.Platform.Metadata.Merging.MergeableNode! customizationLayer) -> TALXIS.Platform.Metadata.Merging.MergeableNode!
+static TALXIS.Platform.Metadata.SolutionComponentTypes.BuiltIn.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.SolutionComponentType!>!
+static TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor.operator !=(TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor? left, TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor? right) -> bool
+static TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor.operator ==(TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor? left, TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor? right) -> bool
+static TALXIS.Platform.Metadata.SourceLocation.operator !=(TALXIS.Platform.Metadata.SourceLocation? left, TALXIS.Platform.Metadata.SourceLocation? right) -> bool
+static TALXIS.Platform.Metadata.SourceLocation.operator ==(TALXIS.Platform.Metadata.SourceLocation? left, TALXIS.Platform.Metadata.SourceLocation? right) -> bool
+TALXIS.Platform.Metadata.ComponentIdentity
+TALXIS.Platform.Metadata.ComponentIdentity.ComponentIdentity(string! typeName, string! key) -> void
+TALXIS.Platform.Metadata.ComponentIdentity.Equals(TALXIS.Platform.Metadata.ComponentIdentity? other) -> bool
+TALXIS.Platform.Metadata.ComponentIdentity.Key.get -> string!
+TALXIS.Platform.Metadata.ComponentIdentity.TypeName.get -> string!
+TALXIS.Platform.Metadata.Components.AppModuleComponent
+TALXIS.Platform.Metadata.Components.AppModuleComponent.AppModuleComponent() -> void
+TALXIS.Platform.Metadata.Components.AppModuleComponent.Id.get -> string?
+TALXIS.Platform.Metadata.Components.AppModuleComponent.Id.set -> void
+TALXIS.Platform.Metadata.Components.AppModuleComponent.SchemaName.get -> string?
+TALXIS.Platform.Metadata.Components.AppModuleComponent.SchemaName.set -> void
+TALXIS.Platform.Metadata.Components.AppModuleComponent.Type.get -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.Components.AppModuleComponent.Type.set -> void
+TALXIS.Platform.Metadata.Components.AppModuleMetadata
+TALXIS.Platform.Metadata.Components.AppModuleMetadata.AddComponent(TALXIS.Platform.Metadata.Components.AppModuleComponent! component) -> void
+TALXIS.Platform.Metadata.Components.AppModuleMetadata.AddRoleId(string! roleId) -> void
+TALXIS.Platform.Metadata.Components.AppModuleMetadata.AppModuleMetadata() -> void
+TALXIS.Platform.Metadata.Components.AppModuleMetadata.Body.get -> TALXIS.Platform.Metadata.Merging.MergeableNode?
+TALXIS.Platform.Metadata.Components.AppModuleMetadata.Body.set -> void
+TALXIS.Platform.Metadata.Components.AppModuleMetadata.ClientType.get -> int?
+TALXIS.Platform.Metadata.Components.AppModuleMetadata.ClientType.set -> void
+TALXIS.Platform.Metadata.Components.AppModuleMetadata.Components.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Components.AppModuleComponent!>!
+TALXIS.Platform.Metadata.Components.AppModuleMetadata.DisplayName.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Components.AppModuleMetadata.DisplayName.set -> void
+TALXIS.Platform.Metadata.Components.AppModuleMetadata.FormFactor.get -> int?
+TALXIS.Platform.Metadata.Components.AppModuleMetadata.FormFactor.set -> void
+TALXIS.Platform.Metadata.Components.AppModuleMetadata.IntroducedVersion.get -> string?
+TALXIS.Platform.Metadata.Components.AppModuleMetadata.IntroducedVersion.set -> void
+TALXIS.Platform.Metadata.Components.AppModuleMetadata.NavigationType.get -> int?
+TALXIS.Platform.Metadata.Components.AppModuleMetadata.NavigationType.set -> void
+TALXIS.Platform.Metadata.Components.AppModuleMetadata.RoleIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+TALXIS.Platform.Metadata.Components.AppModuleMetadata.UniqueName.get -> string!
+TALXIS.Platform.Metadata.Components.AppModuleMetadata.UniqueName.set -> void
+TALXIS.Platform.Metadata.Components.AppModuleMetadata.WebResourceId.get -> string?
+TALXIS.Platform.Metadata.Components.AppModuleMetadata.WebResourceId.set -> void
+TALXIS.Platform.Metadata.Components.AttributeMetadata
+TALXIS.Platform.Metadata.Components.AttributeMetadata.AttributeMetadata() -> void
+TALXIS.Platform.Metadata.Components.AttributeMetadata.AttributeOf.get -> string?
+TALXIS.Platform.Metadata.Components.AttributeMetadata.AttributeOf.set -> void
+TALXIS.Platform.Metadata.Components.AttributeMetadata.Description.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Components.AttributeMetadata.Description.set -> void
+TALXIS.Platform.Metadata.Components.AttributeMetadata.DisplayName.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Components.AttributeMetadata.DisplayName.set -> void
+TALXIS.Platform.Metadata.Components.AttributeMetadata.IsAuditEnabled.get -> bool
+TALXIS.Platform.Metadata.Components.AttributeMetadata.IsAuditEnabled.set -> void
+TALXIS.Platform.Metadata.Components.AttributeMetadata.IsCustomAttribute.get -> bool
+TALXIS.Platform.Metadata.Components.AttributeMetadata.IsCustomAttribute.set -> void
+TALXIS.Platform.Metadata.Components.AttributeMetadata.IsSearchable.get -> bool
+TALXIS.Platform.Metadata.Components.AttributeMetadata.IsSearchable.set -> void
+TALXIS.Platform.Metadata.Components.AttributeMetadata.IsSecured.get -> bool
+TALXIS.Platform.Metadata.Components.AttributeMetadata.IsSecured.set -> void
+TALXIS.Platform.Metadata.Components.AttributeMetadata.IsValidForCreate.get -> bool?
+TALXIS.Platform.Metadata.Components.AttributeMetadata.IsValidForCreate.set -> void
+TALXIS.Platform.Metadata.Components.AttributeMetadata.IsValidForRead.get -> bool?
+TALXIS.Platform.Metadata.Components.AttributeMetadata.IsValidForRead.set -> void
+TALXIS.Platform.Metadata.Components.AttributeMetadata.IsValidForUpdate.get -> bool?
+TALXIS.Platform.Metadata.Components.AttributeMetadata.IsValidForUpdate.set -> void
+TALXIS.Platform.Metadata.Components.AttributeMetadata.LogicalName.get -> string!
+TALXIS.Platform.Metadata.Components.AttributeMetadata.LogicalName.set -> void
+TALXIS.Platform.Metadata.Components.AttributeMetadata.RequiredLevel.get -> TALXIS.Platform.Metadata.Components.RequiredLevel
+TALXIS.Platform.Metadata.Components.AttributeMetadata.RequiredLevel.set -> void
+TALXIS.Platform.Metadata.Components.AttributeMetadata.SchemaName.get -> string?
+TALXIS.Platform.Metadata.Components.AttributeMetadata.SchemaName.set -> void
+TALXIS.Platform.Metadata.Components.AttributeMetadata.SourceType.get -> TALXIS.Platform.Metadata.Components.AttributeSourceType?
+TALXIS.Platform.Metadata.Components.AttributeMetadata.SourceType.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.BigIntAttributeMetadata
+TALXIS.Platform.Metadata.Components.Attributes.BigIntAttributeMetadata.BigIntAttributeMetadata() -> void
+TALXIS.Platform.Metadata.Components.Attributes.BigIntAttributeMetadata.MaxValue.get -> long
+TALXIS.Platform.Metadata.Components.Attributes.BigIntAttributeMetadata.MaxValue.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.BigIntAttributeMetadata.MinValue.get -> long
+TALXIS.Platform.Metadata.Components.Attributes.BigIntAttributeMetadata.MinValue.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.BooleanAttributeMetadata
+TALXIS.Platform.Metadata.Components.Attributes.BooleanAttributeMetadata.BooleanAttributeMetadata() -> void
+TALXIS.Platform.Metadata.Components.Attributes.BooleanAttributeMetadata.OptionSet.get -> TALXIS.Platform.Metadata.Components.BooleanOptionSetMetadata!
+TALXIS.Platform.Metadata.Components.Attributes.BooleanAttributeMetadata.OptionSet.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.DateTimeAttributeMetadata
+TALXIS.Platform.Metadata.Components.Attributes.DateTimeAttributeMetadata.DateTimeAttributeMetadata() -> void
+TALXIS.Platform.Metadata.Components.Attributes.DateTimeAttributeMetadata.DateTimeBehavior.get -> TALXIS.Platform.Metadata.Components.Attributes.DateTimeBehavior
+TALXIS.Platform.Metadata.Components.Attributes.DateTimeAttributeMetadata.DateTimeBehavior.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.DateTimeAttributeMetadata.Format.get -> TALXIS.Platform.Metadata.Components.Attributes.DateTimeFormat
+TALXIS.Platform.Metadata.Components.Attributes.DateTimeAttributeMetadata.Format.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.DateTimeBehavior
+TALXIS.Platform.Metadata.Components.Attributes.DateTimeBehavior.DateOnly = 1 -> TALXIS.Platform.Metadata.Components.Attributes.DateTimeBehavior
+TALXIS.Platform.Metadata.Components.Attributes.DateTimeBehavior.TimeZoneIndependent = 2 -> TALXIS.Platform.Metadata.Components.Attributes.DateTimeBehavior
+TALXIS.Platform.Metadata.Components.Attributes.DateTimeBehavior.UserLocal = 0 -> TALXIS.Platform.Metadata.Components.Attributes.DateTimeBehavior
+TALXIS.Platform.Metadata.Components.Attributes.DateTimeFormat
+TALXIS.Platform.Metadata.Components.Attributes.DateTimeFormat.DateAndTime = 1 -> TALXIS.Platform.Metadata.Components.Attributes.DateTimeFormat
+TALXIS.Platform.Metadata.Components.Attributes.DateTimeFormat.DateOnly = 0 -> TALXIS.Platform.Metadata.Components.Attributes.DateTimeFormat
+TALXIS.Platform.Metadata.Components.Attributes.DecimalAttributeMetadata
+TALXIS.Platform.Metadata.Components.Attributes.DecimalAttributeMetadata.DecimalAttributeMetadata() -> void
+TALXIS.Platform.Metadata.Components.Attributes.DecimalAttributeMetadata.MaxValue.get -> decimal
+TALXIS.Platform.Metadata.Components.Attributes.DecimalAttributeMetadata.MaxValue.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.DecimalAttributeMetadata.MinValue.get -> decimal
+TALXIS.Platform.Metadata.Components.Attributes.DecimalAttributeMetadata.MinValue.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.DecimalAttributeMetadata.Precision.get -> int
+TALXIS.Platform.Metadata.Components.Attributes.DecimalAttributeMetadata.Precision.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.DoubleAttributeMetadata
+TALXIS.Platform.Metadata.Components.Attributes.DoubleAttributeMetadata.DoubleAttributeMetadata() -> void
+TALXIS.Platform.Metadata.Components.Attributes.DoubleAttributeMetadata.MaxValue.get -> double
+TALXIS.Platform.Metadata.Components.Attributes.DoubleAttributeMetadata.MaxValue.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.DoubleAttributeMetadata.MinValue.get -> double
+TALXIS.Platform.Metadata.Components.Attributes.DoubleAttributeMetadata.MinValue.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.DoubleAttributeMetadata.Precision.get -> int
+TALXIS.Platform.Metadata.Components.Attributes.DoubleAttributeMetadata.Precision.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.FileAttributeMetadata
+TALXIS.Platform.Metadata.Components.Attributes.FileAttributeMetadata.FileAttributeMetadata() -> void
+TALXIS.Platform.Metadata.Components.Attributes.FileAttributeMetadata.MaxSizeInKB.get -> int
+TALXIS.Platform.Metadata.Components.Attributes.FileAttributeMetadata.MaxSizeInKB.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.ImageAttributeMetadata
+TALXIS.Platform.Metadata.Components.Attributes.ImageAttributeMetadata.CanStoreFullImage.get -> bool
+TALXIS.Platform.Metadata.Components.Attributes.ImageAttributeMetadata.CanStoreFullImage.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.ImageAttributeMetadata.ImageAttributeMetadata() -> void
+TALXIS.Platform.Metadata.Components.Attributes.ImageAttributeMetadata.MaxSizeInKB.get -> int
+TALXIS.Platform.Metadata.Components.Attributes.ImageAttributeMetadata.MaxSizeInKB.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.IntegerAttributeMetadata
+TALXIS.Platform.Metadata.Components.Attributes.IntegerAttributeMetadata.Format.get -> TALXIS.Platform.Metadata.Components.Attributes.IntegerFormat
+TALXIS.Platform.Metadata.Components.Attributes.IntegerAttributeMetadata.Format.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.IntegerAttributeMetadata.IntegerAttributeMetadata() -> void
+TALXIS.Platform.Metadata.Components.Attributes.IntegerAttributeMetadata.MaxValue.get -> int
+TALXIS.Platform.Metadata.Components.Attributes.IntegerAttributeMetadata.MaxValue.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.IntegerAttributeMetadata.MinValue.get -> int
+TALXIS.Platform.Metadata.Components.Attributes.IntegerAttributeMetadata.MinValue.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.IntegerFormat
+TALXIS.Platform.Metadata.Components.Attributes.IntegerFormat.Duration = 1 -> TALXIS.Platform.Metadata.Components.Attributes.IntegerFormat
+TALXIS.Platform.Metadata.Components.Attributes.IntegerFormat.Language = 3 -> TALXIS.Platform.Metadata.Components.Attributes.IntegerFormat
+TALXIS.Platform.Metadata.Components.Attributes.IntegerFormat.Locale = 4 -> TALXIS.Platform.Metadata.Components.Attributes.IntegerFormat
+TALXIS.Platform.Metadata.Components.Attributes.IntegerFormat.None = 0 -> TALXIS.Platform.Metadata.Components.Attributes.IntegerFormat
+TALXIS.Platform.Metadata.Components.Attributes.IntegerFormat.TimeZone = 2 -> TALXIS.Platform.Metadata.Components.Attributes.IntegerFormat
+TALXIS.Platform.Metadata.Components.Attributes.LookupAttributeMetadata
+TALXIS.Platform.Metadata.Components.Attributes.LookupAttributeMetadata.CascadeDelete.get -> TALXIS.Platform.Metadata.Components.CascadeType
+TALXIS.Platform.Metadata.Components.Attributes.LookupAttributeMetadata.CascadeDelete.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.LookupAttributeMetadata.LookupAttributeMetadata() -> void
+TALXIS.Platform.Metadata.Components.Attributes.LookupAttributeMetadata.LookupKind.get -> TALXIS.Platform.Metadata.Components.Attributes.LookupKind
+TALXIS.Platform.Metadata.Components.Attributes.LookupAttributeMetadata.LookupKind.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.LookupAttributeMetadata.Targets.get -> string![]!
+TALXIS.Platform.Metadata.Components.Attributes.LookupAttributeMetadata.Targets.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.LookupKind
+TALXIS.Platform.Metadata.Components.Attributes.LookupKind.Customer = 1 -> TALXIS.Platform.Metadata.Components.Attributes.LookupKind
+TALXIS.Platform.Metadata.Components.Attributes.LookupKind.Lookup = 0 -> TALXIS.Platform.Metadata.Components.Attributes.LookupKind
+TALXIS.Platform.Metadata.Components.Attributes.LookupKind.Owner = 2 -> TALXIS.Platform.Metadata.Components.Attributes.LookupKind
+TALXIS.Platform.Metadata.Components.Attributes.MemoAttributeMetadata
+TALXIS.Platform.Metadata.Components.Attributes.MemoAttributeMetadata.MaxLength.get -> int
+TALXIS.Platform.Metadata.Components.Attributes.MemoAttributeMetadata.MaxLength.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.MemoAttributeMetadata.MemoAttributeMetadata() -> void
+TALXIS.Platform.Metadata.Components.Attributes.MoneyAttributeMetadata
+TALXIS.Platform.Metadata.Components.Attributes.MoneyAttributeMetadata.MaxValue.get -> double
+TALXIS.Platform.Metadata.Components.Attributes.MoneyAttributeMetadata.MaxValue.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.MoneyAttributeMetadata.MinValue.get -> double
+TALXIS.Platform.Metadata.Components.Attributes.MoneyAttributeMetadata.MinValue.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.MoneyAttributeMetadata.MoneyAttributeMetadata() -> void
+TALXIS.Platform.Metadata.Components.Attributes.MoneyAttributeMetadata.Precision.get -> int
+TALXIS.Platform.Metadata.Components.Attributes.MoneyAttributeMetadata.Precision.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.MoneyAttributeMetadata.PrecisionSource.get -> int
+TALXIS.Platform.Metadata.Components.Attributes.MoneyAttributeMetadata.PrecisionSource.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.MultiSelectPicklistAttributeMetadata
+TALXIS.Platform.Metadata.Components.Attributes.MultiSelectPicklistAttributeMetadata.IsGlobal.get -> bool
+TALXIS.Platform.Metadata.Components.Attributes.MultiSelectPicklistAttributeMetadata.IsGlobal.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.MultiSelectPicklistAttributeMetadata.MultiSelectPicklistAttributeMetadata() -> void
+TALXIS.Platform.Metadata.Components.Attributes.MultiSelectPicklistAttributeMetadata.OptionSet.get -> TALXIS.Platform.Metadata.Components.OptionSetMetadata?
+TALXIS.Platform.Metadata.Components.Attributes.MultiSelectPicklistAttributeMetadata.OptionSet.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.PartyListAttributeMetadata
+TALXIS.Platform.Metadata.Components.Attributes.PartyListAttributeMetadata.PartyListAttributeMetadata() -> void
+TALXIS.Platform.Metadata.Components.Attributes.PicklistAttributeMetadata
+TALXIS.Platform.Metadata.Components.Attributes.PicklistAttributeMetadata.IsGlobal.get -> bool
+TALXIS.Platform.Metadata.Components.Attributes.PicklistAttributeMetadata.IsGlobal.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.PicklistAttributeMetadata.OptionSet.get -> TALXIS.Platform.Metadata.Components.OptionSetMetadata?
+TALXIS.Platform.Metadata.Components.Attributes.PicklistAttributeMetadata.OptionSet.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.PicklistAttributeMetadata.PicklistAttributeMetadata() -> void
+TALXIS.Platform.Metadata.Components.Attributes.StateAttributeMetadata
+TALXIS.Platform.Metadata.Components.Attributes.StateAttributeMetadata.StateAttributeMetadata() -> void
+TALXIS.Platform.Metadata.Components.Attributes.StatusAttributeMetadata
+TALXIS.Platform.Metadata.Components.Attributes.StatusAttributeMetadata.StatusAttributeMetadata() -> void
+TALXIS.Platform.Metadata.Components.Attributes.StringAttributeMetadata
+TALXIS.Platform.Metadata.Components.Attributes.StringAttributeMetadata.FormatName.get -> TALXIS.Platform.Metadata.Components.Attributes.StringFormatName
+TALXIS.Platform.Metadata.Components.Attributes.StringAttributeMetadata.FormatName.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.StringAttributeMetadata.MaxLength.get -> int
+TALXIS.Platform.Metadata.Components.Attributes.StringAttributeMetadata.MaxLength.set -> void
+TALXIS.Platform.Metadata.Components.Attributes.StringAttributeMetadata.StringAttributeMetadata() -> void
+TALXIS.Platform.Metadata.Components.Attributes.StringFormatName
+TALXIS.Platform.Metadata.Components.Attributes.StringFormatName.Email = 1 -> TALXIS.Platform.Metadata.Components.Attributes.StringFormatName
+TALXIS.Platform.Metadata.Components.Attributes.StringFormatName.Phone = 3 -> TALXIS.Platform.Metadata.Components.Attributes.StringFormatName
+TALXIS.Platform.Metadata.Components.Attributes.StringFormatName.Text = 0 -> TALXIS.Platform.Metadata.Components.Attributes.StringFormatName
+TALXIS.Platform.Metadata.Components.Attributes.StringFormatName.TextArea = 4 -> TALXIS.Platform.Metadata.Components.Attributes.StringFormatName
+TALXIS.Platform.Metadata.Components.Attributes.StringFormatName.TickerSymbol = 5 -> TALXIS.Platform.Metadata.Components.Attributes.StringFormatName
+TALXIS.Platform.Metadata.Components.Attributes.StringFormatName.Url = 2 -> TALXIS.Platform.Metadata.Components.Attributes.StringFormatName
+TALXIS.Platform.Metadata.Components.Attributes.UniqueIdentifierAttributeMetadata
+TALXIS.Platform.Metadata.Components.Attributes.UniqueIdentifierAttributeMetadata.UniqueIdentifierAttributeMetadata() -> void
+TALXIS.Platform.Metadata.Components.Attributes.VirtualAttributeMetadata
+TALXIS.Platform.Metadata.Components.Attributes.VirtualAttributeMetadata.VirtualAttributeMetadata() -> void
+TALXIS.Platform.Metadata.Components.AttributeSourceType
+TALXIS.Platform.Metadata.Components.AttributeSourceType.Calculated = 1 -> TALXIS.Platform.Metadata.Components.AttributeSourceType
+TALXIS.Platform.Metadata.Components.AttributeSourceType.Formula = 3 -> TALXIS.Platform.Metadata.Components.AttributeSourceType
+TALXIS.Platform.Metadata.Components.AttributeSourceType.Rollup = 2 -> TALXIS.Platform.Metadata.Components.AttributeSourceType
+TALXIS.Platform.Metadata.Components.AttributeSourceType.Simple = 0 -> TALXIS.Platform.Metadata.Components.AttributeSourceType
+TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.BigInt = 5 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.Boolean = 0 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.CalendarRules = 19 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.Customer = 11 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.DateTime = 1 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.Decimal = 2 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.Double = 3 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.EntityName = 9 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.File = 22 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.Image = 21 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.Integer = 4 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.Lookup = 12 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.ManagedProperty = 18 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.Memo = 8 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.Money = 10 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.MultiSelectPicklist = 17 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.Owner = 13 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.PartyList = 20 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.Picklist = 14 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.State = 15 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.Status = 16 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.String = 7 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.Uniqueidentifier = 6 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.AttributeType.Virtual = 23 -> TALXIS.Platform.Metadata.Components.AttributeType
+TALXIS.Platform.Metadata.Components.BooleanOptionSetMetadata
+TALXIS.Platform.Metadata.Components.BooleanOptionSetMetadata.BooleanOptionSetMetadata() -> void
+TALXIS.Platform.Metadata.Components.BooleanOptionSetMetadata.FalseLabel.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Components.BooleanOptionSetMetadata.FalseLabel.set -> void
+TALXIS.Platform.Metadata.Components.BooleanOptionSetMetadata.TrueLabel.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Components.BooleanOptionSetMetadata.TrueLabel.set -> void
+TALXIS.Platform.Metadata.Components.CascadeType
+TALXIS.Platform.Metadata.Components.CascadeType.Active = 2 -> TALXIS.Platform.Metadata.Components.CascadeType
+TALXIS.Platform.Metadata.Components.CascadeType.Cascade = 1 -> TALXIS.Platform.Metadata.Components.CascadeType
+TALXIS.Platform.Metadata.Components.CascadeType.NoCascade = 0 -> TALXIS.Platform.Metadata.Components.CascadeType
+TALXIS.Platform.Metadata.Components.CascadeType.RemoveLink = 4 -> TALXIS.Platform.Metadata.Components.CascadeType
+TALXIS.Platform.Metadata.Components.CascadeType.Restrict = 5 -> TALXIS.Platform.Metadata.Components.CascadeType
+TALXIS.Platform.Metadata.Components.CascadeType.UserOwned = 3 -> TALXIS.Platform.Metadata.Components.CascadeType
+TALXIS.Platform.Metadata.Components.EntityMetadata
+TALXIS.Platform.Metadata.Components.EntityMetadata.AddAttribute(TALXIS.Platform.Metadata.Components.AttributeMetadata! attribute) -> void
+TALXIS.Platform.Metadata.Components.EntityMetadata.AddRelationship(TALXIS.Platform.Metadata.Components.RelationshipMetadata! relationship) -> void
+TALXIS.Platform.Metadata.Components.EntityMetadata.Attributes.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Components.AttributeMetadata!>!
+TALXIS.Platform.Metadata.Components.EntityMetadata.ChangeTrackingEnabled.get -> bool
+TALXIS.Platform.Metadata.Components.EntityMetadata.ChangeTrackingEnabled.set -> void
+TALXIS.Platform.Metadata.Components.EntityMetadata.Description.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Components.EntityMetadata.Description.set -> void
+TALXIS.Platform.Metadata.Components.EntityMetadata.DisplayName.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Components.EntityMetadata.DisplayName.set -> void
+TALXIS.Platform.Metadata.Components.EntityMetadata.EntityColor.get -> string?
+TALXIS.Platform.Metadata.Components.EntityMetadata.EntityColor.set -> void
+TALXIS.Platform.Metadata.Components.EntityMetadata.EntityMetadata() -> void
+TALXIS.Platform.Metadata.Components.EntityMetadata.EntitySetName.get -> string?
+TALXIS.Platform.Metadata.Components.EntityMetadata.EntitySetName.set -> void
+TALXIS.Platform.Metadata.Components.EntityMetadata.ExternalCollectionName.get -> string?
+TALXIS.Platform.Metadata.Components.EntityMetadata.ExternalCollectionName.set -> void
+TALXIS.Platform.Metadata.Components.EntityMetadata.ExternalName.get -> string?
+TALXIS.Platform.Metadata.Components.EntityMetadata.ExternalName.set -> void
+TALXIS.Platform.Metadata.Components.EntityMetadata.FindAttribute(string! logicalName) -> TALXIS.Platform.Metadata.Components.AttributeMetadata?
+TALXIS.Platform.Metadata.Components.EntityMetadata.HasActivities.get -> bool
+TALXIS.Platform.Metadata.Components.EntityMetadata.HasActivities.set -> void
+TALXIS.Platform.Metadata.Components.EntityMetadata.HasNotes.get -> bool
+TALXIS.Platform.Metadata.Components.EntityMetadata.HasNotes.set -> void
+TALXIS.Platform.Metadata.Components.EntityMetadata.IsActivity.get -> bool
+TALXIS.Platform.Metadata.Components.EntityMetadata.IsActivity.set -> void
+TALXIS.Platform.Metadata.Components.EntityMetadata.IsAuditEnabled.get -> bool
+TALXIS.Platform.Metadata.Components.EntityMetadata.IsAuditEnabled.set -> void
+TALXIS.Platform.Metadata.Components.EntityMetadata.IsCustomEntity.get -> bool
+TALXIS.Platform.Metadata.Components.EntityMetadata.IsCustomEntity.set -> void
+TALXIS.Platform.Metadata.Components.EntityMetadata.IsImportable.get -> bool?
+TALXIS.Platform.Metadata.Components.EntityMetadata.IsImportable.set -> void
+TALXIS.Platform.Metadata.Components.EntityMetadata.IsMSTeamsIntegrationEnabled.get -> bool
+TALXIS.Platform.Metadata.Components.EntityMetadata.IsMSTeamsIntegrationEnabled.set -> void
+TALXIS.Platform.Metadata.Components.EntityMetadata.LogicalName.get -> string!
+TALXIS.Platform.Metadata.Components.EntityMetadata.LogicalName.set -> void
+TALXIS.Platform.Metadata.Components.EntityMetadata.Ownership.get -> TALXIS.Platform.Metadata.Components.OwnershipType
+TALXIS.Platform.Metadata.Components.EntityMetadata.Ownership.set -> void
+TALXIS.Platform.Metadata.Components.EntityMetadata.PluralName.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Components.EntityMetadata.PluralName.set -> void
+TALXIS.Platform.Metadata.Components.EntityMetadata.PrimaryIdAttribute.get -> string?
+TALXIS.Platform.Metadata.Components.EntityMetadata.PrimaryIdAttribute.set -> void
+TALXIS.Platform.Metadata.Components.EntityMetadata.PrimaryNameAttribute.get -> string?
+TALXIS.Platform.Metadata.Components.EntityMetadata.PrimaryNameAttribute.set -> void
+TALXIS.Platform.Metadata.Components.EntityMetadata.Relationships.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Components.RelationshipMetadata!>!
+TALXIS.Platform.Metadata.Components.EntityMetadata.RemoveAttribute(string! logicalName) -> bool
+TALXIS.Platform.Metadata.Components.EntityMetadata.SchemaName.get -> string?
+TALXIS.Platform.Metadata.Components.EntityMetadata.SchemaName.set -> void
+TALXIS.Platform.Metadata.Components.EntityMetadataRequest
+TALXIS.Platform.Metadata.Components.EntityMetadataRequest.EntityMetadataRequest() -> void
+TALXIS.Platform.Metadata.Components.EntityMetadataRequest.LogicalName.get -> string?
+TALXIS.Platform.Metadata.Components.EntityMetadataRequest.LogicalName.set -> void
+TALXIS.Platform.Metadata.Components.EntityMetadataResult
+TALXIS.Platform.Metadata.Components.EntityMetadataResult.AttributesComplete.get -> bool
+TALXIS.Platform.Metadata.Components.EntityMetadataResult.EntityMetadata.get -> TALXIS.Platform.Metadata.Components.EntityMetadata?
+TALXIS.Platform.Metadata.Components.EntityMetadataResult.FindAttribute(string? logicalName, out TALXIS.Platform.Metadata.Components.AttributeMetadata? attribute) -> TALXIS.Platform.Metadata.Components.MetadataLookupStatus
+TALXIS.Platform.Metadata.Components.EntityMetadataResult.Reason.get -> string?
+TALXIS.Platform.Metadata.Components.EntityMetadataResult.Status.get -> TALXIS.Platform.Metadata.Components.MetadataLookupStatus
+TALXIS.Platform.Metadata.Components.FlowConnectionReferenceMetadata
+TALXIS.Platform.Metadata.Components.FlowConnectionReferenceMetadata.ApiId.get -> string?
+TALXIS.Platform.Metadata.Components.FlowConnectionReferenceMetadata.ApiId.set -> void
+TALXIS.Platform.Metadata.Components.FlowConnectionReferenceMetadata.ConnectionName.get -> string?
+TALXIS.Platform.Metadata.Components.FlowConnectionReferenceMetadata.ConnectionName.set -> void
+TALXIS.Platform.Metadata.Components.FlowConnectionReferenceMetadata.ConnectionReferenceLogicalName.get -> string?
+TALXIS.Platform.Metadata.Components.FlowConnectionReferenceMetadata.ConnectionReferenceLogicalName.set -> void
+TALXIS.Platform.Metadata.Components.FlowConnectionReferenceMetadata.FlowConnectionReferenceMetadata() -> void
+TALXIS.Platform.Metadata.Components.FlowConnectionReferenceMetadata.Name.get -> string!
+TALXIS.Platform.Metadata.Components.FlowConnectionReferenceMetadata.Name.set -> void
+TALXIS.Platform.Metadata.Components.FlowDefinitionMetadata
+TALXIS.Platform.Metadata.Components.FlowDefinitionMetadata.Actions.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Components.FlowNodeMetadata!>!
+TALXIS.Platform.Metadata.Components.FlowDefinitionMetadata.ConnectionReferences.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Components.FlowConnectionReferenceMetadata!>!
+TALXIS.Platform.Metadata.Components.FlowDefinitionMetadata.ContentVersion.get -> string?
+TALXIS.Platform.Metadata.Components.FlowDefinitionMetadata.ContentVersion.set -> void
+TALXIS.Platform.Metadata.Components.FlowDefinitionMetadata.EnumerateNodes() -> System.Collections.Generic.IEnumerable<TALXIS.Platform.Metadata.Components.FlowNodeMetadata!>!
+TALXIS.Platform.Metadata.Components.FlowDefinitionMetadata.FilePath.get -> string?
+TALXIS.Platform.Metadata.Components.FlowDefinitionMetadata.FilePath.set -> void
+TALXIS.Platform.Metadata.Components.FlowDefinitionMetadata.FlowDefinitionMetadata() -> void
+TALXIS.Platform.Metadata.Components.FlowDefinitionMetadata.FlowSchema.get -> string?
+TALXIS.Platform.Metadata.Components.FlowDefinitionMetadata.FlowSchema.set -> void
+TALXIS.Platform.Metadata.Components.FlowDefinitionMetadata.Name.get -> string?
+TALXIS.Platform.Metadata.Components.FlowDefinitionMetadata.Name.set -> void
+TALXIS.Platform.Metadata.Components.FlowDefinitionMetadata.RawJson.get -> string?
+TALXIS.Platform.Metadata.Components.FlowDefinitionMetadata.RawJson.set -> void
+TALXIS.Platform.Metadata.Components.FlowDefinitionMetadata.SchemaVersion.get -> string?
+TALXIS.Platform.Metadata.Components.FlowDefinitionMetadata.SchemaVersion.set -> void
+TALXIS.Platform.Metadata.Components.FlowDefinitionMetadata.Triggers.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Components.FlowNodeMetadata!>!
+TALXIS.Platform.Metadata.Components.FlowDiagnosticCodes
+TALXIS.Platform.Metadata.Components.FlowExpressionReference
+TALXIS.Platform.Metadata.Components.FlowExpressionReference.Expression.get -> string!
+TALXIS.Platform.Metadata.Components.FlowExpressionReference.Expression.set -> void
+TALXIS.Platform.Metadata.Components.FlowExpressionReference.FlowExpressionReference() -> void
+TALXIS.Platform.Metadata.Components.FlowExpressionReference.JsonPath.get -> string?
+TALXIS.Platform.Metadata.Components.FlowExpressionReference.JsonPath.set -> void
+TALXIS.Platform.Metadata.Components.FlowExpressionReference.Kind.get -> string!
+TALXIS.Platform.Metadata.Components.FlowExpressionReference.Kind.set -> void
+TALXIS.Platform.Metadata.Components.FlowExpressionReference.Name.get -> string?
+TALXIS.Platform.Metadata.Components.FlowExpressionReference.Name.set -> void
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.BranchName.get -> string?
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.BranchName.set -> void
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.Children.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Components.FlowNodeMetadata!>!
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.ConnectionReferenceNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.ContainerPath.get -> string?
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.ContainerPath.set -> void
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.Description.get -> string?
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.Description.set -> void
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.EnumerateDescendants() -> System.Collections.Generic.IEnumerable<TALXIS.Platform.Metadata.Components.FlowNodeMetadata!>!
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.ExpressionReferences.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Components.FlowExpressionReference!>!
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.FlowNodeMetadata() -> void
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.JsonPath.get -> string?
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.JsonPath.set -> void
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.Kind.get -> string!
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.Kind.set -> void
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.Name.get -> string!
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.Name.set -> void
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.OperationId.get -> string?
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.OperationId.set -> void
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.ParentPath.get -> string?
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.ParentPath.set -> void
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.RunAfter.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Components.FlowRunAfterDependency!>!
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.Type.get -> string?
+TALXIS.Platform.Metadata.Components.FlowNodeMetadata.Type.set -> void
+TALXIS.Platform.Metadata.Components.FlowRunAfterDependency
+TALXIS.Platform.Metadata.Components.FlowRunAfterDependency.FlowRunAfterDependency() -> void
+TALXIS.Platform.Metadata.Components.FlowRunAfterDependency.JsonPath.get -> string?
+TALXIS.Platform.Metadata.Components.FlowRunAfterDependency.JsonPath.set -> void
+TALXIS.Platform.Metadata.Components.FlowRunAfterDependency.Statuses.get -> System.Collections.Generic.IReadOnlyList<string!>!
+TALXIS.Platform.Metadata.Components.FlowRunAfterDependency.Statuses.set -> void
+TALXIS.Platform.Metadata.Components.FlowRunAfterDependency.TargetName.get -> string!
+TALXIS.Platform.Metadata.Components.FlowRunAfterDependency.TargetName.set -> void
+TALXIS.Platform.Metadata.Components.FormMetadata
+TALXIS.Platform.Metadata.Components.FormMetadata.Body.get -> TALXIS.Platform.Metadata.Merging.MergeableNode?
+TALXIS.Platform.Metadata.Components.FormMetadata.Body.set -> void
+TALXIS.Platform.Metadata.Components.FormMetadata.CanBeDeleted.get -> bool
+TALXIS.Platform.Metadata.Components.FormMetadata.CanBeDeleted.set -> void
+TALXIS.Platform.Metadata.Components.FormMetadata.Description.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Components.FormMetadata.Description.set -> void
+TALXIS.Platform.Metadata.Components.FormMetadata.DisplayName.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Components.FormMetadata.DisplayName.set -> void
+TALXIS.Platform.Metadata.Components.FormMetadata.EntityLogicalName.get -> string?
+TALXIS.Platform.Metadata.Components.FormMetadata.EntityLogicalName.set -> void
+TALXIS.Platform.Metadata.Components.FormMetadata.FormActivationState.get -> int?
+TALXIS.Platform.Metadata.Components.FormMetadata.FormActivationState.set -> void
+TALXIS.Platform.Metadata.Components.FormMetadata.FormId.get -> string!
+TALXIS.Platform.Metadata.Components.FormMetadata.FormId.set -> void
+TALXIS.Platform.Metadata.Components.FormMetadata.FormMetadata() -> void
+TALXIS.Platform.Metadata.Components.FormMetadata.FormPresentation.get -> int?
+TALXIS.Platform.Metadata.Components.FormMetadata.FormPresentation.set -> void
+TALXIS.Platform.Metadata.Components.FormMetadata.FormType.get -> string?
+TALXIS.Platform.Metadata.Components.FormMetadata.FormType.set -> void
+TALXIS.Platform.Metadata.Components.FormMetadata.IntroducedVersion.get -> string?
+TALXIS.Platform.Metadata.Components.FormMetadata.IntroducedVersion.set -> void
+TALXIS.Platform.Metadata.Components.FormMetadata.IsCustomizable.get -> bool
+TALXIS.Platform.Metadata.Components.FormMetadata.IsCustomizable.set -> void
+TALXIS.Platform.Metadata.Components.GenericComponentMetadata
+TALXIS.Platform.Metadata.Components.GenericComponentMetadata.ComponentTypeName.get -> string!
+TALXIS.Platform.Metadata.Components.GenericComponentMetadata.ComponentTypeName.set -> void
+TALXIS.Platform.Metadata.Components.GenericComponentMetadata.FilePath.get -> string?
+TALXIS.Platform.Metadata.Components.GenericComponentMetadata.FilePath.set -> void
+TALXIS.Platform.Metadata.Components.GenericComponentMetadata.GenericComponentMetadata() -> void
+TALXIS.Platform.Metadata.Components.GenericComponentMetadata.Id.get -> string?
+TALXIS.Platform.Metadata.Components.GenericComponentMetadata.Id.set -> void
+TALXIS.Platform.Metadata.Components.GenericComponentMetadata.Name.get -> string?
+TALXIS.Platform.Metadata.Components.GenericComponentMetadata.Name.set -> void
+TALXIS.Platform.Metadata.Components.GenericComponentMetadata.SerializedContent.get -> string?
+TALXIS.Platform.Metadata.Components.GenericComponentMetadata.SerializedContent.set -> void
+TALXIS.Platform.Metadata.Components.IEntityMetadataProvider
+TALXIS.Platform.Metadata.Components.IEntityMetadataProvider.RetrieveEntity(TALXIS.Platform.Metadata.Components.EntityMetadataRequest! request) -> TALXIS.Platform.Metadata.Components.EntityMetadataResult!
+TALXIS.Platform.Metadata.Components.ManyToManyRelationshipMetadata
+TALXIS.Platform.Metadata.Components.ManyToManyRelationshipMetadata.Entity1LogicalName.get -> string!
+TALXIS.Platform.Metadata.Components.ManyToManyRelationshipMetadata.Entity1LogicalName.set -> void
+TALXIS.Platform.Metadata.Components.ManyToManyRelationshipMetadata.Entity2LogicalName.get -> string!
+TALXIS.Platform.Metadata.Components.ManyToManyRelationshipMetadata.Entity2LogicalName.set -> void
+TALXIS.Platform.Metadata.Components.ManyToManyRelationshipMetadata.IntersectEntityName.get -> string!
+TALXIS.Platform.Metadata.Components.ManyToManyRelationshipMetadata.IntersectEntityName.set -> void
+TALXIS.Platform.Metadata.Components.ManyToManyRelationshipMetadata.ManyToManyRelationshipMetadata() -> void
+TALXIS.Platform.Metadata.Components.MetadataLookupStatus
+TALXIS.Platform.Metadata.Components.MetadataLookupStatus.Found = 1 -> TALXIS.Platform.Metadata.Components.MetadataLookupStatus
+TALXIS.Platform.Metadata.Components.MetadataLookupStatus.NotFound = 2 -> TALXIS.Platform.Metadata.Components.MetadataLookupStatus
+TALXIS.Platform.Metadata.Components.MetadataLookupStatus.Unknown = 0 -> TALXIS.Platform.Metadata.Components.MetadataLookupStatus
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.CascadeArchive.get -> TALXIS.Platform.Metadata.Components.CascadeType
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.CascadeArchive.set -> void
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.CascadeAssign.get -> TALXIS.Platform.Metadata.Components.CascadeType
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.CascadeAssign.set -> void
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.CascadeDelete.get -> TALXIS.Platform.Metadata.Components.CascadeType
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.CascadeDelete.set -> void
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.CascadeReparent.get -> TALXIS.Platform.Metadata.Components.CascadeType
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.CascadeReparent.set -> void
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.CascadeRollupView.get -> TALXIS.Platform.Metadata.Components.CascadeType
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.CascadeRollupView.set -> void
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.CascadeShare.get -> TALXIS.Platform.Metadata.Components.CascadeType
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.CascadeShare.set -> void
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.CascadeUnshare.get -> TALXIS.Platform.Metadata.Components.CascadeType
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.CascadeUnshare.set -> void
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.IsHierarchical.get -> bool
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.IsHierarchical.set -> void
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.IsValidForAdvancedFind.get -> bool
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.IsValidForAdvancedFind.set -> void
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.OneToManyRelationshipMetadata() -> void
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.ReferencedAttribute.get -> string!
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.ReferencedAttribute.set -> void
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.ReferencedEntity.get -> string!
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.ReferencedEntity.set -> void
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.ReferencingAttribute.get -> string!
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.ReferencingAttribute.set -> void
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.ReferencingEntity.get -> string!
+TALXIS.Platform.Metadata.Components.OneToManyRelationshipMetadata.ReferencingEntity.set -> void
+TALXIS.Platform.Metadata.Components.OptionMetadata
+TALXIS.Platform.Metadata.Components.OptionMetadata.Description.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Components.OptionMetadata.Description.set -> void
+TALXIS.Platform.Metadata.Components.OptionMetadata.Label.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Components.OptionMetadata.Label.set -> void
+TALXIS.Platform.Metadata.Components.OptionMetadata.OptionMetadata() -> void
+TALXIS.Platform.Metadata.Components.OptionMetadata.Value.get -> int
+TALXIS.Platform.Metadata.Components.OptionMetadata.Value.set -> void
+TALXIS.Platform.Metadata.Components.OptionSetMetadata
+TALXIS.Platform.Metadata.Components.OptionSetMetadata.AddOption(TALXIS.Platform.Metadata.Components.OptionMetadata! option) -> void
+TALXIS.Platform.Metadata.Components.OptionSetMetadata.Description.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Components.OptionSetMetadata.Description.set -> void
+TALXIS.Platform.Metadata.Components.OptionSetMetadata.DisplayName.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Components.OptionSetMetadata.DisplayName.set -> void
+TALXIS.Platform.Metadata.Components.OptionSetMetadata.IsCustomOptionSet.get -> bool
+TALXIS.Platform.Metadata.Components.OptionSetMetadata.IsCustomOptionSet.set -> void
+TALXIS.Platform.Metadata.Components.OptionSetMetadata.IsGlobal.get -> bool
+TALXIS.Platform.Metadata.Components.OptionSetMetadata.IsGlobal.set -> void
+TALXIS.Platform.Metadata.Components.OptionSetMetadata.Name.get -> string!
+TALXIS.Platform.Metadata.Components.OptionSetMetadata.Name.set -> void
+TALXIS.Platform.Metadata.Components.OptionSetMetadata.Options.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Components.OptionMetadata!>!
+TALXIS.Platform.Metadata.Components.OptionSetMetadata.OptionSetId.get -> string?
+TALXIS.Platform.Metadata.Components.OptionSetMetadata.OptionSetId.set -> void
+TALXIS.Platform.Metadata.Components.OptionSetMetadata.OptionSetMetadata() -> void
+TALXIS.Platform.Metadata.Components.OwnershipType
+TALXIS.Platform.Metadata.Components.OwnershipType.BusinessOwned = 3 -> TALXIS.Platform.Metadata.Components.OwnershipType
+TALXIS.Platform.Metadata.Components.OwnershipType.None = 0 -> TALXIS.Platform.Metadata.Components.OwnershipType
+TALXIS.Platform.Metadata.Components.OwnershipType.OrganizationOwned = 2 -> TALXIS.Platform.Metadata.Components.OwnershipType
+TALXIS.Platform.Metadata.Components.OwnershipType.UserOwned = 1 -> TALXIS.Platform.Metadata.Components.OwnershipType
+TALXIS.Platform.Metadata.Components.PluginAssemblyMetadata
+TALXIS.Platform.Metadata.Components.PluginAssemblyMetadata.AddPluginType(TALXIS.Platform.Metadata.Components.PluginTypeMetadata! pluginType) -> void
+TALXIS.Platform.Metadata.Components.PluginAssemblyMetadata.CustomizationLevel.get -> int?
+TALXIS.Platform.Metadata.Components.PluginAssemblyMetadata.CustomizationLevel.set -> void
+TALXIS.Platform.Metadata.Components.PluginAssemblyMetadata.FileName.get -> string?
+TALXIS.Platform.Metadata.Components.PluginAssemblyMetadata.FileName.set -> void
+TALXIS.Platform.Metadata.Components.PluginAssemblyMetadata.FullName.get -> string?
+TALXIS.Platform.Metadata.Components.PluginAssemblyMetadata.FullName.set -> void
+TALXIS.Platform.Metadata.Components.PluginAssemblyMetadata.IntroducedVersion.get -> string?
+TALXIS.Platform.Metadata.Components.PluginAssemblyMetadata.IntroducedVersion.set -> void
+TALXIS.Platform.Metadata.Components.PluginAssemblyMetadata.IsolationMode.get -> int?
+TALXIS.Platform.Metadata.Components.PluginAssemblyMetadata.IsolationMode.set -> void
+TALXIS.Platform.Metadata.Components.PluginAssemblyMetadata.Name.get -> string?
+TALXIS.Platform.Metadata.Components.PluginAssemblyMetadata.Name.set -> void
+TALXIS.Platform.Metadata.Components.PluginAssemblyMetadata.PluginAssemblyId.get -> string!
+TALXIS.Platform.Metadata.Components.PluginAssemblyMetadata.PluginAssemblyId.set -> void
+TALXIS.Platform.Metadata.Components.PluginAssemblyMetadata.PluginAssemblyMetadata() -> void
+TALXIS.Platform.Metadata.Components.PluginAssemblyMetadata.PluginTypes.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Components.PluginTypeMetadata!>!
+TALXIS.Platform.Metadata.Components.PluginAssemblyMetadata.SourceType.get -> int?
+TALXIS.Platform.Metadata.Components.PluginAssemblyMetadata.SourceType.set -> void
+TALXIS.Platform.Metadata.Components.PluginTypeMetadata
+TALXIS.Platform.Metadata.Components.PluginTypeMetadata.AssemblyQualifiedName.get -> string?
+TALXIS.Platform.Metadata.Components.PluginTypeMetadata.AssemblyQualifiedName.set -> void
+TALXIS.Platform.Metadata.Components.PluginTypeMetadata.FriendlyName.get -> string?
+TALXIS.Platform.Metadata.Components.PluginTypeMetadata.FriendlyName.set -> void
+TALXIS.Platform.Metadata.Components.PluginTypeMetadata.Name.get -> string?
+TALXIS.Platform.Metadata.Components.PluginTypeMetadata.Name.set -> void
+TALXIS.Platform.Metadata.Components.PluginTypeMetadata.PluginTypeId.get -> string!
+TALXIS.Platform.Metadata.Components.PluginTypeMetadata.PluginTypeId.set -> void
+TALXIS.Platform.Metadata.Components.PluginTypeMetadata.PluginTypeMetadata() -> void
+TALXIS.Platform.Metadata.Components.PluginTypeMetadata.TypeName.get -> string?
+TALXIS.Platform.Metadata.Components.PluginTypeMetadata.TypeName.set -> void
+TALXIS.Platform.Metadata.Components.PluginTypeMetadata.WorkflowActivityGroupName.get -> string?
+TALXIS.Platform.Metadata.Components.PluginTypeMetadata.WorkflowActivityGroupName.set -> void
+TALXIS.Platform.Metadata.Components.RelationshipMetadata
+TALXIS.Platform.Metadata.Components.RelationshipMetadata.AddRole(TALXIS.Platform.Metadata.Components.RelationshipRoleMetadata! role) -> void
+TALXIS.Platform.Metadata.Components.RelationshipMetadata.Description.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Components.RelationshipMetadata.Description.set -> void
+TALXIS.Platform.Metadata.Components.RelationshipMetadata.IntroducedVersion.get -> string?
+TALXIS.Platform.Metadata.Components.RelationshipMetadata.IntroducedVersion.set -> void
+TALXIS.Platform.Metadata.Components.RelationshipMetadata.IsCustomizable.get -> bool
+TALXIS.Platform.Metadata.Components.RelationshipMetadata.IsCustomizable.set -> void
+TALXIS.Platform.Metadata.Components.RelationshipMetadata.IsCustomRelationship.get -> bool
+TALXIS.Platform.Metadata.Components.RelationshipMetadata.IsCustomRelationship.set -> void
+TALXIS.Platform.Metadata.Components.RelationshipMetadata.RelationshipMetadata() -> void
+TALXIS.Platform.Metadata.Components.RelationshipMetadata.Roles.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Components.RelationshipRoleMetadata!>!
+TALXIS.Platform.Metadata.Components.RelationshipMetadata.SchemaName.get -> string!
+TALXIS.Platform.Metadata.Components.RelationshipMetadata.SchemaName.set -> void
+TALXIS.Platform.Metadata.Components.RelationshipRoleMetadata
+TALXIS.Platform.Metadata.Components.RelationshipRoleMetadata.NavigationPropertyName.get -> string?
+TALXIS.Platform.Metadata.Components.RelationshipRoleMetadata.NavigationPropertyName.set -> void
+TALXIS.Platform.Metadata.Components.RelationshipRoleMetadata.NavPaneArea.get -> string?
+TALXIS.Platform.Metadata.Components.RelationshipRoleMetadata.NavPaneArea.set -> void
+TALXIS.Platform.Metadata.Components.RelationshipRoleMetadata.NavPaneDisplayOption.get -> string?
+TALXIS.Platform.Metadata.Components.RelationshipRoleMetadata.NavPaneDisplayOption.set -> void
+TALXIS.Platform.Metadata.Components.RelationshipRoleMetadata.NavPaneOrder.get -> int?
+TALXIS.Platform.Metadata.Components.RelationshipRoleMetadata.NavPaneOrder.set -> void
+TALXIS.Platform.Metadata.Components.RelationshipRoleMetadata.RelationshipRoleMetadata() -> void
+TALXIS.Platform.Metadata.Components.RelationshipRoleMetadata.RelationshipRoleType.get -> int?
+TALXIS.Platform.Metadata.Components.RelationshipRoleMetadata.RelationshipRoleType.set -> void
+TALXIS.Platform.Metadata.Components.RequiredLevel
+TALXIS.Platform.Metadata.Components.RequiredLevel.ApplicationRequired = 3 -> TALXIS.Platform.Metadata.Components.RequiredLevel
+TALXIS.Platform.Metadata.Components.RequiredLevel.None = 0 -> TALXIS.Platform.Metadata.Components.RequiredLevel
+TALXIS.Platform.Metadata.Components.RequiredLevel.Recommended = 1 -> TALXIS.Platform.Metadata.Components.RequiredLevel
+TALXIS.Platform.Metadata.Components.RequiredLevel.Required = 2 -> TALXIS.Platform.Metadata.Components.RequiredLevel
+TALXIS.Platform.Metadata.Components.RequiredLevel.SystemRequired = 4 -> TALXIS.Platform.Metadata.Components.RequiredLevel
+TALXIS.Platform.Metadata.Components.RibbonMetadata
+TALXIS.Platform.Metadata.Components.RibbonMetadata.Body.get -> TALXIS.Platform.Metadata.Merging.MergeableNode?
+TALXIS.Platform.Metadata.Components.RibbonMetadata.Body.set -> void
+TALXIS.Platform.Metadata.Components.RibbonMetadata.EntityLogicalName.get -> string?
+TALXIS.Platform.Metadata.Components.RibbonMetadata.EntityLogicalName.set -> void
+TALXIS.Platform.Metadata.Components.RibbonMetadata.RibbonMetadata() -> void
+TALXIS.Platform.Metadata.Components.RolePrivilegeMetadata
+TALXIS.Platform.Metadata.Components.RolePrivilegeMetadata.Level.get -> string!
+TALXIS.Platform.Metadata.Components.RolePrivilegeMetadata.Level.set -> void
+TALXIS.Platform.Metadata.Components.RolePrivilegeMetadata.Name.get -> string!
+TALXIS.Platform.Metadata.Components.RolePrivilegeMetadata.Name.set -> void
+TALXIS.Platform.Metadata.Components.RolePrivilegeMetadata.RolePrivilegeMetadata() -> void
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata.CanBeDeleted.get -> bool
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata.CanBeDeleted.set -> void
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata.Description.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata.Description.set -> void
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata.DisplayName.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata.DisplayName.set -> void
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata.EntityLogicalName.get -> string?
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata.EntityLogicalName.set -> void
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata.FetchXml.get -> string?
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata.FetchXml.set -> void
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata.IntroducedVersion.get -> string?
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata.IntroducedVersion.set -> void
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata.IsCustomizable.get -> bool
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata.IsCustomizable.set -> void
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata.IsDefault.get -> bool
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata.IsDefault.set -> void
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata.LayoutXml.get -> string?
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata.LayoutXml.set -> void
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata.QueryType.get -> int?
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata.QueryType.set -> void
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata.SavedQueryId.get -> string!
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata.SavedQueryId.set -> void
+TALXIS.Platform.Metadata.Components.SavedQueryMetadata.SavedQueryMetadata() -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepImageMetadata
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepImageMetadata.Attributes.get -> string?
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepImageMetadata.Attributes.set -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepImageMetadata.EntityAlias.get -> string?
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepImageMetadata.EntityAlias.set -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepImageMetadata.ImageType.get -> int?
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepImageMetadata.ImageType.set -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepImageMetadata.MessagePropertyName.get -> string?
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepImageMetadata.MessagePropertyName.set -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepImageMetadata.SdkMessageProcessingStepImageId.get -> string!
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepImageMetadata.SdkMessageProcessingStepImageId.set -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepImageMetadata.SdkMessageProcessingStepImageMetadata() -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.AddImage(TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepImageMetadata! image) -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.AsyncAutoDelete.get -> bool
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.AsyncAutoDelete.set -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.Description.get -> string?
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.Description.set -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.EventHandlerTypeCode.get -> int?
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.EventHandlerTypeCode.set -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.FilteringAttributes.get -> string?
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.FilteringAttributes.set -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.Images.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepImageMetadata!>!
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.IntroducedVersion.get -> string?
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.IntroducedVersion.set -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.InvocationSource.get -> int?
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.InvocationSource.set -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.IsCustomizable.get -> bool
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.IsCustomizable.set -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.IsHidden.get -> bool
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.IsHidden.set -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.Mode.get -> int?
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.Mode.set -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.Name.get -> string?
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.Name.set -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.PluginTypeId.get -> string?
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.PluginTypeId.set -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.PluginTypeName.get -> string?
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.PluginTypeName.set -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.Rank.get -> int?
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.Rank.set -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.SdkMessageId.get -> string?
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.SdkMessageId.set -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.SdkMessageProcessingStepId.get -> string!
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.SdkMessageProcessingStepId.set -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.SdkMessageProcessingStepMetadata() -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.Stage.get -> int?
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.Stage.set -> void
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.SupportedDeployment.get -> int?
+TALXIS.Platform.Metadata.Components.SdkMessageProcessingStepMetadata.SupportedDeployment.set -> void
+TALXIS.Platform.Metadata.Components.SecurityRoleMetadata
+TALXIS.Platform.Metadata.Components.SecurityRoleMetadata.AddPrivilege(TALXIS.Platform.Metadata.Components.RolePrivilegeMetadata! privilege) -> void
+TALXIS.Platform.Metadata.Components.SecurityRoleMetadata.IntroducedVersion.get -> string?
+TALXIS.Platform.Metadata.Components.SecurityRoleMetadata.IntroducedVersion.set -> void
+TALXIS.Platform.Metadata.Components.SecurityRoleMetadata.IsInherited.get -> bool
+TALXIS.Platform.Metadata.Components.SecurityRoleMetadata.IsInherited.set -> void
+TALXIS.Platform.Metadata.Components.SecurityRoleMetadata.Name.get -> string!
+TALXIS.Platform.Metadata.Components.SecurityRoleMetadata.Name.set -> void
+TALXIS.Platform.Metadata.Components.SecurityRoleMetadata.Privileges.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Components.RolePrivilegeMetadata!>!
+TALXIS.Platform.Metadata.Components.SecurityRoleMetadata.RoleId.get -> string!
+TALXIS.Platform.Metadata.Components.SecurityRoleMetadata.RoleId.set -> void
+TALXIS.Platform.Metadata.Components.SecurityRoleMetadata.SecurityRoleMetadata() -> void
+TALXIS.Platform.Metadata.Components.SiteMapMetadata
+TALXIS.Platform.Metadata.Components.SiteMapMetadata.Body.get -> TALXIS.Platform.Metadata.Merging.MergeableNode?
+TALXIS.Platform.Metadata.Components.SiteMapMetadata.Body.set -> void
+TALXIS.Platform.Metadata.Components.SiteMapMetadata.DisplayName.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Components.SiteMapMetadata.DisplayName.set -> void
+TALXIS.Platform.Metadata.Components.SiteMapMetadata.EnableCollapsibleGroups.get -> bool
+TALXIS.Platform.Metadata.Components.SiteMapMetadata.EnableCollapsibleGroups.set -> void
+TALXIS.Platform.Metadata.Components.SiteMapMetadata.IntroducedVersion.get -> string?
+TALXIS.Platform.Metadata.Components.SiteMapMetadata.IntroducedVersion.set -> void
+TALXIS.Platform.Metadata.Components.SiteMapMetadata.ShowHome.get -> bool
+TALXIS.Platform.Metadata.Components.SiteMapMetadata.ShowHome.set -> void
+TALXIS.Platform.Metadata.Components.SiteMapMetadata.ShowPinned.get -> bool
+TALXIS.Platform.Metadata.Components.SiteMapMetadata.ShowPinned.set -> void
+TALXIS.Platform.Metadata.Components.SiteMapMetadata.ShowRecents.get -> bool
+TALXIS.Platform.Metadata.Components.SiteMapMetadata.ShowRecents.set -> void
+TALXIS.Platform.Metadata.Components.SiteMapMetadata.SiteMapMetadata() -> void
+TALXIS.Platform.Metadata.Components.SiteMapMetadata.UniqueName.get -> string!
+TALXIS.Platform.Metadata.Components.SiteMapMetadata.UniqueName.set -> void
+TALXIS.Platform.Metadata.Components.WebResourceMetadata
+TALXIS.Platform.Metadata.Components.WebResourceMetadata.CanBeDeleted.get -> bool
+TALXIS.Platform.Metadata.Components.WebResourceMetadata.CanBeDeleted.set -> void
+TALXIS.Platform.Metadata.Components.WebResourceMetadata.DisplayName.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Components.WebResourceMetadata.DisplayName.set -> void
+TALXIS.Platform.Metadata.Components.WebResourceMetadata.FileName.get -> string?
+TALXIS.Platform.Metadata.Components.WebResourceMetadata.FileName.set -> void
+TALXIS.Platform.Metadata.Components.WebResourceMetadata.IntroducedVersion.get -> string?
+TALXIS.Platform.Metadata.Components.WebResourceMetadata.IntroducedVersion.set -> void
+TALXIS.Platform.Metadata.Components.WebResourceMetadata.IsAvailableForMobileOffline.get -> bool
+TALXIS.Platform.Metadata.Components.WebResourceMetadata.IsAvailableForMobileOffline.set -> void
+TALXIS.Platform.Metadata.Components.WebResourceMetadata.IsCustomizable.get -> bool
+TALXIS.Platform.Metadata.Components.WebResourceMetadata.IsCustomizable.set -> void
+TALXIS.Platform.Metadata.Components.WebResourceMetadata.IsEnabledForMobileClient.get -> bool
+TALXIS.Platform.Metadata.Components.WebResourceMetadata.IsEnabledForMobileClient.set -> void
+TALXIS.Platform.Metadata.Components.WebResourceMetadata.IsHidden.get -> bool
+TALXIS.Platform.Metadata.Components.WebResourceMetadata.IsHidden.set -> void
+TALXIS.Platform.Metadata.Components.WebResourceMetadata.Name.get -> string!
+TALXIS.Platform.Metadata.Components.WebResourceMetadata.Name.set -> void
+TALXIS.Platform.Metadata.Components.WebResourceMetadata.WebResourceId.get -> string!
+TALXIS.Platform.Metadata.Components.WebResourceMetadata.WebResourceId.set -> void
+TALXIS.Platform.Metadata.Components.WebResourceMetadata.WebResourceMetadata() -> void
+TALXIS.Platform.Metadata.Components.WebResourceMetadata.WebResourceType.get -> int
+TALXIS.Platform.Metadata.Components.WebResourceMetadata.WebResourceType.set -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.Category.get -> int?
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.Category.set -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.CreateStage.get -> int?
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.CreateStage.set -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.DeleteStage.get -> int?
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.DeleteStage.set -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.Description.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.Description.set -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.DisplayName.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.DisplayName.set -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.FlowDefinition.get -> TALXIS.Platform.Metadata.Components.FlowDefinitionMetadata?
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.FlowDefinition.set -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.IntroducedVersion.get -> string?
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.IntroducedVersion.set -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.IsCustomizable.get -> bool
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.IsCustomizable.set -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.JsonFileName.get -> string?
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.JsonFileName.set -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.Mode.get -> int?
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.Mode.set -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.ModernFlowType.get -> int?
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.ModernFlowType.set -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.OnDemand.get -> bool
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.OnDemand.set -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.PrimaryEntity.get -> string?
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.PrimaryEntity.set -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.ProcessOrder.get -> int?
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.ProcessOrder.set -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.Rank.get -> int?
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.Rank.set -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.Scope.get -> int?
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.Scope.set -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.TriggerOnCreate.get -> bool
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.TriggerOnCreate.set -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.TriggerOnDelete.get -> bool
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.TriggerOnDelete.set -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.Type.get -> int?
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.Type.set -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.UniqueName.get -> string?
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.UniqueName.set -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.UpdateStage.get -> int?
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.UpdateStage.set -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.WorkflowId.get -> string!
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.WorkflowId.set -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.WorkflowMetadata() -> void
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.XamlFileName.get -> string?
+TALXIS.Platform.Metadata.Components.WorkflowMetadata.XamlFileName.set -> void
+TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ActivityMimeAttachment = 35 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.AdvancedSimilarityRule = 179 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.AIConfiguration = 402 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.AIModel = 401 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.AITemplate = 400 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.AppConfig = 191 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.AppConfigInstance = 192 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.AppModule = 80 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.AppModuleRibbonCommand = 82 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.AppModuleSiteMap = 81 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.AppModuleToRoleMap = 88 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.Attribute = 2 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.AttributeImageConfiguration = 431 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.AttributeLookupValue = 5 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.AttributeMap = 47 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.AttributeMaskingRule = 73 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.AttributePicklistValue = 4 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.Bot = 403 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.CanvasApp = 300 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.CardType = 260 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ChannelAccessProfile = 172 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ChannelProperty = 158 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ChannelPropertyGroup = 157 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ColumnMapping = 213 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ComplexControl = 64 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ConnectionRole = 63 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.Connector = 371 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ContractTemplate = 37 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ConvertRule = 154 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ConvertRuleItem = 155 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.CustomControl = 66 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.CustomControlDefaultConfig = 68 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.CustomControlResource = 69 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.Dashboard = 222 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.Dataflow = 418 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.DataflowEntities = 419 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.DataIntegrationConnection = 501 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.DependencyFeature = 160 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.Dialogs = 211 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.DisplayString = 22 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.DisplayStringMap = 23 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.DualWriteEntityMap = 500 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ECConnector = 372 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.EmailSignature = 178 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.Entity = 1 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.EntityAnalyticsConfiguration = 430 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.EntityDataProvider = 181 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.EntityDataSource = 183 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.EntityDataSourceMapping = 180 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.EntityImageConfiguration = 432 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.EntityIndex = 18 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.EntityKey = 14 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.EntityKeyAttribute = 15 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.EntityMap = 46 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.EntityPrivilege = 200 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.EntityRelationship = 10 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.EntityRelationshipRelationships = 12 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.EntityRelationshipRole = 11 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.EnvironmentVariableDefinition = 380 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.EnvironmentVariableValue = 381 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ExportToDataLakeConfig = 510 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.FieldPermission = 71 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.FieldSecurityProfile = 70 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.Form = 24 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.GenericComponent = 99999 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.GlobalSearchConfiguration = 252 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.HierarchyRule = 65 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ImportData = 218 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ImportEntityMapping = 212 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ImportFile = 219 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ImportLog = 220 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ImportMap = 208 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.InteractionCentricDashboard = 660 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.KbArticleTemplate = 38 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.KnowledgeBaseRecord = 156 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.KnowledgeSearchModel = 175 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.LocalizedLabel = 7 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.LookUpMapping = 214 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.MailMergeTemplate = 39 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ManagedProperty = 13 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.MobileOfflineProfile = 161 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.MobileOfflineProfileItem = 162 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.MobileOfflineProfileItemAssociation = 163 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.NavigationSetting = 250 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.NavigationSettingItem = 251 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.OptionSet = 9 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.OrganizationSettings = 25 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.OwnerMapping = 221 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.PickListMapping = 215 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.PluginAssembly = 91 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.PluginType = 90 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.Privilege = 16 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.PrivilegeObjectTypeCode = 17 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ProcessTrigger = 30 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ProfileEntityAccessLevel = 171 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ProfileRule = 169 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ProfileRuleItem = 170 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.RecommendationModel = 173 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.RecommendationModelMapping = 174 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.Relationship = 3 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.RelationshipExtraCondition = 8 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.Report = 31 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ReportCategory = 33 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ReportEntity = 32 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ReportVisibility = 34 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.RibbonCommand = 48 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.RibbonContextGroup = 49 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.RibbonCustomization = 50 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.RibbonDiff = 55 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.RibbonRule = 52 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.RibbonTabToCommandMap = 53 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.Role = 20 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.RolePrivileges = 21 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.RoutingRule = 150 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.RoutingRuleItem = 151 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.SavedQuery = 26 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.SavedQueryVisualization = 59 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ScfComponent = 99998 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.SdkMessage = 201 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.SdkMessageFilter = 202 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.SdkMessagePair = 203 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.SdkMessageProcessingStep = 92 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.SdkMessageProcessingStepImage = 93 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.SdkMessageRequest = 204 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.SdkMessageRequestField = 205 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.SdkMessageResponse = 206 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.SdkMessageResponseField = 207 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.SecuredMaskingRule = 72 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ServiceEndpoint = 95 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ServicePlanAppModules = 80001 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ServicePlans = 101 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.SimilarityRule = 167 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.SimilarityRuleCondition = 168 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.SiteMap = 62 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.SLA = 152 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.SLAItem = 153 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.Solution = 15062 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.SolutionComponent = 100000 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.SolutionComponentDefinition = 270 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.StoredProcedure = 209 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.SyncAttributeMappingProfile = 41 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.SystemForm = 60 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.TeamTemplate = 511 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.Template = 36 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.TextAnalyticsEntityMapping = 176 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.TopicModelConfiguration = 177 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.TransformationMapping = 216 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.TransformationParameterMapping = 217 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.ViewAttribute = 6 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.WebResource = 61 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.WebWizard = 210 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.ComponentType.Workflow = 29 -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.Diagnostic
+TALXIS.Platform.Metadata.Diagnostic.Code.get -> string!
+TALXIS.Platform.Metadata.Diagnostic.Diagnostic(string! code, TALXIS.Platform.Metadata.DiagnosticSeverity severity, string! message, TALXIS.Platform.Metadata.SourceLocation? location = null) -> void
+TALXIS.Platform.Metadata.Diagnostic.Location.get -> TALXIS.Platform.Metadata.SourceLocation?
+TALXIS.Platform.Metadata.Diagnostic.Message.get -> string!
+TALXIS.Platform.Metadata.Diagnostic.Severity.get -> TALXIS.Platform.Metadata.DiagnosticSeverity
+TALXIS.Platform.Metadata.DiagnosticSeverity
+TALXIS.Platform.Metadata.DiagnosticSeverity.Error = 0 -> TALXIS.Platform.Metadata.DiagnosticSeverity
+TALXIS.Platform.Metadata.DiagnosticSeverity.Warning = 1 -> TALXIS.Platform.Metadata.DiagnosticSeverity
+TALXIS.Platform.Metadata.ICustomizableMetadata
+TALXIS.Platform.Metadata.ICustomizableMetadata.IsCustomizable.get -> bool
+TALXIS.Platform.Metadata.ICustomizableMetadata.IsCustomizable.set -> void
+TALXIS.Platform.Metadata.IDeletableMetadata
+TALXIS.Platform.Metadata.IDeletableMetadata.CanBeDeleted.get -> bool
+TALXIS.Platform.Metadata.IDeletableMetadata.CanBeDeleted.set -> void
+TALXIS.Platform.Metadata.IDescribedMetadata
+TALXIS.Platform.Metadata.IDescribedMetadata.Description.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.IDescribedMetadata.Description.set -> void
+TALXIS.Platform.Metadata.IDisplayNamedMetadata
+TALXIS.Platform.Metadata.IDisplayNamedMetadata.DisplayName.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.IDisplayNamedMetadata.DisplayName.set -> void
+TALXIS.Platform.Metadata.ILocalizedMetadata
+TALXIS.Platform.Metadata.IVersionedMetadata
+TALXIS.Platform.Metadata.IVersionedMetadata.IntroducedVersion.get -> string?
+TALXIS.Platform.Metadata.IVersionedMetadata.IntroducedVersion.set -> void
+TALXIS.Platform.Metadata.Label
+TALXIS.Platform.Metadata.Label.Default.get -> string?
+TALXIS.Platform.Metadata.Label.Label() -> void
+TALXIS.Platform.Metadata.Label.Label(string! text, int languageCode = 1033) -> void
+TALXIS.Platform.Metadata.Label.Label(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<int, string!>>! localizedLabels) -> void
+TALXIS.Platform.Metadata.Label.LocalizedLabels.get -> System.Collections.Generic.IReadOnlyDictionary<int, string!>!
+TALXIS.Platform.Metadata.Label.this[int languageCode].get -> string?
+TALXIS.Platform.Metadata.Label.this[int languageCode].set -> void
+TALXIS.Platform.Metadata.Merging.AppModuleMerger
+TALXIS.Platform.Metadata.Merging.AppModuleMerger.AppModuleMerger() -> void
+TALXIS.Platform.Metadata.Merging.AppModuleMerger.ComponentType.get -> TALXIS.Platform.Metadata.SolutionComponentType!
+TALXIS.Platform.Metadata.Merging.AppModuleMerger.Merge(System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Solutions.ComponentLayer!>! layers) -> TALXIS.Platform.Metadata.MetadataBase?
+TALXIS.Platform.Metadata.Merging.FormMerger
+TALXIS.Platform.Metadata.Merging.FormMerger.ComponentType.get -> TALXIS.Platform.Metadata.SolutionComponentType!
+TALXIS.Platform.Metadata.Merging.FormMerger.FormMerger() -> void
+TALXIS.Platform.Metadata.Merging.FormMerger.Merge(System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Solutions.ComponentLayer!>! layers) -> TALXIS.Platform.Metadata.MetadataBase?
+TALXIS.Platform.Metadata.Merging.IComponentMerger
+TALXIS.Platform.Metadata.Merging.IComponentMerger.ComponentType.get -> TALXIS.Platform.Metadata.SolutionComponentType!
+TALXIS.Platform.Metadata.Merging.IComponentMerger.Merge(System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Solutions.ComponentLayer!>! layers) -> TALXIS.Platform.Metadata.MetadataBase?
+TALXIS.Platform.Metadata.Merging.MergeableNode
+TALXIS.Platform.Metadata.Merging.MergeableNode.Action.get -> TALXIS.Platform.Metadata.Merging.MergeAction?
+TALXIS.Platform.Metadata.Merging.MergeableNode.Action.set -> void
+TALXIS.Platform.Metadata.Merging.MergeableNode.AddChild(TALXIS.Platform.Metadata.Merging.MergeableNode! child) -> void
+TALXIS.Platform.Metadata.Merging.MergeableNode.Attributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+TALXIS.Platform.Metadata.Merging.MergeableNode.Children.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Merging.MergeableNode!>!
+TALXIS.Platform.Metadata.Merging.MergeableNode.GetAttribute(string! name) -> string?
+TALXIS.Platform.Metadata.Merging.MergeableNode.MergeableNode() -> void
+TALXIS.Platform.Metadata.Merging.MergeableNode.Name.get -> string!
+TALXIS.Platform.Metadata.Merging.MergeableNode.Name.set -> void
+TALXIS.Platform.Metadata.Merging.MergeableNode.RemoveAttribute(string! name) -> bool
+TALXIS.Platform.Metadata.Merging.MergeableNode.RemoveChild(TALXIS.Platform.Metadata.Merging.MergeableNode! child) -> bool
+TALXIS.Platform.Metadata.Merging.MergeableNode.SetAttribute(string! name, string! value) -> void
+TALXIS.Platform.Metadata.Merging.MergeableNode.TextContent.get -> string?
+TALXIS.Platform.Metadata.Merging.MergeableNode.TextContent.set -> void
+TALXIS.Platform.Metadata.Merging.MergeAction
+TALXIS.Platform.Metadata.Merging.MergeAction.Added = 0 -> TALXIS.Platform.Metadata.Merging.MergeAction
+TALXIS.Platform.Metadata.Merging.MergeAction.Modified = 2 -> TALXIS.Platform.Metadata.Merging.MergeAction
+TALXIS.Platform.Metadata.Merging.MergeAction.Removed = 1 -> TALXIS.Platform.Metadata.Merging.MergeAction
+TALXIS.Platform.Metadata.Merging.RibbonMerger
+TALXIS.Platform.Metadata.Merging.RibbonMerger.ComponentType.get -> TALXIS.Platform.Metadata.SolutionComponentType!
+TALXIS.Platform.Metadata.Merging.RibbonMerger.Merge(System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Solutions.ComponentLayer!>! layers) -> TALXIS.Platform.Metadata.MetadataBase?
+TALXIS.Platform.Metadata.Merging.RibbonMerger.RibbonMerger() -> void
+TALXIS.Platform.Metadata.Merging.SiteMapMerger
+TALXIS.Platform.Metadata.Merging.SiteMapMerger.ComponentType.get -> TALXIS.Platform.Metadata.SolutionComponentType!
+TALXIS.Platform.Metadata.Merging.SiteMapMerger.Merge(System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Solutions.ComponentLayer!>! layers) -> TALXIS.Platform.Metadata.MetadataBase?
+TALXIS.Platform.Metadata.Merging.SiteMapMerger.SiteMapMerger() -> void
+TALXIS.Platform.Metadata.Merging.TreeMergeEngine
+TALXIS.Platform.Metadata.MetadataBase
+TALXIS.Platform.Metadata.MetadataBase.MetadataBase() -> void
+TALXIS.Platform.Metadata.MetadataBase.Source.get -> TALXIS.Platform.Metadata.SourceLocation?
+TALXIS.Platform.Metadata.MetadataBase.Source.set -> void
+TALXIS.Platform.Metadata.ReadDiagnosticCodes
+TALXIS.Platform.Metadata.SolutionComponentType
+TALXIS.Platform.Metadata.SolutionComponentType.GetIdentity(TALXIS.Platform.Metadata.MetadataBase! component) -> TALXIS.Platform.Metadata.ComponentIdentity?
+TALXIS.Platform.Metadata.SolutionComponentType.Name.get -> string!
+TALXIS.Platform.Metadata.SolutionComponentType.Parent.get -> TALXIS.Platform.Metadata.SolutionComponentType?
+TALXIS.Platform.Metadata.SolutionComponentType<T>
+TALXIS.Platform.Metadata.SolutionComponentType<T>.GetKey(T! component) -> string?
+TALXIS.Platform.Metadata.SolutionComponentType<T>.GetParentKey(T! component) -> string?
+TALXIS.Platform.Metadata.SolutionComponentType<T>.SolutionComponentType(string! name, System.Func<T!, string?>! key, TALXIS.Platform.Metadata.SolutionComponentType? parent = null, System.Func<T!, string?>? parentKey = null) -> void
+TALXIS.Platform.Metadata.SolutionComponentTypeRegistry
+TALXIS.Platform.Metadata.SolutionComponentTypeRegistry.All.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.SolutionComponentType!>!
+TALXIS.Platform.Metadata.SolutionComponentTypeRegistry.ChildrenOf(TALXIS.Platform.Metadata.SolutionComponentType! parent) -> System.Collections.Generic.IEnumerable<TALXIS.Platform.Metadata.SolutionComponentType!>!
+TALXIS.Platform.Metadata.SolutionComponentTypeRegistry.Contains(TALXIS.Platform.Metadata.SolutionComponentType! type) -> bool
+TALXIS.Platform.Metadata.SolutionComponentTypeRegistry.Find(string! name) -> TALXIS.Platform.Metadata.SolutionComponentType?
+TALXIS.Platform.Metadata.SolutionComponentTypeRegistry.Register(TALXIS.Platform.Metadata.SolutionComponentType! type) -> void
+TALXIS.Platform.Metadata.SolutionComponentTypeRegistry.SolutionComponentTypeRegistry() -> void
+TALXIS.Platform.Metadata.SolutionComponentTypes
+TALXIS.Platform.Metadata.Solutions.ComponentLayer
+TALXIS.Platform.Metadata.Solutions.ComponentLayer.ComponentLayer() -> void
+TALXIS.Platform.Metadata.Solutions.ComponentLayer.IsManaged.get -> bool
+TALXIS.Platform.Metadata.Solutions.ComponentLayer.IsManaged.set -> void
+TALXIS.Platform.Metadata.Solutions.ComponentLayer.LayerKind.get -> TALXIS.Platform.Metadata.Solutions.SolutionLayerKind
+TALXIS.Platform.Metadata.Solutions.ComponentLayer.LayerKind.set -> void
+TALXIS.Platform.Metadata.Solutions.ComponentLayer.LayerOrder.get -> int
+TALXIS.Platform.Metadata.Solutions.ComponentLayer.LayerOrder.set -> void
+TALXIS.Platform.Metadata.Solutions.ComponentLayer.LayerSolutionUniqueName.get -> string!
+TALXIS.Platform.Metadata.Solutions.ComponentLayer.LayerSolutionUniqueName.set -> void
+TALXIS.Platform.Metadata.Solutions.ComponentLayer.Metadata.get -> TALXIS.Platform.Metadata.MetadataBase?
+TALXIS.Platform.Metadata.Solutions.ComponentLayer.Metadata.set -> void
+TALXIS.Platform.Metadata.Solutions.ComponentLayer.OverwriteTime.get -> System.DateTimeOffset?
+TALXIS.Platform.Metadata.Solutions.ComponentLayer.OverwriteTime.set -> void
+TALXIS.Platform.Metadata.Solutions.ComponentLayer.SolutionId.get -> System.Guid?
+TALXIS.Platform.Metadata.Solutions.ComponentLayer.SolutionId.set -> void
+TALXIS.Platform.Metadata.Solutions.ComponentLayer.SourceOrder.get -> int
+TALXIS.Platform.Metadata.Solutions.ComponentLayer.SourceOrder.set -> void
+TALXIS.Platform.Metadata.Solutions.ComponentLayer.SourceRootPath.get -> string?
+TALXIS.Platform.Metadata.Solutions.ComponentLayer.SourceRootPath.set -> void
+TALXIS.Platform.Metadata.Solutions.ComponentLayer.SourceSolutionUniqueName.get -> string?
+TALXIS.Platform.Metadata.Solutions.ComponentLayer.SourceSolutionUniqueName.set -> void
+TALXIS.Platform.Metadata.Solutions.ComponentLayer.State.get -> TALXIS.Platform.Metadata.Solutions.ComponentState
+TALXIS.Platform.Metadata.Solutions.ComponentLayer.State.set -> void
+TALXIS.Platform.Metadata.Solutions.ComponentSourceSnapshot
+TALXIS.Platform.Metadata.Solutions.ComponentSourceSnapshot.ComponentSourceSnapshot() -> void
+TALXIS.Platform.Metadata.Solutions.ComponentSourceSnapshot.Identity.get -> TALXIS.Platform.Metadata.ComponentIdentity!
+TALXIS.Platform.Metadata.Solutions.ComponentSourceSnapshot.Identity.set -> void
+TALXIS.Platform.Metadata.Solutions.ComponentSourceSnapshot.IsManaged.get -> bool
+TALXIS.Platform.Metadata.Solutions.ComponentSourceSnapshot.IsManaged.set -> void
+TALXIS.Platform.Metadata.Solutions.ComponentSourceSnapshot.Metadata.get -> TALXIS.Platform.Metadata.MetadataBase?
+TALXIS.Platform.Metadata.Solutions.ComponentSourceSnapshot.Metadata.set -> void
+TALXIS.Platform.Metadata.Solutions.ComponentSourceSnapshot.SourceOrder.get -> int
+TALXIS.Platform.Metadata.Solutions.ComponentSourceSnapshot.SourceOrder.set -> void
+TALXIS.Platform.Metadata.Solutions.ComponentSourceSnapshot.SourceRootPath.get -> string?
+TALXIS.Platform.Metadata.Solutions.ComponentSourceSnapshot.SourceRootPath.set -> void
+TALXIS.Platform.Metadata.Solutions.ComponentSourceSnapshot.SourceSolutionUniqueName.get -> string!
+TALXIS.Platform.Metadata.Solutions.ComponentSourceSnapshot.SourceSolutionUniqueName.set -> void
+TALXIS.Platform.Metadata.Solutions.ComponentState
+TALXIS.Platform.Metadata.Solutions.ComponentState.Delete = 2 -> TALXIS.Platform.Metadata.Solutions.ComponentState
+TALXIS.Platform.Metadata.Solutions.ComponentState.Publish = 0 -> TALXIS.Platform.Metadata.Solutions.ComponentState
+TALXIS.Platform.Metadata.Solutions.ComponentState.Snapshot = 4 -> TALXIS.Platform.Metadata.Solutions.ComponentState
+TALXIS.Platform.Metadata.Solutions.ComponentState.Stage = 5 -> TALXIS.Platform.Metadata.Solutions.ComponentState
+TALXIS.Platform.Metadata.Solutions.ComponentState.Unpublish = 1 -> TALXIS.Platform.Metadata.Solutions.ComponentState
+TALXIS.Platform.Metadata.Solutions.ComponentState.UnpublishedDelete = 3 -> TALXIS.Platform.Metadata.Solutions.ComponentState
+TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor
+TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor.<Clone>$() -> TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor!
+TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor.Deconstruct(out TALXIS.Platform.Metadata.ComponentIdentity! Identity, out TALXIS.Platform.Metadata.MetadataBase? Metadata) -> void
+TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor.Equals(TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor? other) -> bool
+TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor.Identity.get -> TALXIS.Platform.Metadata.ComponentIdentity!
+TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor.Identity.init -> void
+TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor.LayerComponentDescriptor(TALXIS.Platform.Metadata.ComponentIdentity! Identity, TALXIS.Platform.Metadata.MetadataBase? Metadata) -> void
+TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor.Metadata.get -> TALXIS.Platform.Metadata.MetadataBase?
+TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor.Metadata.init -> void
+TALXIS.Platform.Metadata.Solutions.LayerStack
+TALXIS.Platform.Metadata.Solutions.LayerStack.AddLayer(TALXIS.Platform.Metadata.Solutions.ComponentLayer! layer) -> void
+TALXIS.Platform.Metadata.Solutions.LayerStack.BaseLayer.get -> TALXIS.Platform.Metadata.Solutions.ComponentLayer?
+TALXIS.Platform.Metadata.Solutions.LayerStack.Identity.get -> TALXIS.Platform.Metadata.ComponentIdentity!
+TALXIS.Platform.Metadata.Solutions.LayerStack.Identity.set -> void
+TALXIS.Platform.Metadata.Solutions.LayerStack.Layers.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Solutions.ComponentLayer!>!
+TALXIS.Platform.Metadata.Solutions.LayerStack.LayerStack() -> void
+TALXIS.Platform.Metadata.Solutions.LayerStack.RemoveLayersForSolution(string! solutionUniqueName) -> bool
+TALXIS.Platform.Metadata.Solutions.LayerStack.ResolveTopWins<T>() -> T?
+TALXIS.Platform.Metadata.Solutions.LayerStack.TopLayer.get -> TALXIS.Platform.Metadata.Solutions.ComponentLayer?
+TALXIS.Platform.Metadata.Solutions.Publisher
+TALXIS.Platform.Metadata.Solutions.Publisher.Description.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Solutions.Publisher.Description.set -> void
+TALXIS.Platform.Metadata.Solutions.Publisher.DisplayName.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Solutions.Publisher.DisplayName.set -> void
+TALXIS.Platform.Metadata.Solutions.Publisher.OptionValuePrefix.get -> int?
+TALXIS.Platform.Metadata.Solutions.Publisher.OptionValuePrefix.set -> void
+TALXIS.Platform.Metadata.Solutions.Publisher.Prefix.get -> string!
+TALXIS.Platform.Metadata.Solutions.Publisher.Prefix.set -> void
+TALXIS.Platform.Metadata.Solutions.Publisher.Publisher() -> void
+TALXIS.Platform.Metadata.Solutions.Publisher.UniqueName.get -> string!
+TALXIS.Platform.Metadata.Solutions.Publisher.UniqueName.set -> void
+TALXIS.Platform.Metadata.Solutions.RootComponent
+TALXIS.Platform.Metadata.Solutions.RootComponent.Behavior.get -> int
+TALXIS.Platform.Metadata.Solutions.RootComponent.Behavior.set -> void
+TALXIS.Platform.Metadata.Solutions.RootComponent.BehaviorOption.get -> TALXIS.Platform.Metadata.Solutions.RootComponentBehavior
+TALXIS.Platform.Metadata.Solutions.RootComponent.BehaviorOption.set -> void
+TALXIS.Platform.Metadata.Solutions.RootComponent.Id.get -> System.Guid?
+TALXIS.Platform.Metadata.Solutions.RootComponent.Id.set -> void
+TALXIS.Platform.Metadata.Solutions.RootComponent.RootComponent() -> void
+TALXIS.Platform.Metadata.Solutions.RootComponent.SchemaName.get -> string?
+TALXIS.Platform.Metadata.Solutions.RootComponent.SchemaName.set -> void
+TALXIS.Platform.Metadata.Solutions.RootComponent.Type.get -> TALXIS.Platform.Metadata.ComponentType
+TALXIS.Platform.Metadata.Solutions.RootComponent.Type.set -> void
+TALXIS.Platform.Metadata.Solutions.RootComponentBehavior
+TALXIS.Platform.Metadata.Solutions.RootComponentBehavior.DoNotIncludeSubcomponents = 1 -> TALXIS.Platform.Metadata.Solutions.RootComponentBehavior
+TALXIS.Platform.Metadata.Solutions.RootComponentBehavior.IncludeAsShellOnly = 2 -> TALXIS.Platform.Metadata.Solutions.RootComponentBehavior
+TALXIS.Platform.Metadata.Solutions.RootComponentBehavior.IncludeSubcomponents = 0 -> TALXIS.Platform.Metadata.Solutions.RootComponentBehavior
+TALXIS.Platform.Metadata.Solutions.Solution
+TALXIS.Platform.Metadata.Solutions.Solution.AddRootComponent(TALXIS.Platform.Metadata.Solutions.RootComponent! component) -> void
+TALXIS.Platform.Metadata.Solutions.Solution.Description.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Solutions.Solution.Description.set -> void
+TALXIS.Platform.Metadata.Solutions.Solution.DisplayName.get -> TALXIS.Platform.Metadata.Label!
+TALXIS.Platform.Metadata.Solutions.Solution.DisplayName.set -> void
+TALXIS.Platform.Metadata.Solutions.Solution.IsManaged.get -> bool
+TALXIS.Platform.Metadata.Solutions.Solution.IsManaged.set -> void
+TALXIS.Platform.Metadata.Solutions.Solution.ManagedValue.get -> string!
+TALXIS.Platform.Metadata.Solutions.Solution.ManagedValue.set -> void
+TALXIS.Platform.Metadata.Solutions.Solution.Publisher.get -> TALXIS.Platform.Metadata.Solutions.Publisher?
+TALXIS.Platform.Metadata.Solutions.Solution.Publisher.set -> void
+TALXIS.Platform.Metadata.Solutions.Solution.RootComponents.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Solutions.RootComponent!>!
+TALXIS.Platform.Metadata.Solutions.Solution.Solution() -> void
+TALXIS.Platform.Metadata.Solutions.Solution.UniqueName.get -> string!
+TALXIS.Platform.Metadata.Solutions.Solution.UniqueName.set -> void
+TALXIS.Platform.Metadata.Solutions.Solution.Version.get -> string!
+TALXIS.Platform.Metadata.Solutions.Solution.Version.set -> void
+TALXIS.Platform.Metadata.Solutions.SolutionComponentMembership
+TALXIS.Platform.Metadata.Solutions.SolutionComponentMembership.Identity.get -> TALXIS.Platform.Metadata.ComponentIdentity!
+TALXIS.Platform.Metadata.Solutions.SolutionComponentMembership.Identity.set -> void
+TALXIS.Platform.Metadata.Solutions.SolutionComponentMembership.SolutionComponentMembership() -> void
+TALXIS.Platform.Metadata.Solutions.SolutionComponentMembership.SolutionId.get -> System.Guid?
+TALXIS.Platform.Metadata.Solutions.SolutionComponentMembership.SolutionId.set -> void
+TALXIS.Platform.Metadata.Solutions.SolutionComponentMembership.SolutionUniqueName.get -> string!
+TALXIS.Platform.Metadata.Solutions.SolutionComponentMembership.SolutionUniqueName.set -> void
+TALXIS.Platform.Metadata.Solutions.SolutionComponentMembership.SourceRootPath.get -> string?
+TALXIS.Platform.Metadata.Solutions.SolutionComponentMembership.SourceRootPath.set -> void
+TALXIS.Platform.Metadata.Solutions.SolutionLayerKind
+TALXIS.Platform.Metadata.Solutions.SolutionLayerKind.Active = 3 -> TALXIS.Platform.Metadata.Solutions.SolutionLayerKind
+TALXIS.Platform.Metadata.Solutions.SolutionLayerKind.Default = 1 -> TALXIS.Platform.Metadata.Solutions.SolutionLayerKind
+TALXIS.Platform.Metadata.Solutions.SolutionLayerKind.Managed = 2 -> TALXIS.Platform.Metadata.Solutions.SolutionLayerKind
+TALXIS.Platform.Metadata.Solutions.SolutionLayerKind.System = 0 -> TALXIS.Platform.Metadata.Solutions.SolutionLayerKind
+TALXIS.Platform.Metadata.Solutions.SolutionLayerManager
+TALXIS.Platform.Metadata.Solutions.SolutionLayerManager.FindStack(TALXIS.Platform.Metadata.ComponentIdentity! identity) -> TALXIS.Platform.Metadata.Solutions.LayerStack?
+TALXIS.Platform.Metadata.Solutions.SolutionLayerManager.GetOrCreateStack(TALXIS.Platform.Metadata.ComponentIdentity! identity) -> TALXIS.Platform.Metadata.Solutions.LayerStack!
+TALXIS.Platform.Metadata.Solutions.SolutionLayerManager.ImportActiveLayerSnapshot(TALXIS.Platform.Metadata.Solutions.Solution! solution, int importOrder, System.Collections.Generic.IEnumerable<TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor!>! components, string? sourceRootPath = null) -> void
+TALXIS.Platform.Metadata.Solutions.SolutionLayerManager.ImportManagedLayer(TALXIS.Platform.Metadata.Solutions.Solution! solution, int importOrder, System.Collections.Generic.IEnumerable<TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor!>! components, string? sourceRootPath = null) -> void
+TALXIS.Platform.Metadata.Solutions.SolutionLayerManager.RegisterMerger(TALXIS.Platform.Metadata.Merging.IComponentMerger! merger) -> void
+TALXIS.Platform.Metadata.Solutions.SolutionLayerManager.RemoveSolutionLayers(string! solutionName) -> void
+TALXIS.Platform.Metadata.Solutions.SolutionLayerManager.Resolve(TALXIS.Platform.Metadata.Solutions.LayerStack! stack) -> TALXIS.Platform.Metadata.MetadataBase?
+TALXIS.Platform.Metadata.Solutions.SolutionLayerManager.SolutionLayerManager() -> void
+TALXIS.Platform.Metadata.Solutions.SolutionLayerManager.Stacks.get -> System.Collections.Generic.IReadOnlyCollection<TALXIS.Platform.Metadata.Solutions.LayerStack!>!
+TALXIS.Platform.Metadata.SourceLocation
+TALXIS.Platform.Metadata.SourceLocation.<Clone>$() -> TALXIS.Platform.Metadata.SourceLocation!
+TALXIS.Platform.Metadata.SourceLocation.Column.get -> int?
+TALXIS.Platform.Metadata.SourceLocation.Column.init -> void
+TALXIS.Platform.Metadata.SourceLocation.Deconstruct(out string! FilePath, out int? Line, out int? Column) -> void
+TALXIS.Platform.Metadata.SourceLocation.Equals(TALXIS.Platform.Metadata.SourceLocation? other) -> bool
+TALXIS.Platform.Metadata.SourceLocation.FilePath.get -> string!
+TALXIS.Platform.Metadata.SourceLocation.FilePath.init -> void
+TALXIS.Platform.Metadata.SourceLocation.Line.get -> int?
+TALXIS.Platform.Metadata.SourceLocation.Line.init -> void
+TALXIS.Platform.Metadata.SourceLocation.SourceLocation(string! FilePath, int? Line = null, int? Column = null) -> void
+TALXIS.Platform.Metadata.Workspace
+TALXIS.Platform.Metadata.Workspace.Add(TALXIS.Platform.Metadata.SolutionComponentType! type, TALXIS.Platform.Metadata.MetadataBase! component) -> void
+TALXIS.Platform.Metadata.Workspace.Add<T>(TALXIS.Platform.Metadata.SolutionComponentType<T!>! type, T! component) -> void
+TALXIS.Platform.Metadata.Workspace.AddComponentSourceSnapshot(TALXIS.Platform.Metadata.Solutions.ComponentSourceSnapshot! snapshot) -> void
+TALXIS.Platform.Metadata.Workspace.AddSolution(TALXIS.Platform.Metadata.Solutions.Solution! solution) -> void
+TALXIS.Platform.Metadata.Workspace.AddSolutionComponentMembership(TALXIS.Platform.Metadata.Solutions.SolutionComponentMembership! membership) -> void
+TALXIS.Platform.Metadata.Workspace.ComponentSourceSnapshots.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Solutions.ComponentSourceSnapshot!>!
+TALXIS.Platform.Metadata.Workspace.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Diagnostic!>!
+TALXIS.Platform.Metadata.Workspace.EnumerateLayerComponents() -> System.Collections.Generic.IEnumerable<TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor!>!
+TALXIS.Platform.Metadata.Workspace.Find(TALXIS.Platform.Metadata.SolutionComponentType! type, string! key) -> TALXIS.Platform.Metadata.MetadataBase?
+TALXIS.Platform.Metadata.Workspace.Find<T>(TALXIS.Platform.Metadata.SolutionComponentType<T!>! type, string! key) -> T?
+TALXIS.Platform.Metadata.Workspace.FindSolution(string! uniqueName) -> TALXIS.Platform.Metadata.Solutions.Solution?
+TALXIS.Platform.Metadata.Workspace.GetComponents(TALXIS.Platform.Metadata.SolutionComponentType! type) -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.MetadataBase!>!
+TALXIS.Platform.Metadata.Workspace.GetComponents<T>(TALXIS.Platform.Metadata.SolutionComponentType<T!>! type) -> System.Collections.Generic.IReadOnlyList<T!>!
+TALXIS.Platform.Metadata.Workspace.Layers.get -> TALXIS.Platform.Metadata.Solutions.SolutionLayerManager!
+TALXIS.Platform.Metadata.Workspace.RegisterSolutionSource(TALXIS.Platform.Metadata.Solutions.Solution! solution, int importOrder, string? sourceRootPath, System.Collections.Generic.IEnumerable<TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor!>! components) -> void
+TALXIS.Platform.Metadata.Workspace.Remove(TALXIS.Platform.Metadata.SolutionComponentType! type, string! key) -> bool
+TALXIS.Platform.Metadata.Workspace.RemoveSolution(string! uniqueName) -> bool
+TALXIS.Platform.Metadata.Workspace.RootPath.get -> string!
+TALXIS.Platform.Metadata.Workspace.SolutionComponentMemberships.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Solutions.SolutionComponentMembership!>!
+TALXIS.Platform.Metadata.Workspace.Solutions.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Solutions.Solution!>!
+TALXIS.Platform.Metadata.Workspace.Types.get -> TALXIS.Platform.Metadata.SolutionComponentTypeRegistry!
+TALXIS.Platform.Metadata.Workspace.Workspace(string! rootPath, TALXIS.Platform.Metadata.SolutionComponentTypeRegistry? types = null) -> void
+TALXIS.Platform.Metadata.Solutions.RootComponent.Matches(TALXIS.Platform.Metadata.ComponentType type, string? schemaName, System.Guid? id) -> bool
+TALXIS.Platform.Metadata.Solutions.Solution.ContainsRootComponent(TALXIS.Platform.Metadata.ComponentType type, string? schemaName, System.Guid? id = null) -> bool
+TALXIS.Platform.Metadata.Solutions.Solution.RemoveRootComponent(TALXIS.Platform.Metadata.ComponentType type, string? schemaName, System.Guid? id = null) -> void

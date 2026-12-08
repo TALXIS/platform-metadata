@@ -2,8 +2,8 @@ using System.Xml.Linq;
 using TALXIS.Platform.Metadata.Components;
 using TALXIS.Platform.Metadata.Components.Attributes;
 using TALXIS.Platform.Metadata.Merging;
-using TALXIS.Platform.Metadata.Solutions;
 using TALXIS.Platform.Metadata.Serialization.Xml;
+using TALXIS.Platform.Metadata.Solutions;
 
 namespace TALXIS.Platform.Metadata.Tests;
 
@@ -226,13 +226,13 @@ public class XmlWorkspaceWriterTests
 
             Assert.Equal(solution.UniqueName, solution2.UniqueName);
             Assert.Equal(solution.Version, solution2.Version);
-            Assert.Equal(workspace.Entities.Count, workspace2.Entities.Count);
-            Assert.Equal(workspace.GlobalOptionSets.Count, workspace2.GlobalOptionSets.Count);
-            Assert.Equal(workspace.Relationships.Count, workspace2.Relationships.Count);
+            Assert.Equal(workspace.GetComponents(SolutionComponentTypes.Entity).Count, workspace2.GetComponents(SolutionComponentTypes.Entity).Count);
+            Assert.Equal(workspace.GetComponents(SolutionComponentTypes.OptionSet).Count, workspace2.GetComponents(SolutionComponentTypes.OptionSet).Count);
+            Assert.Equal(workspace.GetComponents(SolutionComponentTypes.EntityRelationship).Count, workspace2.GetComponents(SolutionComponentTypes.EntityRelationship).Count);
 
             // Entity details
-            var entity1 = workspace.FindEntity("test_entity")!;
-            var entity2 = workspace2.FindEntity("test_entity")!;
+            var entity1 = workspace.Find(SolutionComponentTypes.Entity, "test_entity")!;
+            var entity2 = workspace2.Find(SolutionComponentTypes.Entity, "test_entity")!;
             Assert.Equal(entity1.DisplayName.Default, entity2.DisplayName.Default);
             Assert.Equal(entity1.PluralName.Default, entity2.PluralName.Default);
             Assert.Equal(entity1.EntitySetName, entity2.EntitySetName);
@@ -273,7 +273,7 @@ public class XmlWorkspaceWriterTests
             DisplayName = new Label("Full Name"),
             IsCustomAttribute = true
         });
-        workspace.AddEntity(entity);
+        workspace.Add(SolutionComponentTypes.Entity, entity);
 
         var outputPath = Path.Combine(Path.GetTempPath(), $"writer-inmemory-{Guid.NewGuid():N}");
         try
@@ -287,7 +287,7 @@ public class XmlWorkspaceWriterTests
             // Verify it's valid XML that can be re-loaded
             var reader = new XmlWorkspaceReader();
             var reloaded = reader.Load(outputPath);
-            var reloadedEntity = reloaded.FindEntity("test_contact");
+            var reloadedEntity = reloaded.Find(SolutionComponentTypes.Entity, "test_contact");
             Assert.NotNull(reloadedEntity);
             Assert.Equal("Test Contact", reloadedEntity.DisplayName.Default);
             Assert.Single(reloadedEntity.Attributes);
@@ -336,21 +336,21 @@ public class XmlWorkspaceWriterTests
             Publisher = new Publisher { UniqueName = "test", Prefix = "test" }
         });
 
-        workspace.AddEntity(new EntityMetadata
+        workspace.Add(SolutionComponentTypes.Entity, new EntityMetadata
         {
             LogicalName = "test_alpha",
             DisplayName = new Label("Alpha"),
             PluralName = new Label("Alphas"),
             EntitySetName = "test_alphas"
         });
-        workspace.AddEntity(new EntityMetadata
+        workspace.Add(SolutionComponentTypes.Entity, new EntityMetadata
         {
             LogicalName = "test_beta",
             DisplayName = new Label("Beta"),
             PluralName = new Label("Betas"),
             EntitySetName = "test_betas"
         });
-        workspace.AddEntity(new EntityMetadata
+        workspace.Add(SolutionComponentTypes.Entity, new EntityMetadata
         {
             LogicalName = "test_gamma",
             DisplayName = new Label("Gamma"),
@@ -391,13 +391,13 @@ public class XmlWorkspaceWriterTests
             var reloaded = reader.Load(outputPath);
 
             Assert.Equal(Assert.Single(original.Solutions).UniqueName, Assert.Single(reloaded.Solutions).UniqueName);
-            Assert.Equal(original.Entities.Count, reloaded.Entities.Count);
-            Assert.Equal(original.GlobalOptionSets.Count, reloaded.GlobalOptionSets.Count);
-            Assert.Equal(original.Relationships.Count, reloaded.Relationships.Count);
+            Assert.Equal(original.GetComponents(SolutionComponentTypes.Entity).Count, reloaded.GetComponents(SolutionComponentTypes.Entity).Count);
+            Assert.Equal(original.GetComponents(SolutionComponentTypes.OptionSet).Count, reloaded.GetComponents(SolutionComponentTypes.OptionSet).Count);
+            Assert.Equal(original.GetComponents(SolutionComponentTypes.EntityRelationship).Count, reloaded.GetComponents(SolutionComponentTypes.EntityRelationship).Count);
 
-            foreach (var origEntity in original.Entities)
+            foreach (var origEntity in original.GetComponents(SolutionComponentTypes.Entity))
             {
-                var reloadedEntity = reloaded.FindEntity(origEntity.LogicalName);
+                var reloadedEntity = reloaded.Find(SolutionComponentTypes.Entity, origEntity.LogicalName);
                 Assert.NotNull(reloadedEntity);
                 Assert.Equal(origEntity.Attributes.Count, reloadedEntity.Attributes.Count);
                 Assert.Equal(origEntity.DisplayName.Default, reloadedEntity.DisplayName.Default);
@@ -608,9 +608,9 @@ public class XmlWorkspaceWriterTests
                 SourceType = AttributeSourceType.Rollup
             });
             table.AddAttribute(new StringAttributeMetadata { LogicalName = "test_name", IsCustomAttribute = true });
-            inMemory.AddEntity(table);
+            inMemory.Add(SolutionComponentTypes.Entity, table);
             var patched = new XmlWorkspaceReader().Load(SamplePath);
-            var name = patched.FindEntity("test_entity")!.FindAttribute("tp_name")!;
+            var name = patched.Find(SolutionComponentTypes.Entity, "test_entity")!.FindAttribute("tp_name")!;
             name.IsValidForCreate = false;
             name.IsValidForUpdate = false;
             name.SourceType = AttributeSourceType.Calculated;
@@ -618,12 +618,12 @@ public class XmlWorkspaceWriterTests
             new XmlWorkspaceWriter().Write(inMemory, inMemoryPath);
             new XmlWorkspaceWriter().Write(patched, patchedPath);
 
-            var reloaded = new XmlWorkspaceReader().Load(inMemoryPath).FindEntity("test_order")!;
+            var reloaded = new XmlWorkspaceReader().Load(inMemoryPath).Find(SolutionComponentTypes.Entity, "test_order")!;
             var total = reloaded.FindAttribute("test_total")!;
             Assert.Equal((false, false, true, AttributeSourceType.Rollup), (total.IsValidForCreate, total.IsValidForUpdate, total.IsValidForRead, total.SourceType));
             var plain = reloaded.FindAttribute("test_name")!;
             Assert.Equal((true, true, true, AttributeSourceType.Simple), (plain.IsValidForCreate, plain.IsValidForUpdate, plain.IsValidForRead, plain.SourceType));
-            var reloadedName = new XmlWorkspaceReader().Load(patchedPath).FindEntity("test_entity")!.FindAttribute("tp_name")!;
+            var reloadedName = new XmlWorkspaceReader().Load(patchedPath).Find(SolutionComponentTypes.Entity, "test_entity")!.FindAttribute("tp_name")!;
             Assert.Equal((false, false, null, AttributeSourceType.Calculated), (reloadedName.IsValidForCreate, reloadedName.IsValidForUpdate, reloadedName.IsValidForRead, reloadedName.SourceType));
         }
         finally
@@ -648,7 +648,7 @@ public class XmlWorkspaceWriterTests
             table.AddAttribute(new LookupAttributeMetadata { LogicalName = "ownerid", LookupKind = LookupKind.Owner });
             table.AddAttribute(new LookupAttributeMetadata { LogicalName = "test_customerid", LookupKind = LookupKind.Customer, IsCustomAttribute = true });
             table.AddAttribute(new LookupAttributeMetadata { LogicalName = "test_projectid", IsCustomAttribute = true });
-            inMemory.AddEntity(table);
+            inMemory.Add(SolutionComponentTypes.Entity, table);
             CopyDirectory(SamplePath, inputPath);
             var entityFile = Path.Combine(inputPath, "Entities", "test_entity", "Entity.xml");
             File.WriteAllText(entityFile, File.ReadAllText(entityFile).Replace("</attributes>", """
@@ -659,16 +659,16 @@ public class XmlWorkspaceWriterTests
               </attributes>
               """));
             var patched = new XmlWorkspaceReader().Load(inputPath);
-            ((LookupAttributeMetadata)patched.FindEntity("test_entity")!.FindAttribute("tp_customerid")!).LookupKind = LookupKind.Customer;
+            ((LookupAttributeMetadata)patched.Find(SolutionComponentTypes.Entity, "test_entity")!.FindAttribute("tp_customerid")!).LookupKind = LookupKind.Customer;
 
             new XmlWorkspaceWriter().Write(inMemory, inMemoryPath);
             new XmlWorkspaceWriter().Write(patched, patchedPath);
 
-            var reloaded = new XmlWorkspaceReader().Load(inMemoryPath).FindEntity("test_order")!;
+            var reloaded = new XmlWorkspaceReader().Load(inMemoryPath).Find(SolutionComponentTypes.Entity, "test_order")!;
             Assert.Equal(LookupKind.Owner, Assert.IsType<LookupAttributeMetadata>(reloaded.FindAttribute("ownerid")).LookupKind);
             Assert.Equal(LookupKind.Customer, Assert.IsType<LookupAttributeMetadata>(reloaded.FindAttribute("test_customerid")).LookupKind);
             Assert.Equal(LookupKind.Lookup, Assert.IsType<LookupAttributeMetadata>(reloaded.FindAttribute("test_projectid")).LookupKind);
-            var reloadedCustomer = new XmlWorkspaceReader().Load(patchedPath).FindEntity("test_entity")!.FindAttribute("tp_customerid");
+            var reloadedCustomer = new XmlWorkspaceReader().Load(patchedPath).Find(SolutionComponentTypes.Entity, "test_entity")!.FindAttribute("tp_customerid");
             Assert.Equal(LookupKind.Customer, Assert.IsType<LookupAttributeMetadata>(reloadedCustomer).LookupKind);
         }
         finally
@@ -727,7 +727,7 @@ public class XmlWorkspaceWriterTests
 
             var reader = new XmlWorkspaceReader();
             var workspace = reader.Load(inputPath);
-            var ribbon = Assert.Single(workspace.Ribbons);
+            var ribbon = Assert.Single(workspace.GetComponents(SolutionComponentTypes.RibbonCustomization));
             Assert.Equal("account", ribbon.EntityLogicalName);
             Assert.Equal("RibbonDiffXml", ribbon.Body?.Name);
 
@@ -873,7 +873,7 @@ public class XmlWorkspaceWriterTests
         try
         {
             var workspace = new Workspace(Path.GetTempPath());
-            workspace.AddRibbon(new RibbonMetadata
+            workspace.Add(SolutionComponentTypes.RibbonCustomization, new RibbonMetadata
             {
                 EntityLogicalName = "account",
                 Body = new MergeableNode { Name = "RibbonDiffXml" }
@@ -931,7 +931,7 @@ public class XmlWorkspaceWriterTests
                 """);
 
             var workspace = new XmlWorkspaceReader().Load(inputPath);
-            var form = Assert.Single(workspace.Forms);
+            var form = Assert.Single(workspace.GetComponents(SolutionComponentTypes.SystemForm));
             var tabs = FindFirst(form.Body!, "tabs")!;
             var addedTab = new MergeableNode { Name = "tab" };
             addedTab.SetAttribute("id", "added-tab");
@@ -1079,7 +1079,7 @@ public class XmlWorkspaceWriterTests
                 """);
 
             var workspace = new XmlWorkspaceReader().Load(path);
-            var ribbon = Assert.Single(workspace.Ribbons);
+            var ribbon = Assert.Single(workspace.GetComponents(SolutionComponentTypes.RibbonCustomization));
             ribbon.Body!.AddChild(new MergeableNode { Name = "Templates" });
             new XmlWorkspaceWriter().Write(workspace, path);
 
@@ -1194,9 +1194,9 @@ public class XmlWorkspaceWriterTests
 
             var reader = new XmlWorkspaceReader();
             var workspace = reader.Load(inputPath);
-            workspace.Forms[0].DisplayName = new Label("Updated Managed Form");
-            workspace.AppModules[0].DisplayName = new Label("Updated Managed App");
-            workspace.SiteMaps[0].DisplayName = new Label("Updated Managed SiteMap");
+            workspace.GetComponents(SolutionComponentTypes.SystemForm)[0].DisplayName = new Label("Updated Managed Form");
+            workspace.GetComponents(SolutionComponentTypes.AppModule)[0].DisplayName = new Label("Updated Managed App");
+            workspace.GetComponents(SolutionComponentTypes.SiteMap)[0].DisplayName = new Label("Updated Managed SiteMap");
 
             var writer = new XmlWorkspaceWriter();
             writer.Write(workspace, outputPath);
@@ -1265,7 +1265,7 @@ public class XmlWorkspaceWriterTests
 
             var reader = new XmlWorkspaceReader();
             var workspace = reader.Load(inputPath);
-            workspace.WebResources[0].DisplayName = new Label("");
+            workspace.GetComponents(SolutionComponentTypes.WebResource)[0].DisplayName = new Label("");
 
             var writer = new XmlWorkspaceWriter();
             writer.Write(workspace, outputPath);
@@ -1290,7 +1290,7 @@ public class XmlWorkspaceWriterTests
             Version = "1.0",
             Publisher = new Publisher { UniqueName = "test", Prefix = "test" }
         });
-        workspace.AddWebResource(new WebResourceMetadata
+        workspace.Add(SolutionComponentTypes.WebResource, new WebResourceMetadata
         {
             WebResourceId = "{c1b2c3d4-0000-0000-0000-000000000003}",
             Name = "test_resource.js",
@@ -1341,7 +1341,7 @@ public class XmlWorkspaceWriterTests
         var workspace = new Workspace("multi");
         workspace.AddSolution(new Solution { UniqueName = "One" });
         workspace.AddSolution(new Solution { UniqueName = "Two" });
-        workspace.AddEntity(new EntityMetadata { LogicalName = "account", DisplayName = new Label("Account") });
+        workspace.Add(SolutionComponentTypes.Entity, new EntityMetadata { LogicalName = "account", DisplayName = new Label("Account") });
 
         var outputPath = Path.Combine(Path.GetTempPath(), $"writer-no-source-{Guid.NewGuid():N}");
         try
@@ -1374,7 +1374,7 @@ public class XmlWorkspaceWriterTests
                 new SolutionWorkspaceSource(firstPath, 0),
                 new SolutionWorkspaceSource(secondPath, 1)
             });
-            workspace.FindEntity("account")!.DisplayName = new Label("Updated Second Account");
+            workspace.Find(SolutionComponentTypes.Entity, "account")!.DisplayName = new Label("Updated Second Account");
 
             new XmlWorkspaceWriter().WriteSolution(workspace, "SecondSolution", outputPath);
 
@@ -1446,7 +1446,7 @@ public class XmlWorkspaceWriterTests
             AssertCrlfWithBom(original);
 
             var workspace = new XmlWorkspaceReader().Load(path);
-            Assert.Empty(workspace.LoadErrors);
+            Assert.Empty(workspace.Diagnostics);
             new XmlWorkspaceWriter().Write(workspace, path);
 
             Assert.Equal(original, File.ReadAllBytes(Path.Combine(path, relativePath)));
@@ -1490,7 +1490,7 @@ public class XmlWorkspaceWriterTests
                 createdOn + "\r\n          <attribute name=\"modifiedon\" />");
 
             var workspace = new XmlWorkspaceReader().Load(path);
-            var view = Assert.Single(workspace.Views);
+            var view = Assert.Single(workspace.GetComponents(SolutionComponentTypes.SavedQuery));
             view.FetchXml = view.FetchXml!.Replace(createdOn, createdOn + "\n          <attribute name=\"modifiedon\" />");
             new XmlWorkspaceWriter().Write(workspace, path);
 
@@ -1621,7 +1621,7 @@ public class XmlWorkspaceWriterTests
             Version = "1.0",
             Publisher = new Publisher { UniqueName = "test", Prefix = "test" }
         });
-        workspace.AddEntity(NewEntity("test_contact"));
+        workspace.Add(SolutionComponentTypes.Entity, NewEntity("test_contact"));
 
         var outputPath = Path.Combine(Path.GetTempPath(), $"writer-new-{Guid.NewGuid():N}");
         try
@@ -1646,7 +1646,7 @@ public class XmlWorkspaceWriterTests
         try
         {
             var workspace = new XmlWorkspaceReader().Load(path);
-            workspace.AddEntity(NewEntity("lab_shelf"));
+            workspace.Add(SolutionComponentTypes.Entity, NewEntity("lab_shelf"));
             new XmlWorkspaceWriter().Write(workspace, path);
 
             var written = File.ReadAllBytes(Path.Combine(path, "Entities", "lab_shelf", "Entity.xml"));
@@ -1687,7 +1687,7 @@ public class XmlWorkspaceWriterTests
             File.WriteAllText(viewPath, text[..start] + content + text[end..], new System.Text.UTF8Encoding(true));
 
             var workspace = new XmlWorkspaceReader().Load(path);
-            var view = Assert.Single(workspace.Views);
+            var view = Assert.Single(workspace.GetComponents(SolutionComponentTypes.SavedQuery));
             view.FetchXml = string.Join(newLine, "<fetch>", "  <entity name=\"lab_warehouseitem\" />", "</fetch>");
             new XmlWorkspaceWriter().Write(workspace, path);
 

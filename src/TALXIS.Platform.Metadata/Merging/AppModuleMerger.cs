@@ -5,31 +5,13 @@ using TALXIS.Platform.Metadata.Solutions;
 
 public sealed class AppModuleMerger : IComponentMerger
 {
-    public ComponentType ComponentType => ComponentType.AppModule;
+    public SolutionComponentType ComponentType => SolutionComponentTypes.AppModule;
 
     public MetadataBase? Merge(IReadOnlyList<ComponentLayer> layers)
     {
-        var activeLayers = layers
-            .Where(l => l.State != ComponentState.Delete && l.State != ComponentState.UnpublishedDelete && l.Metadata is AppModuleMetadata)
-            .ToList();
-        if (activeLayers.Count == 0) return null;
-
-        var topLayer = layers[layers.Count - 1];
-        if (topLayer.State == ComponentState.Delete || topLayer.State == ComponentState.UnpublishedDelete)
+        if (!LayerBodies.TryMerge<AppModuleMetadata>(layers, app => app.Body, out var baseApp, out var topApp, out var current))
             return null;
 
-        var baseApp = (AppModuleMetadata)activeLayers[0].Metadata!;
-        var current = baseApp.Body;
-        for (int i = 1; i < activeLayers.Count; i++)
-        {
-            var layerApp = (AppModuleMetadata)activeLayers[i].Metadata!;
-            if (current != null && layerApp.Body != null)
-                current = TreeMergeEngine.Merge(current, layerApp.Body);
-            else if (layerApp.Body != null)
-                current = layerApp.Body;
-        }
-
-        var topApp = (AppModuleMetadata)activeLayers[activeLayers.Count - 1].Metadata!;
         var result = new AppModuleMetadata
         {
             UniqueName = topApp.UniqueName,
@@ -39,8 +21,6 @@ public sealed class AppModuleMerger : IComponentMerger
             FormFactor = topApp.FormFactor ?? baseApp.FormFactor,
             ClientType = topApp.ClientType ?? baseApp.ClientType,
             NavigationType = topApp.NavigationType ?? baseApp.NavigationType,
-            StateCode = topApp.StateCode ?? baseApp.StateCode,
-            StatusCode = topApp.StatusCode ?? baseApp.StatusCode,
             Body = current
         };
 

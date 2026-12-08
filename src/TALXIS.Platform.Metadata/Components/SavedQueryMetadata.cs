@@ -10,8 +10,6 @@ public sealed class SavedQueryMetadata : MetadataBase, ILocalizedMetadata, IVers
     public bool IsDefault { get; set; }
     public bool IsCustomizable { get; set; }
     public bool CanBeDeleted { get; set; }
-    public bool IsPrivate { get; set; }
-    public bool IsQuickFindQuery { get; set; }
     public string? IntroducedVersion { get; set; }
     public string? FetchXml { get; set; }
     public string? LayoutXml { get; set; }

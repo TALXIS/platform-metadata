@@ -1,0 +1,204 @@
+#nullable enable
+const TALXIS.Platform.Metadata.DataMigration.CmtDateModes.Absolute = "absolute" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtDateModes.Relative = "relative" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtDateModes.RelativeDaily = "relativeDaily" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes.BigInt = "bigint" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes.Bool = "bool" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes.Customer = "customer" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes.DateTime = "datetime" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes.Decimal = "decimal" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes.EntityReference = "entityreference" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes.File = "file" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes.FileData = "filedata" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes.Float = "float" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes.Guid = "guid" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes.ImageData = "imagedata" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes.Money = "money" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes.Number = "number" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes.OptionSetValue = "optionsetvalue" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes.OptionSetValueCollection = "optionsetvaluecollection" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes.Owner = "owner" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes.PartyList = "partylist" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes.State = "state" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes.Status = "status" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes.String = "string" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes.Unknown = "unknown" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtPackageLayout.DataFileName = "data.xml" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtPackageLayout.FilesDirectory = "files" -> string!
+const TALXIS.Platform.Metadata.DataMigration.CmtPackageLayout.SchemaFileName = "data_schema.xml" -> string!
+static readonly TALXIS.Platform.Metadata.DataMigration.CmtDateModes.All -> System.Collections.Generic.IReadOnlyCollection<string!>!
+static readonly TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes.Importable -> System.Collections.Generic.IReadOnlyCollection<string!>!
+static TALXIS.Platform.Metadata.DataMigration.CmtDataBuilder.MergeEntity(TALXIS.Platform.Metadata.DataMigration.CmtData! target, TALXIS.Platform.Metadata.DataMigration.CmtDataEntity! entity, System.Collections.Generic.ICollection<string!>? warnings = null) -> TALXIS.Platform.Metadata.DataMigration.CmtDataEntity!
+static TALXIS.Platform.Metadata.DataMigration.CmtFieldTypeMapper.ToCmtType(TALXIS.Platform.Metadata.Components.AttributeType attributeType) -> string?
+static TALXIS.Platform.Metadata.DataMigration.CmtSchemaBuilder.AddOrReplaceEntity(TALXIS.Platform.Metadata.DataMigration.CmtDataSchema! target, TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity! entity, bool replaceFields = false) -> TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity!
+static TALXIS.Platform.Metadata.DataMigration.CmtSchemaBuilder.BuildEntity(TALXIS.Platform.Metadata.Components.EntityMetadata! entity, System.Collections.Generic.IEnumerable<TALXIS.Platform.Metadata.Components.RelationshipMetadata!>! relationships, TALXIS.Platform.Metadata.DataMigration.CmtSchemaBuildOptions! options, System.Collections.Generic.ICollection<string!>! warnings, TALXIS.Platform.Metadata.DataMigration.CmtDataSchema? target = null, System.Func<string!, TALXIS.Platform.Metadata.Components.EntityMetadata?>? findEntity = null) -> TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity!
+static TALXIS.Platform.Metadata.DataMigration.CmtSchemaBuilder.MergeEntity(TALXIS.Platform.Metadata.DataMigration.CmtDataSchema! target, TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity! entity, System.Collections.Generic.ICollection<string!>? warnings = null) -> TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity!
+static TALXIS.Platform.Metadata.DataMigration.CmtSchemaBuilder.RemoveEntity(TALXIS.Platform.Metadata.DataMigration.CmtDataSchema! target, string! entityLogicalName) -> bool
+static TALXIS.Platform.Metadata.DataMigration.CmtSchemaBuilder.ResolveImportOrder(TALXIS.Platform.Metadata.DataMigration.CmtDataSchema! target, System.Collections.Generic.ICollection<string!>! warnings, System.Collections.Generic.IEnumerable<string!>? manualOrder = null) -> void
+static TALXIS.Platform.Metadata.DataMigration.CmtWorkspaceSchemaBuilder.BuildEntity(TALXIS.Platform.Metadata.Workspace! metadata, string! entityLogicalName, TALXIS.Platform.Metadata.DataMigration.CmtSchemaBuildOptions! options, System.Collections.Generic.ICollection<string!>! warnings, TALXIS.Platform.Metadata.DataMigration.CmtDataSchema? target = null) -> TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity!
+TALXIS.Platform.Metadata.DataMigration.CmtData
+TALXIS.Platform.Metadata.DataMigration.CmtData.AddEntity(string! name, string? displayName = null) -> TALXIS.Platform.Metadata.DataMigration.CmtDataEntity!
+TALXIS.Platform.Metadata.DataMigration.CmtData.CmtData() -> void
+TALXIS.Platform.Metadata.DataMigration.CmtData.Entities.get -> System.Collections.Generic.IList<TALXIS.Platform.Metadata.DataMigration.CmtDataEntity!>!
+TALXIS.Platform.Metadata.DataMigration.CmtData.FindEntity(string! name) -> TALXIS.Platform.Metadata.DataMigration.CmtDataEntity?
+TALXIS.Platform.Metadata.DataMigration.CmtData.Timestamp.get -> string?
+TALXIS.Platform.Metadata.DataMigration.CmtData.Timestamp.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtDataBuilder
+TALXIS.Platform.Metadata.DataMigration.CmtDataEntity
+TALXIS.Platform.Metadata.DataMigration.CmtDataEntity.AddRecord(System.Guid id) -> TALXIS.Platform.Metadata.DataMigration.CmtDataRecord!
+TALXIS.Platform.Metadata.DataMigration.CmtDataEntity.CmtDataEntity() -> void
+TALXIS.Platform.Metadata.DataMigration.CmtDataEntity.DisplayName.get -> string?
+TALXIS.Platform.Metadata.DataMigration.CmtDataEntity.DisplayName.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtDataEntity.ManyToManyRelationships.get -> System.Collections.Generic.IList<TALXIS.Platform.Metadata.DataMigration.CmtDataManyToManyRelationship!>!
+TALXIS.Platform.Metadata.DataMigration.CmtDataEntity.Name.get -> string!
+TALXIS.Platform.Metadata.DataMigration.CmtDataEntity.Name.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtDataEntity.OtherAttributes.get -> System.Collections.Generic.IDictionary<string!, string!>!
+TALXIS.Platform.Metadata.DataMigration.CmtDataEntity.Records.get -> System.Collections.Generic.IList<TALXIS.Platform.Metadata.DataMigration.CmtDataRecord!>!
+TALXIS.Platform.Metadata.DataMigration.CmtDataField
+TALXIS.Platform.Metadata.DataMigration.CmtDataField.ActivityPointerRecords.get -> System.Collections.Generic.IList<TALXIS.Platform.Metadata.DataMigration.CmtDataRecord!>!
+TALXIS.Platform.Metadata.DataMigration.CmtDataField.CmtDataField() -> void
+TALXIS.Platform.Metadata.DataMigration.CmtDataField.FileName.get -> string?
+TALXIS.Platform.Metadata.DataMigration.CmtDataField.FileName.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtDataField.LookupEntity.get -> string?
+TALXIS.Platform.Metadata.DataMigration.CmtDataField.LookupEntity.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtDataField.LookupEntityName.get -> string?
+TALXIS.Platform.Metadata.DataMigration.CmtDataField.LookupEntityName.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtDataField.Name.get -> string!
+TALXIS.Platform.Metadata.DataMigration.CmtDataField.Name.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtDataField.OtherAttributes.get -> System.Collections.Generic.IDictionary<string!, string!>!
+TALXIS.Platform.Metadata.DataMigration.CmtDataField.Value.get -> string?
+TALXIS.Platform.Metadata.DataMigration.CmtDataField.Value.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtDataManyToManyRelationship
+TALXIS.Platform.Metadata.DataMigration.CmtDataManyToManyRelationship.CmtDataManyToManyRelationship() -> void
+TALXIS.Platform.Metadata.DataMigration.CmtDataManyToManyRelationship.OtherAttributes.get -> System.Collections.Generic.IDictionary<string!, string!>!
+TALXIS.Platform.Metadata.DataMigration.CmtDataManyToManyRelationship.RelationshipName.get -> string!
+TALXIS.Platform.Metadata.DataMigration.CmtDataManyToManyRelationship.RelationshipName.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtDataManyToManyRelationship.RelationshipSchemaName.get -> string?
+TALXIS.Platform.Metadata.DataMigration.CmtDataManyToManyRelationship.RelationshipSchemaName.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtDataManyToManyRelationship.SourceId.get -> System.Guid
+TALXIS.Platform.Metadata.DataMigration.CmtDataManyToManyRelationship.SourceId.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtDataManyToManyRelationship.TargetEntityName.get -> string!
+TALXIS.Platform.Metadata.DataMigration.CmtDataManyToManyRelationship.TargetEntityName.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtDataManyToManyRelationship.TargetEntityNameIdField.get -> string?
+TALXIS.Platform.Metadata.DataMigration.CmtDataManyToManyRelationship.TargetEntityNameIdField.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtDataManyToManyRelationship.TargetIds.get -> System.Collections.Generic.IList<System.Guid>!
+TALXIS.Platform.Metadata.DataMigration.CmtDataRecord
+TALXIS.Platform.Metadata.DataMigration.CmtDataRecord.CmtDataRecord() -> void
+TALXIS.Platform.Metadata.DataMigration.CmtDataRecord.Fields.get -> System.Collections.Generic.IList<TALXIS.Platform.Metadata.DataMigration.CmtDataField!>!
+TALXIS.Platform.Metadata.DataMigration.CmtDataRecord.Id.get -> System.Guid
+TALXIS.Platform.Metadata.DataMigration.CmtDataRecord.Id.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtDataRecord.NewId.get -> System.Guid?
+TALXIS.Platform.Metadata.DataMigration.CmtDataRecord.NewId.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtDataRecord.OtherAttributes.get -> System.Collections.Generic.IDictionary<string!, string!>!
+TALXIS.Platform.Metadata.DataMigration.CmtDataRecord.Set(string! name, string? value, string? lookupEntity = null, string? lookupEntityName = null) -> TALXIS.Platform.Metadata.DataMigration.CmtDataRecord!
+TALXIS.Platform.Metadata.DataMigration.CmtDataSchema
+TALXIS.Platform.Metadata.DataMigration.CmtDataSchema.AddEntity(string! name, string! primaryIdField, string! primaryNameField, string? displayName = null) -> TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity!
+TALXIS.Platform.Metadata.DataMigration.CmtDataSchema.CmtDataSchema() -> void
+TALXIS.Platform.Metadata.DataMigration.CmtDataSchema.DateMode.get -> string?
+TALXIS.Platform.Metadata.DataMigration.CmtDataSchema.DateMode.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtDataSchema.Entities.get -> System.Collections.Generic.IList<TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity!>!
+TALXIS.Platform.Metadata.DataMigration.CmtDataSchema.EntityImportOrder.get -> System.Collections.Generic.IList<string!>!
+TALXIS.Platform.Metadata.DataMigration.CmtDataSchema.FindEntity(string! name) -> TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity?
+TALXIS.Platform.Metadata.DataMigration.CmtDateModes
+TALXIS.Platform.Metadata.DataMigration.CmtFieldSelection
+TALXIS.Platform.Metadata.DataMigration.CmtFieldSelection.Full = 2 -> TALXIS.Platform.Metadata.DataMigration.CmtFieldSelection
+TALXIS.Platform.Metadata.DataMigration.CmtFieldSelection.Minimal = 0 -> TALXIS.Platform.Metadata.DataMigration.CmtFieldSelection
+TALXIS.Platform.Metadata.DataMigration.CmtFieldSelection.Standard = 1 -> TALXIS.Platform.Metadata.DataMigration.CmtFieldSelection
+TALXIS.Platform.Metadata.DataMigration.CmtFieldTypeMapper
+TALXIS.Platform.Metadata.DataMigration.CmtFieldTypes
+TALXIS.Platform.Metadata.DataMigration.CmtPackage
+TALXIS.Platform.Metadata.DataMigration.CmtPackage.CmtPackage(TALXIS.Platform.Metadata.DataMigration.CmtDataSchema! schema, TALXIS.Platform.Metadata.DataMigration.CmtData? data = null) -> void
+TALXIS.Platform.Metadata.DataMigration.CmtPackage.Data.get -> TALXIS.Platform.Metadata.DataMigration.CmtData?
+TALXIS.Platform.Metadata.DataMigration.CmtPackage.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Diagnostic!>!
+TALXIS.Platform.Metadata.DataMigration.CmtPackage.Schema.get -> TALXIS.Platform.Metadata.DataMigration.CmtDataSchema!
+TALXIS.Platform.Metadata.DataMigration.CmtPackageLayout
+TALXIS.Platform.Metadata.DataMigration.CmtPackageXmlReader
+TALXIS.Platform.Metadata.DataMigration.CmtPackageXmlReader.CmtPackageXmlReader() -> void
+TALXIS.Platform.Metadata.DataMigration.CmtPackageXmlReader.Load(string! schemaPath, string? dataPath = null) -> TALXIS.Platform.Metadata.DataMigration.CmtPackage!
+TALXIS.Platform.Metadata.DataMigration.CmtPackageXmlReader.LoadDirectory(string! packageDirectory) -> TALXIS.Platform.Metadata.DataMigration.CmtPackage!
+TALXIS.Platform.Metadata.DataMigration.CmtPackageXmlReader.Read(System.Xml.Linq.XDocument! schema, System.Xml.Linq.XDocument? data) -> TALXIS.Platform.Metadata.DataMigration.CmtPackage!
+TALXIS.Platform.Metadata.DataMigration.CmtPackageXmlReader.ReadSchema(System.Xml.Linq.XDocument! document, string? sourcePath = null) -> TALXIS.Platform.Metadata.DataMigration.CmtDataSchema!
+TALXIS.Platform.Metadata.DataMigration.CmtPackageXmlWriter
+TALXIS.Platform.Metadata.DataMigration.CmtPackageXmlWriter.CmtPackageXmlWriter() -> void
+TALXIS.Platform.Metadata.DataMigration.CmtPackageXmlWriter.Save(TALXIS.Platform.Metadata.DataMigration.CmtPackage! package, string! packageDirectory) -> bool
+TALXIS.Platform.Metadata.DataMigration.CmtPackageXmlWriter.SaveData(TALXIS.Platform.Metadata.DataMigration.CmtPackage! package, string! path) -> bool
+TALXIS.Platform.Metadata.DataMigration.CmtPackageXmlWriter.SaveSchema(TALXIS.Platform.Metadata.DataMigration.CmtPackage! package, string! path) -> bool
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaBuilder
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaBuildOptions
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaBuildOptions.CmtSchemaBuildOptions() -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaBuildOptions.FieldSelection.get -> TALXIS.Platform.Metadata.DataMigration.CmtFieldSelection
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaBuildOptions.FieldSelection.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaBuildOptions.IncludeManyToMany.get -> bool
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaBuildOptions.IncludeManyToMany.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.AddField(string! name, string! type, string? displayName = null, bool updateCompare = false, string? lookupType = null) -> TALXIS.Platform.Metadata.DataMigration.CmtSchemaField!
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.AddRelationship(TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship! relationship) -> TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship!
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.CmtSchemaEntity() -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.DisablePlugins.get -> bool?
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.DisablePlugins.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.DisplayName.get -> string?
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.DisplayName.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.FetchXmlFilter.get -> string?
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.FetchXmlFilter.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.Fields.get -> System.Collections.Generic.IList<TALXIS.Platform.Metadata.DataMigration.CmtSchemaField!>!
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.FindField(string! name) -> TALXIS.Platform.Metadata.DataMigration.CmtSchemaField?
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.ForceCreate.get -> bool?
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.ForceCreate.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.Name.get -> string!
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.Name.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.OtherAttributes.get -> System.Collections.Generic.IDictionary<string!, string!>!
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.PrimaryIdField.get -> string?
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.PrimaryIdField.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.PrimaryNameField.get -> string?
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.PrimaryNameField.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.ReferencedEntities() -> System.Collections.Generic.IReadOnlyList<string!>!
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.Relationships.get -> System.Collections.Generic.IList<TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship!>!
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.RenderLiquid.get -> bool?
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.RenderLiquid.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.SkipUpdate.get -> bool?
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaEntity.SkipUpdate.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaField
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaField.CmtSchemaField() -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaField.DateMode.get -> string?
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaField.DateMode.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaField.DisplayName.get -> string?
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaField.DisplayName.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaField.IsCustomField.get -> bool
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaField.IsCustomField.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaField.IsPrimaryKey.get -> bool
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaField.IsPrimaryKey.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaField.IsUpdateCompare.get -> bool
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaField.IsUpdateCompare.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaField.LookupType.get -> string?
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaField.LookupType.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaField.Name.get -> string!
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaField.Name.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaField.OtherAttributes.get -> System.Collections.Generic.IDictionary<string!, string!>!
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaField.Type.get -> string!
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaField.Type.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.CmtSchemaRelationship() -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.Fields.get -> System.Collections.Generic.IList<TALXIS.Platform.Metadata.DataMigration.CmtSchemaField!>!
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.IsManyToMany.get -> bool
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.IsManyToMany.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.IsReflexive.get -> bool?
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.IsReflexive.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.M2mTargetEntity.get -> string?
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.M2mTargetEntity.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.M2mTargetEntityPrimaryKey.get -> string?
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.M2mTargetEntityPrimaryKey.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.Name.get -> string!
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.Name.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.OtherAttributes.get -> System.Collections.Generic.IDictionary<string!, string!>!
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.ReferencedAttribute.get -> string?
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.ReferencedAttribute.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.ReferencedEntity.get -> string?
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.ReferencedEntity.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.ReferencingAttribute.get -> string?
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.ReferencingAttribute.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.ReferencingEntity.get -> string?
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.ReferencingEntity.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.RelatedEntityName.get -> string?
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaRelationship.RelatedEntityName.set -> void
+TALXIS.Platform.Metadata.DataMigration.CmtWorkspaceSchemaBuilder
+TALXIS.Platform.Metadata.DataMigration.CmtSchemaField.LookupTypeTargets() -> System.Collections.Generic.IReadOnlyList<string!>!

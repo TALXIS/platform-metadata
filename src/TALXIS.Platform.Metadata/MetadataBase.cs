@@ -1,10 +1,10 @@
 namespace TALXIS.Platform.Metadata;
 
 /// <summary>
-/// Location in a source file where a metadata element was defined.
-/// Set by serializers during load, used by language servers for diagnostic mapping.
+/// Where in a source file something was defined or a problem was found. Line and column are 1-based and absent when
+/// the location is the whole file.
 /// </summary>
-public sealed record SourceLocation(string FilePath, int Line, int Column);
+public sealed record SourceLocation(string FilePath, int? Line = null, int? Column = null);
 
 /// <summary>
 /// Base class for all metadata elements. Carries optional source tracking.

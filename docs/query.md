@@ -79,8 +79,8 @@ uses the filter only when exporting data.
 
 Problems are reported with the core `Diagnostic`: a stable code, a severity (Error or Warning), a message and an
 optional `SourceLocation`. At design time the location points into a solution file; at run time, for a query stored in
-a record, it points into the query text and the file path is empty. Workspace validation reports them as
-`ValidationResult`s with the diagnostic's code.
+a record, it points into the query text and the file path is empty. Workspace validation reports the same
+`Diagnostic`s.
 
 - **Callers decide from the code, never the message.** Codes use the `TXQ` prefix (`TXR` belongs to platform-runtime
   and `TXM` to `TALXIS.Platform.Metadata.Validation`) and keep their meaning forever.

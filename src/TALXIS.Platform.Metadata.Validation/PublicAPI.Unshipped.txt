@@ -1,0 +1,106 @@
+#nullable enable
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtDataDuplicateMatchKey = "TXM025" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtDataFilePayloadMissing = "TXM023" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtDataLookupEntityUndeclared = "TXM013" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtDataLookupEntityUnknown = "TXM036" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtDataLookupIncomplete = "TXM021" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtDataManyToManyTargetIdFieldInvalid = "TXM024" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtDataManyToManyUndeclared = "TXM014" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtDataOptionValueUnknown = "TXM035" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtDataTimestampInvalid = "TXM019" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtDataUndeclared = "TXM012" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtDataValueInvalid = "TXM022" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtDateModeInvalid = "TXM018" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtDuplicateName = "TXM011" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtEntityMissingUpdateCompare = "TXM006" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtEntityNotInMetadata = "TXM027" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtFieldNotInMetadata = "TXM028" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtFieldNotWritable = "TXM034" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtFieldTypeMismatch = "TXM029" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtFieldTypeNotImportable = "TXM016" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtImportOrderChildBeforeParent = "TXM026" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtImportOrderEntityUndeclared = "TXM007" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtLookupTargetNotAllowed = "TXM032" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtManyToManyNotInMetadata = "TXM030" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtNameCaseMismatch = "TXM015" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtPrimaryFieldMismatch = "TXM031" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtPrimaryIdFieldInvalid = "TXM008" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtPrimaryNameFieldUndeclared = "TXM009" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtRecordIdentityInvalid = "TXM017" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.CmtRelationshipNotInMetadata = "TXM033" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.ComponentNotDeclaredAsRootComponent = "TXM002" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.DuplicateGuid = "TXM039" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.DuplicateRootComponent = "TXM004" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.JsonSchemaViolation = "TXM040" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.LookupWithoutRelationship = "TXM046" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.ManyToManyNameMissing = "TXM045" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.ModelCheckFailed = "TXM038" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.RelationshipColumnNotLookup = "TXM044" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.RelationshipColumnUndefined = "TXM043" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.RelationshipUndefined = "TXM042" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.RootComponentFileAbsent = "TXM001" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.SchemaNotFound = "TXM037" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.SolutionManifestFileAbsent = "TXM005" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.StepAssemblyNotInSolution = "TXM003" -> string!
+const TALXIS.Platform.Metadata.Validation.ValidationDiagnostics.XmlSchemaViolation = "TXM041" -> string!
+override TALXIS.Platform.Metadata.Validation.ComponentSummary.ToString() -> string!
+static TALXIS.Platform.Metadata.Validation.SchemaResourceLoader.GetAvailableSchemas() -> System.Collections.Generic.IEnumerable<string!>!
+static TALXIS.Platform.Metadata.Validation.SchemaResourceLoader.OpenSchema(string! fileName) -> System.IO.Stream!
+TALXIS.Platform.Metadata.Validation.CmtDataSchemaValidator
+TALXIS.Platform.Metadata.Validation.CmtDataSchemaValidator.CmtDataSchemaValidator() -> void
+TALXIS.Platform.Metadata.Validation.CmtDataSchemaValidator.Validate(TALXIS.Platform.Metadata.DataMigration.CmtDataSchema! schema) -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Diagnostic!>!
+TALXIS.Platform.Metadata.Validation.CmtDataSchemaValidator.ValidateFile(string! filePath) -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Diagnostic!>!
+TALXIS.Platform.Metadata.Validation.CmtDataSchemaValidator.ValidateXml(System.Xml.Linq.XDocument! document, string? sourcePath = null) -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Diagnostic!>!
+TALXIS.Platform.Metadata.Validation.CmtMetadataValidationOptions
+TALXIS.Platform.Metadata.Validation.CmtMetadataValidationOptions.CmtMetadataValidationOptions() -> void
+TALXIS.Platform.Metadata.Validation.CmtMetadataValidationOptions.IncompleteMetadataSeverity.get -> TALXIS.Platform.Metadata.DiagnosticSeverity
+TALXIS.Platform.Metadata.Validation.CmtMetadataValidationOptions.IncompleteMetadataSeverity.set -> void
+TALXIS.Platform.Metadata.Validation.CmtMetadataValidator
+TALXIS.Platform.Metadata.Validation.CmtMetadataValidator.CmtMetadataValidator() -> void
+TALXIS.Platform.Metadata.Validation.CmtMetadataValidator.Validate(TALXIS.Platform.Metadata.DataMigration.CmtPackage! package, TALXIS.Platform.Metadata.Workspace! metadata, TALXIS.Platform.Metadata.Validation.CmtMetadataValidationOptions? options = null) -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Diagnostic!>!
+TALXIS.Platform.Metadata.Validation.CmtPackageValidator
+TALXIS.Platform.Metadata.Validation.CmtPackageValidator.CmtPackageValidator() -> void
+TALXIS.Platform.Metadata.Validation.CmtPackageValidator.Validate(TALXIS.Platform.Metadata.DataMigration.CmtPackage! package) -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Diagnostic!>!
+TALXIS.Platform.Metadata.Validation.ComponentSummary
+TALXIS.Platform.Metadata.Validation.ComponentSummary.Components.get -> System.Collections.Generic.IReadOnlyDictionary<string!, int>!
+TALXIS.Platform.Metadata.Validation.ComponentSummary.ComponentSourceSnapshots.get -> int
+TALXIS.Platform.Metadata.Validation.ComponentSummary.ComponentSummary(TALXIS.Platform.Metadata.Workspace! workspace) -> void
+TALXIS.Platform.Metadata.Validation.ComponentSummary.SolutionComponentMemberships.get -> int
+TALXIS.Platform.Metadata.Validation.ComponentSummary.Solutions.get -> int
+TALXIS.Platform.Metadata.Validation.ComponentSummary.this[TALXIS.Platform.Metadata.SolutionComponentType! type].get -> int
+TALXIS.Platform.Metadata.Validation.ComponentSummary.Total.get -> int
+TALXIS.Platform.Metadata.Validation.GuidValidator
+TALXIS.Platform.Metadata.Validation.GuidValidator.GuidValidator() -> void
+TALXIS.Platform.Metadata.Validation.GuidValidator.ValidateDirectory(string! workspacePath) -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Diagnostic!>!
+TALXIS.Platform.Metadata.Validation.JsonValidator
+TALXIS.Platform.Metadata.Validation.JsonValidator.JsonValidator() -> void
+TALXIS.Platform.Metadata.Validation.JsonValidator.ValidateFile(string! filePath) -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Diagnostic!>!
+TALXIS.Platform.Metadata.Validation.RelationshipValidator
+TALXIS.Platform.Metadata.Validation.RelationshipValidator.RelationshipValidator() -> void
+TALXIS.Platform.Metadata.Validation.RelationshipValidator.Validate(TALXIS.Platform.Metadata.Workspace! workspace) -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Diagnostic!>!
+TALXIS.Platform.Metadata.Validation.SavedQueryValidator
+TALXIS.Platform.Metadata.Validation.SavedQueryValidator.SavedQueryValidator() -> void
+TALXIS.Platform.Metadata.Validation.SavedQueryValidator.ValidateFile(string! filePath) -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Diagnostic!>!
+TALXIS.Platform.Metadata.Validation.SavedQueryValidator.ValidateXml(System.Xml.Linq.XDocument! document, string? sourcePath = null) -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Diagnostic!>!
+TALXIS.Platform.Metadata.Validation.SchemaResourceLoader
+TALXIS.Platform.Metadata.Validation.SchemaValidator
+TALXIS.Platform.Metadata.Validation.SchemaValidator.SchemaValidator() -> void
+TALXIS.Platform.Metadata.Validation.SchemaValidator.ValidateFile(string! filePath) -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Diagnostic!>!
+TALXIS.Platform.Metadata.Validation.SchemaValidator.ValidateXml(System.Xml.Linq.XDocument! document, string? sourcePath = null) -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Diagnostic!>!
+TALXIS.Platform.Metadata.Validation.SolutionManifestValidator
+TALXIS.Platform.Metadata.Validation.SolutionManifestValidator.SolutionManifestValidator() -> void
+TALXIS.Platform.Metadata.Validation.SolutionManifestValidator.Validate(TALXIS.Platform.Metadata.Workspace! workspace) -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Diagnostic!>!
+TALXIS.Platform.Metadata.Validation.SolutionValidator
+TALXIS.Platform.Metadata.Validation.SolutionValidator.SolutionValidator() -> void
+TALXIS.Platform.Metadata.Validation.SolutionValidator.Validate(string! solutionRootPath) -> TALXIS.Platform.Metadata.Validation.WorkspaceValidationReport!
+TALXIS.Platform.Metadata.Validation.ValidationDiagnostics
+TALXIS.Platform.Metadata.Validation.WorkspaceValidationReport
+TALXIS.Platform.Metadata.Validation.WorkspaceValidationReport.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Diagnostic!>!
+TALXIS.Platform.Metadata.Validation.WorkspaceValidationReport.ErrorCount.get -> int
+TALXIS.Platform.Metadata.Validation.WorkspaceValidationReport.LoadedComponents.get -> TALXIS.Platform.Metadata.Validation.ComponentSummary?
+TALXIS.Platform.Metadata.Validation.WorkspaceValidationReport.WarningCount.get -> int
+TALXIS.Platform.Metadata.Validation.WorkspaceValidationReport.Workspace.get -> TALXIS.Platform.Metadata.Workspace?
+TALXIS.Platform.Metadata.Validation.WorkspaceValidationReport.WorkspaceValidationReport(System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Diagnostic!>! diagnostics, TALXIS.Platform.Metadata.Workspace? workspace) -> void
+TALXIS.Platform.Metadata.Validation.WorkspaceValidator
+TALXIS.Platform.Metadata.Validation.WorkspaceValidator.ValidateDirectory(string! workspacePath) -> TALXIS.Platform.Metadata.Validation.WorkspaceValidationReport!
+TALXIS.Platform.Metadata.Validation.WorkspaceValidator.WorkspaceValidator() -> void

@@ -1,6 +1,6 @@
+using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using System.Text.RegularExpressions;
 using TALXIS.Platform.Metadata;
 using TALXIS.Platform.Metadata.Components;
 
@@ -19,56 +19,42 @@ internal static class FlowDefinitionReader
 
         foreach (var file in Directory.EnumerateFiles(workflowsDir, "*.json", SearchOption.AllDirectories))
         {
-            JObject root;
-            try
-            {
-                root = LoadJsonDocument(file);
-            }
-            catch (JsonReaderException ex)
-            {
-                workspace.AddLoadError(
-                    file,
-                    $"Invalid JSON: {ex.Message}",
-                    ex.LineNumber > 0 ? ex.LineNumber : null,
-                    ex.LineNumber > 0 ? Math.Max(ex.LinePosition, 1) : null);
-                continue;
-            }
+            if (SourceFiles.TryLoadJson(file, workspace.DiagnosticSink) is not JObject root) continue;
 
-            var flow = Parse(rootPath, file, root);
-            workspace.AddFlowDefinition(flow);
-            AttachFlowDefinition(workspace, flow, file);
+            // Parsed even without a workflow to attach it to, so that its problems are reported.
+            AttachFlowDefinition(workspace, Parse(rootPath, file, root, workspace.DiagnosticSink), file);
         }
     }
 
-    private static FlowDefinitionMetadata Parse(string rootPath, string filePath, JObject root)
+    private static FlowDefinitionMetadata Parse(string rootPath, string filePath, JObject root, ICollection<Diagnostic> diagnostics)
     {
         var flow = new FlowDefinitionMetadata
         {
             Name = Path.GetFileNameWithoutExtension(filePath),
-            FilePath = GetRelativePath(rootPath, filePath),
+            FilePath = SourceFiles.RelativePath(rootPath, filePath),
             SchemaVersion = root["schemaVersion"]?.Value<string>(),
             RawJson = root.ToString(Formatting.None),
-            Source = CreateSourceLocation(filePath, root)
+            Source = SourceFiles.Locate(filePath, root)
         };
 
         var properties = root["properties"] as JObject;
         if (properties == null)
         {
-            AddDiagnostic(flow, filePath, FlowDiagnosticCodes.PropertiesMissing, DiagnosticSeverity.Error,
+            AddDiagnostic(diagnostics, filePath, FlowDiagnosticCodes.PropertiesMissing, DiagnosticSeverity.Error,
                 "Flow JSON must contain a properties object.", root);
         }
 
-        AddConnectionReferences(flow, filePath, properties?["connectionReferences"]);
-        AddDefinitionProjection(flow, filePath, properties?["definition"], properties ?? root);
+        AddConnectionReferences(diagnostics, flow, filePath, properties?["connectionReferences"]);
+        AddDefinitionProjection(diagnostics, flow, filePath, properties?["definition"], properties ?? root);
 
         return flow;
     }
 
-    private static void AddConnectionReferences(FlowDefinitionMetadata flow, string filePath, JToken? token)
+    private static void AddConnectionReferences(ICollection<Diagnostic> diagnostics, FlowDefinitionMetadata flow, string filePath, JToken? token)
     {
         if (token != null && token is not JObject)
         {
-            AddDiagnostic(flow, filePath, FlowDiagnosticCodes.ConnectionReferencesNotObject, DiagnosticSeverity.Error,
+            AddDiagnostic(diagnostics, filePath, FlowDiagnosticCodes.ConnectionReferencesNotObject, DiagnosticSeverity.Error,
                 "Flow properties.connectionReferences must be an object.", token);
             return;
         }
@@ -79,8 +65,8 @@ internal static class FlowDefinitionReader
         {
             if (property.Value is not JObject reference)
             {
-                AddDiagnostic(flow, filePath, FlowDiagnosticCodes.ConnectionReferenceEntryNotObject, DiagnosticSeverity.Error,
-                    $"Connection reference '{property.Name}' must be an object.", property, property.Name);
+                AddDiagnostic(diagnostics, filePath, FlowDiagnosticCodes.ConnectionReferenceEntryNotObject, DiagnosticSeverity.Error,
+                    $"Connection reference '{property.Name}' must be an object.", property);
                 continue;
             }
 
@@ -92,54 +78,55 @@ internal static class FlowDefinitionReader
                     ?? reference.SelectToken("connection.name")?.Value<string>(),
                 ConnectionReferenceLogicalName = reference.SelectToken("connection.connectionReferenceLogicalName")?.Value<string>()
                     ?? reference.SelectToken("connectionReferenceLogicalName")?.Value<string>(),
-                Source = CreateSourceLocation(filePath, property)
+                Source = SourceFiles.Locate(filePath, property)
             });
         }
     }
 
-    private static void AddDefinitionProjection(FlowDefinitionMetadata flow, string filePath, JToken? token, JToken fallbackSource)
+    private static void AddDefinitionProjection(ICollection<Diagnostic> diagnostics, FlowDefinitionMetadata flow, string filePath, JToken? token, JToken fallbackSource)
     {
         if (token == null)
         {
-            AddDiagnostic(flow, filePath, FlowDiagnosticCodes.DefinitionInvalid, DiagnosticSeverity.Error,
+            AddDiagnostic(diagnostics, filePath, FlowDiagnosticCodes.DefinitionInvalid, DiagnosticSeverity.Error,
                 "Flow JSON must contain properties.definition.", fallbackSource);
             return;
         }
 
         if (token is not JObject definition)
         {
-            AddDiagnostic(flow, filePath, FlowDiagnosticCodes.DefinitionInvalid, DiagnosticSeverity.Error,
+            AddDiagnostic(diagnostics, filePath, FlowDiagnosticCodes.DefinitionInvalid, DiagnosticSeverity.Error,
                 "Flow properties.definition must be an object.", token);
             return;
         }
 
         flow.FlowSchema = definition["$schema"]?.Value<string>();
         flow.ContentVersion = definition["contentVersion"]?.Value<string>();
-        AddRootNodes(flow, filePath, definition, "triggers", "trigger");
-        AddRootNodes(flow, filePath, definition, "actions", "action");
+        AddRootNodes(diagnostics, flow, filePath, definition, "triggers", "trigger");
+        AddRootNodes(diagnostics, flow, filePath, definition, "actions", "action");
     }
 
-    private static void AddRootNodes(FlowDefinitionMetadata flow, string filePath, JObject definition, string propertyName, string kind)
+    private static void AddRootNodes(ICollection<Diagnostic> diagnostics, FlowDefinitionMetadata flow, string filePath, JObject definition, string propertyName, string kind)
     {
         var token = definition[propertyName];
         if (token == null)
         {
-            AddDiagnostic(flow, filePath, FlowDiagnosticCodes.NodeContainerInvalid, DiagnosticSeverity.Warning,
+            AddDiagnostic(diagnostics, filePath, FlowDiagnosticCodes.NodeContainerInvalid, DiagnosticSeverity.Warning,
                 $"Flow definition does not contain a {propertyName} object.", definition);
             return;
         }
 
         if (token is not JObject container)
         {
-            AddDiagnostic(flow, filePath, FlowDiagnosticCodes.NodeContainerInvalid, DiagnosticSeverity.Error,
+            AddDiagnostic(diagnostics, filePath, FlowDiagnosticCodes.NodeContainerInvalid, DiagnosticSeverity.Error,
                 $"Flow definition {propertyName} value must be an object.", token);
             return;
         }
 
-        AddNodes(flow, filePath, container, kind, null, propertyName, null);
+        AddNodes(diagnostics, flow, filePath, container, kind, null, propertyName, null);
     }
 
     private static void AddNodes(
+        ICollection<Diagnostic> diagnostics,
         FlowDefinitionMetadata flow,
         string filePath,
         JObject container,
@@ -156,8 +143,8 @@ internal static class FlowDefinitionReader
         {
             if (property.Value is not JObject nodeObject)
             {
-                AddDiagnostic(flow, filePath, FlowDiagnosticCodes.NodeNotObject, DiagnosticSeverity.Error,
-                    $"{kind} '{property.Name}' must be an object.", property, property.Name);
+                AddDiagnostic(diagnostics, filePath, FlowDiagnosticCodes.NodeNotObject, DiagnosticSeverity.Error,
+                    $"{kind} '{property.Name}' must be an object.", property);
                 continue;
             }
 
@@ -172,18 +159,18 @@ internal static class FlowDefinitionReader
                 ParentPath = parent?.JsonPath,
                 ContainerPath = containerPath,
                 BranchName = branchName,
-                Source = CreateSourceLocation(filePath, property)
+                Source = SourceFiles.Locate(filePath, property)
             };
 
             if (node.Description is { Length: > MaxNodeDescriptionLength })
             {
-                AddDiagnostic(flow, filePath, FlowDiagnosticCodes.DescriptionTooLong, DiagnosticSeverity.Error,
+                AddDiagnostic(diagnostics, filePath, FlowDiagnosticCodes.DescriptionTooLong, DiagnosticSeverity.Error,
                     $"{kind} '{node.Name}' has a description of {node.Description.Length} characters; the maximum allowed length is {MaxNodeDescriptionLength}.",
-                    nodeObject["description"], node.Name);
+                    nodeObject["description"]);
             }
 
-            AddRunAfterDependencies(flow, filePath, node, nodeObject["runAfter"], siblingNames);
-            AddConnectionReferenceUsage(flow, filePath, node, nodeObject);
+            AddRunAfterDependencies(diagnostics, flow, filePath, node, nodeObject["runAfter"], siblingNames);
+            AddConnectionReferenceUsage(diagnostics, flow, filePath, node, nodeObject);
             AddExpressionReferences(filePath, node, nodeObject);
 
             if (string.Equals(kind, "trigger", StringComparison.Ordinal))
@@ -194,19 +181,19 @@ internal static class FlowDefinitionReader
                 parent.AddChild(node);
 
             if (string.Equals(kind, "action", StringComparison.Ordinal))
-                AddNestedActionContainers(flow, filePath, node, nodeObject);
+                AddNestedActionContainers(diagnostics, flow, filePath, node, nodeObject);
         }
     }
 
-    private static void AddNestedActionContainers(FlowDefinitionMetadata flow, string filePath, FlowNodeMetadata parent, JObject node)
+    private static void AddNestedActionContainers(ICollection<Diagnostic> diagnostics, FlowDefinitionMetadata flow, string filePath, FlowNodeMetadata parent, JObject node)
     {
-        AddOptionalActionContainer(flow, filePath, parent, node, "actions", "actions", null);
+        AddOptionalActionContainer(diagnostics, flow, filePath, parent, node, "actions", "actions", null);
 
         if (node["else"] is JObject elseNode)
-            AddOptionalActionContainer(flow, filePath, parent, elseNode, "actions", "else.actions", "else");
+            AddOptionalActionContainer(diagnostics, flow, filePath, parent, elseNode, "actions", "else.actions", "else");
         else if (node["else"] != null)
-            AddDiagnostic(flow, filePath, FlowDiagnosticCodes.NestedActionContainerInvalid, DiagnosticSeverity.Error,
-                $"Action '{parent.Name}' has an else value that must be an object.", node["else"], parent.Name);
+            AddDiagnostic(diagnostics, filePath, FlowDiagnosticCodes.NestedActionContainerInvalid, DiagnosticSeverity.Error,
+                $"Action '{parent.Name}' has an else value that must be an object.", node["else"]);
 
         if (node["cases"] is JObject cases)
         {
@@ -214,28 +201,29 @@ internal static class FlowDefinitionReader
             {
                 if (caseProperty.Value is not JObject caseNode)
                 {
-                    AddDiagnostic(flow, filePath, FlowDiagnosticCodes.NestedActionContainerInvalid, DiagnosticSeverity.Error,
-                        $"Switch case '{caseProperty.Name}' must be an object.", caseProperty, caseProperty.Name);
+                    AddDiagnostic(diagnostics, filePath, FlowDiagnosticCodes.NestedActionContainerInvalid, DiagnosticSeverity.Error,
+                        $"Switch case '{caseProperty.Name}' must be an object.", caseProperty);
                     continue;
                 }
 
-                AddOptionalActionContainer(flow, filePath, parent, caseNode, "actions", $"cases.{caseProperty.Name}.actions", caseProperty.Name);
+                AddOptionalActionContainer(diagnostics, flow, filePath, parent, caseNode, "actions", $"cases.{caseProperty.Name}.actions", caseProperty.Name);
             }
         }
         else if (node["cases"] != null)
         {
-            AddDiagnostic(flow, filePath, FlowDiagnosticCodes.NestedActionContainerInvalid, DiagnosticSeverity.Error,
-                $"Action '{parent.Name}' has a cases value that must be an object.", node["cases"], parent.Name);
+            AddDiagnostic(diagnostics, filePath, FlowDiagnosticCodes.NestedActionContainerInvalid, DiagnosticSeverity.Error,
+                $"Action '{parent.Name}' has a cases value that must be an object.", node["cases"]);
         }
 
         if (node["default"] is JObject defaultNode)
-            AddOptionalActionContainer(flow, filePath, parent, defaultNode, "actions", "default.actions", "default");
+            AddOptionalActionContainer(diagnostics, flow, filePath, parent, defaultNode, "actions", "default.actions", "default");
         else if (node["default"] != null)
-            AddDiagnostic(flow, filePath, FlowDiagnosticCodes.NestedActionContainerInvalid, DiagnosticSeverity.Error,
-                $"Action '{parent.Name}' has a default value that must be an object.", node["default"], parent.Name);
+            AddDiagnostic(diagnostics, filePath, FlowDiagnosticCodes.NestedActionContainerInvalid, DiagnosticSeverity.Error,
+                $"Action '{parent.Name}' has a default value that must be an object.", node["default"]);
     }
 
     private static void AddOptionalActionContainer(
+        ICollection<Diagnostic> diagnostics,
         FlowDefinitionMetadata flow,
         string filePath,
         FlowNodeMetadata parent,
@@ -249,15 +237,16 @@ internal static class FlowDefinitionReader
 
         if (token is not JObject container)
         {
-            AddDiagnostic(flow, filePath, FlowDiagnosticCodes.NestedActionContainerInvalid, DiagnosticSeverity.Error,
-                $"Action '{parent.Name}' has a {containerPath} value that must be an object.", token, parent.Name);
+            AddDiagnostic(diagnostics, filePath, FlowDiagnosticCodes.NestedActionContainerInvalid, DiagnosticSeverity.Error,
+                $"Action '{parent.Name}' has a {containerPath} value that must be an object.", token);
             return;
         }
 
-        AddNodes(flow, filePath, container, "action", parent, containerPath, branchName);
+        AddNodes(diagnostics, flow, filePath, container, "action", parent, containerPath, branchName);
     }
 
     private static void AddRunAfterDependencies(
+        ICollection<Diagnostic> diagnostics,
         FlowDefinitionMetadata flow,
         string filePath,
         FlowNodeMetadata node,
@@ -268,8 +257,8 @@ internal static class FlowDefinitionReader
 
         if (runAfterToken is not JObject runAfter)
         {
-            AddDiagnostic(flow, filePath, FlowDiagnosticCodes.RunAfterNotObject, DiagnosticSeverity.Error,
-                $"Action '{node.Name}' has a runAfter value that must be an object.", runAfterToken, node.Name);
+            AddDiagnostic(diagnostics, filePath, FlowDiagnosticCodes.RunAfterNotObject, DiagnosticSeverity.Error,
+                $"Action '{node.Name}' has a runAfter value that must be an object.", runAfterToken);
             return;
         }
 
@@ -288,15 +277,14 @@ internal static class FlowDefinitionReader
 
             if (!siblingNames.Contains(dependencyProperty.Name))
             {
-                AddDiagnostic(flow, filePath, FlowDiagnosticCodes.RunAfterTargetUnknown, DiagnosticSeverity.Error,
+                AddDiagnostic(diagnostics, filePath, FlowDiagnosticCodes.RunAfterTargetUnknown, DiagnosticSeverity.Error,
                     $"Action '{node.Name}' has a runAfter dependency on unknown sibling action '{dependencyProperty.Name}'.",
-                    dependencyProperty,
-                    dependencyProperty.Name);
+                    dependencyProperty);
             }
         }
     }
 
-    private static void AddConnectionReferenceUsage(FlowDefinitionMetadata flow, string filePath, FlowNodeMetadata node, JObject nodeObject)
+    private static void AddConnectionReferenceUsage(ICollection<Diagnostic> diagnostics, FlowDefinitionMetadata flow, string filePath, FlowNodeMetadata node, JObject nodeObject)
     {
         var connectionReferenceName = nodeObject.SelectToken("inputs.host.connectionReferenceName")?.Value<string>();
         if (string.IsNullOrWhiteSpace(connectionReferenceName)) return;
@@ -305,10 +293,9 @@ internal static class FlowDefinitionReader
 
         if (!flow.ConnectionReferences.Any(r => string.Equals(r.Name, connectionReferenceName, StringComparison.OrdinalIgnoreCase)))
         {
-            AddDiagnostic(flow, filePath, FlowDiagnosticCodes.ConnectionReferenceUnknown, DiagnosticSeverity.Error,
+            AddDiagnostic(diagnostics, filePath, FlowDiagnosticCodes.ConnectionReferenceUnknown, DiagnosticSeverity.Error,
                 $"Action '{node.Name}' uses unknown connection reference '{connectionReferenceName}'.",
-                nodeObject.SelectToken("inputs.host.connectionReferenceName") ?? nodeObject,
-                connectionReferenceName);
+                nodeObject.SelectToken("inputs.host.connectionReferenceName") ?? nodeObject);
         }
     }
 
@@ -325,7 +312,7 @@ internal static class FlowDefinitionReader
             if (!expression.Contains("@") && expression.IndexOf("parameters(", StringComparison.Ordinal) < 0 && expression.IndexOf("outputs(", StringComparison.Ordinal) < 0)
                 continue;
 
-            foreach (var reference in ExtractExpressionReferences(expression, value.Path, CreateSourceLocation(filePath, value)))
+            foreach (var reference in ExtractExpressionReferences(expression, value.Path, SourceFiles.Locate(filePath, value)))
                 node.AddExpressionReference(reference);
         }
     }
@@ -371,22 +358,18 @@ internal static class FlowDefinitionReader
     }
 
     private static void AddDiagnostic(
-        FlowDefinitionMetadata flow,
+        ICollection<Diagnostic> diagnostics,
         string filePath,
         string code,
         DiagnosticSeverity severity,
         string message,
-        JToken? source,
-        string? relatedName = null)
-    {
-        var diagnostic = new Diagnostic(code, severity, message, CreateSourceLocation(filePath, source));
-        flow.AddDiagnostic(new FlowDiagnostic(diagnostic, source?.Path, relatedName));
-    }
+        JToken? source) =>
+        diagnostics.Add(new Diagnostic(code, severity, message, SourceFiles.Locate(filePath, source)));
 
     private static void AttachFlowDefinition(Workspace workspace, FlowDefinitionMetadata flow, string filePath)
     {
         var fileName = Path.GetFileNameWithoutExtension(filePath);
-        var workflow = workspace.Workflows.FirstOrDefault(w =>
+        var workflow = workspace.GetComponents(SolutionComponentTypes.Workflow).FirstOrDefault(w =>
             string.Equals(w.UniqueName, fileName, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(Path.GetFileNameWithoutExtension(w.JsonFileName), fileName, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(Path.GetFileName(w.JsonFileName), Path.GetFileName(filePath), StringComparison.OrdinalIgnoreCase) ||
@@ -395,33 +378,5 @@ internal static class FlowDefinitionReader
 
         if (workflow != null)
             workflow.FlowDefinition = flow;
-    }
-
-    private static JObject LoadJsonDocument(string filePath)
-    {
-        using var textReader = File.OpenText(filePath);
-        using var jsonReader = new JsonTextReader(textReader)
-        {
-            DateParseHandling = DateParseHandling.None
-        };
-
-        return JObject.Load(jsonReader, new JsonLoadSettings
-        {
-            CommentHandling = CommentHandling.Ignore,
-            LineInfoHandling = LineInfoHandling.Load
-        });
-    }
-
-    private static SourceLocation CreateSourceLocation(string filePath, JToken? source)
-    {
-        if (source is IJsonLineInfo lineInfo && lineInfo.HasLineInfo())
-            return new SourceLocation(filePath, lineInfo.LineNumber, lineInfo.LinePosition);
-
-        return new SourceLocation(filePath, 1, 1);
-    }
-
-    private static string GetRelativePath(string rootPath, string filePath)
-    {
-        return filePath.Substring(rootPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Length + 1);
     }
 }

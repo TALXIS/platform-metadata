@@ -16,8 +16,8 @@ public class WorkspaceValidatorTests
         Assert.True(report.ErrorCount > 0);
         Assert.Null(report.Workspace);
         Assert.Null(report.LoadedComponents);
-        Assert.Contains(report.Results, r =>
-            r.Severity == ValidationSeverity.Error && r.Message.Contains("Directory not found"));
+        Assert.Contains(report.Diagnostics, r =>
+            r.Severity == DiagnosticSeverity.Error && r.Message.Contains("Directory not found"));
     }
 
     [Fact]
@@ -45,8 +45,8 @@ public class WorkspaceValidatorTests
             var validator = new WorkspaceValidator();
             var report = validator.ValidateDirectory(tempDir);
 
-            Assert.Contains(report.Results, r =>
-                r.Severity == ValidationSeverity.Error || r.Severity == ValidationSeverity.Warning);
+            Assert.Contains(report.Diagnostics, r =>
+                r.Severity == DiagnosticSeverity.Error || r.Severity == DiagnosticSeverity.Warning);
         }
         finally
         {
@@ -72,8 +72,8 @@ public class WorkspaceValidatorTests
             var validator = new WorkspaceValidator();
             var report = validator.ValidateDirectory(tempDir);
 
-            Assert.Contains(report.Results, r =>
-                r.Severity == ValidationSeverity.Error && r.Message.Contains("Duplicate"));
+            Assert.Contains(report.Diagnostics, r =>
+                r.Severity == DiagnosticSeverity.Error && r.Message.Contains("Duplicate"));
         }
         finally
         {
@@ -82,7 +82,7 @@ public class WorkspaceValidatorTests
     }
 
     [Fact]
-    public void LoadError_SurfacedAsError()
+    public void MalformedFile_ReportedOnceAsError()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"ws-test-load-{Guid.NewGuid():N}");
         try
@@ -95,11 +95,8 @@ public class WorkspaceValidatorTests
             var validator = new WorkspaceValidator();
             var report = validator.ValidateDirectory(tempDir);
 
-            // Malformed XML must surface as errors, never just warnings
-            Assert.True(report.ErrorCount > 0,
-                "Expected at least one error for malformed XML");
-            Assert.DoesNotContain(report.Results, r =>
-                r.Severity == ValidationSeverity.Warning && r.Message.Contains("Load error"));
+            var malformed = Assert.Single(report.Diagnostics, r => r.Code == ReadDiagnosticCodes.MalformedDocument);
+            Assert.Equal(DiagnosticSeverity.Error, malformed.Severity);
         }
         finally
         {
@@ -118,12 +115,12 @@ public class WorkspaceValidatorTests
 
             var report = new WorkspaceValidator().ValidateDirectory(tempDir);
 
-            Assert.Contains(report.Results, r =>
-                r.Severity == ValidationSeverity.Error &&
-                r.FilePath != null &&
-                r.FilePath.EndsWith("broken-flow.json", StringComparison.Ordinal) &&
-                r.Line > 0 &&
-                r.Column > 0);
+            Assert.Contains(report.Diagnostics, r =>
+                r.Severity == DiagnosticSeverity.Error &&
+                r.Location?.FilePath != null &&
+                r.Location.FilePath.EndsWith("broken-flow.json", StringComparison.Ordinal) &&
+                r.Location?.Line > 0 &&
+                r.Location?.Column > 0);
         }
         finally
         {
@@ -165,15 +162,14 @@ public class WorkspaceValidatorTests
 
             var report = new WorkspaceValidator().ValidateDirectory(tempDir);
 
-            Assert.Contains(report.Results, r =>
-                r.Severity == ValidationSeverity.Error &&
+            Assert.Contains(report.Diagnostics, r =>
+                r.Severity == DiagnosticSeverity.Error &&
                 r.Code == FlowDiagnosticCodes.RunAfterTargetUnknown &&
-                r.FilePath != null &&
-                r.FilePath.EndsWith("broken-flow.json", StringComparison.Ordinal) &&
-                r.Line > 0 &&
-                r.Column > 0);
+                r.Location?.FilePath != null &&
+                r.Location.FilePath.EndsWith("broken-flow.json", StringComparison.Ordinal) &&
+                r.Location?.Line > 0 &&
+                r.Location?.Column > 0);
             Assert.NotNull(report.Workspace);
-            Assert.Single(report.Workspace.FlowDefinitions);
         }
         finally
         {
@@ -186,17 +182,9 @@ public class WorkspaceValidatorTests
     {
         var report = new WorkspaceValidator().ValidateDirectory(SamplePath);
 
-        Assert.Contains(report.Results, r => r.Message.Contains("[Relationship]"));
-    }
-
-    [Fact]
-    public void ValidateRelationships_ReportsOnlyRelationshipStage()
-    {
-        var report = new WorkspaceValidator().ValidateRelationships(SamplePath);
-
-        Assert.Contains(report.Results, r => r.Message.Contains("[Relationship]"));
-        Assert.DoesNotContain(report.Results, r => r.Message.Contains("[Schema]"));
-        Assert.DoesNotContain(report.Results, r => r.Message.Contains("[Solution]"));
+        Assert.Contains(report.Diagnostics, r => r.Code is ValidationDiagnostics.RelationshipUndefined
+            or ValidationDiagnostics.RelationshipColumnUndefined or ValidationDiagnostics.RelationshipColumnNotLookup
+            or ValidationDiagnostics.ManyToManyNameMissing or ValidationDiagnostics.LookupWithoutRelationship);
     }
 
     [Fact]
@@ -211,7 +199,7 @@ public class WorkspaceValidatorTests
 
             var report = new WorkspaceValidator().ValidateDirectory(tempDir);
 
-            Assert.Contains(report.Results, r => r.Code == ValidationDiagnostics.SchemaNotFound && r.FilePath!.EndsWith("settings.xml"));
+            Assert.Contains(report.Diagnostics, r => r.Code == ValidationDiagnostics.SchemaNotFound && r.Location!.FilePath.EndsWith("settings.xml"));
         }
         finally
         {
@@ -240,8 +228,8 @@ public class WorkspaceValidatorTests
 
             var report = new WorkspaceValidator().ValidateDirectory(tempDir);
 
-            Assert.Contains(report.Results, r =>
-                r.Severity == ValidationSeverity.Error &&
+            Assert.Contains(report.Diagnostics, r =>
+                r.Severity == DiagnosticSeverity.Error &&
                 r.Code == ValidationDiagnostics.CmtEntityMissingUpdateCompare &&
                 r.Message.Contains("talxis_configuration"));
         }
@@ -268,32 +256,19 @@ public class WorkspaceValidatorTests
             File.WriteAllText(Path.Combine(cmtDir, "40ae271b-220c-57bf-915c-f426c58fee4f.bin"), "x");
 
             var report = new WorkspaceValidator().ValidateDirectory(tempDir);
-            var cmt = report.Results.Where(r => r.Stage == ValidationStage.CmtData).ToList();
+            var cmt = report.Diagnostics.Where(r => Path.GetFileName(r.Location?.FilePath) is "data.xml" or "data_schema.xml").ToList();
 
-            Assert.DoesNotContain(cmt, r => r.Severity == ValidationSeverity.Error);
+            Assert.DoesNotContain(cmt, r => r.Severity == DiagnosticSeverity.Error);
             Assert.Contains(cmt, r => r.Code == ValidationDiagnostics.CmtPrimaryNameFieldUndeclared);
             var finding = Assert.Single(cmt, r => r.Code == ValidationDiagnostics.CmtDataFilePayloadMissing);
-            Assert.Equal(ValidationSeverity.Warning, finding.Severity);
+            Assert.Equal(DiagnosticSeverity.Warning, finding.Severity);
             Assert.Contains("files/../40ae271b-220c-57bf-915c-f426c58fee4f.bin", finding.Message);
-            Assert.EndsWith("data.xml", finding.FilePath);
+            Assert.EndsWith("data.xml", finding.Location?.FilePath);
         }
         finally
         {
             if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
         }
-    }
-
-    [Fact]
-    public void ValidateRelationships_ExplicitRoots_ReportsMissingRootAndRelationshipFindings()
-    {
-        var missingRoot = Path.Combine(Path.GetTempPath(), $"ws-test-missing-{Guid.NewGuid():N}");
-
-        var report = new WorkspaceValidator().ValidateRelationships(new[] { SamplePath, missingRoot });
-
-        Assert.Contains(report.Results, r =>
-            r.Severity == ValidationSeverity.Error && r.Message.Contains("Directory not found") && r.Message.Contains(missingRoot));
-        Assert.Contains(report.Results, r => r.Message.Contains("[Relationship]"));
-        Assert.DoesNotContain(report.Results, r => r.Message.Contains("[Schema]"));
     }
 
     [Fact]
@@ -308,8 +283,8 @@ public class WorkspaceValidatorTests
 
             var report = new WorkspaceValidator().ValidateDirectory(tempDir);
 
-            Assert.Contains(report.Results, r =>
-                r.Severity == ValidationSeverity.Error && r.Message.Contains("Duplicate GUID"));
+            Assert.Contains(report.Diagnostics, r =>
+                r.Severity == DiagnosticSeverity.Error && r.Message.Contains("Duplicate GUID"));
         }
         finally
         {
@@ -329,7 +304,7 @@ public class WorkspaceValidatorTests
 
             var report = new WorkspaceValidator().ValidateDirectory(tempDir);
 
-            Assert.DoesNotContain(report.Results, r => r.Message.Contains("Duplicate GUID"));
+            Assert.DoesNotContain(report.Diagnostics, r => r.Message.Contains("Duplicate GUID"));
             Assert.NotNull(report.Workspace);
             Assert.NotNull(report.LoadedComponents);
         }
@@ -340,7 +315,7 @@ public class WorkspaceValidatorTests
     }
 
     [Fact]
-    public void MultiSolution_OneSolutionFailsToLoad_OthersStillValidated()
+    public void MultiSolution_MalformedFileInOneSolution_OthersStillValidated()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"ws-test-partial-load-{Guid.NewGuid():N}");
         try
@@ -358,14 +333,13 @@ public class WorkspaceValidatorTests
 
             var report = new WorkspaceValidator().ValidateDirectory(tempDir);
 
-            Assert.Contains(report.Results, r =>
-                r.Severity == ValidationSeverity.Error &&
-                r.Message.Contains("Failed to load workspace into model") &&
-                r.FilePath != null && r.FilePath.Contains("SolBroken"));
-            Assert.Contains(report.Results, r =>
-                r.Severity == ValidationSeverity.Error &&
+            Assert.Single(report.Diagnostics, r =>
+                r.Code == ReadDiagnosticCodes.MalformedDocument &&
+                r.Location?.FilePath != null && r.Location.FilePath.Contains("SolBroken"));
+            Assert.Contains(report.Diagnostics, r =>
+                r.Severity == DiagnosticSeverity.Error &&
                 r.Message.Contains("tp_missing_entity"));
-            Assert.Null(report.Workspace);
+            Assert.NotNull(report.Workspace);
         }
         finally
         {
@@ -384,9 +358,9 @@ public class WorkspaceValidatorTests
 
             var report = new WorkspaceValidator().ValidateDirectory(tempDir);
 
-            Assert.Contains(report.Results, r =>
-                r.Severity == ValidationSeverity.Error &&
-                r.FilePath != null && r.FilePath.EndsWith("stray.xml", StringComparison.Ordinal));
+            Assert.Contains(report.Diagnostics, r =>
+                r.Severity == DiagnosticSeverity.Error &&
+                r.Location?.FilePath != null && r.Location.FilePath.EndsWith("stray.xml", StringComparison.Ordinal));
         }
         finally
         {
@@ -408,8 +382,8 @@ public class WorkspaceValidatorTests
 
             var report = new WorkspaceValidator().ValidateDirectory(tempDir);
 
-            Assert.Contains(report.Results, r =>
-                r.Severity == ValidationSeverity.Error && r.Message.Contains("Duplicate GUID"));
+            Assert.Contains(report.Diagnostics, r =>
+                r.Severity == DiagnosticSeverity.Error && r.Message.Contains("Duplicate GUID"));
         }
         finally
         {

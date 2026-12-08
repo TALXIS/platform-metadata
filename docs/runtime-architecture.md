@@ -48,9 +48,9 @@ The goal is not to replace Dataverse's data platform, but to provide a fast, emb
  |    TreeMergeEngine (format-agnostic diff)  |
  |    DependencyGraph (component refs)       |
  |                                           |
- |  Component Registry                       |
- |    ComponentDefinition (data-driven)      |
- |    IsMergeable, HasParent, RootComponent  |
+ |  Component Types                          |
+ |    SolutionComponentType (name, key)      |
+ |    Registry per workspace, parent types   |
  |    Runtime-extensible for SCF types       |
  |                                           |
  |  Query API                                |
@@ -278,7 +278,7 @@ SCF (Solution Component Framework) is the extensibility mechanism for dynamicall
 - Identity via `ComponentName` + `SchemaName`, not type code (codes can differ between environments)
 - Single `ScfPacker` handles all SCF child components for source control integration
 
-Our `ComponentDefinitionRegistry` can be extended at runtime when connected to a live environment by loading `SolutionComponentDefinition` records.
+A workspace's `SolutionComponentTypeRegistry` can take these types at runtime, from the solution metadata that declares them or from a live environment's `SolutionComponentDefinition` records ([Component types](component-types.md)).
 
 ## Lessons from INT0014-EnvironmentDataService
 
@@ -309,10 +309,11 @@ Comprehensive XML deserialization model for `customizations.xml`. Covers entitie
 
 | Package | Status | Deps | Purpose |
 |---------|--------|------|---------|
-| `TALXIS.Platform.Metadata` | Published | none | Core model, merging, layering, registry |
+| `TALXIS.Platform.Metadata` | Published | none | Core model, component types, merging, layering |
+| `.Dataverse` | Next release | core | Dataverse facts: type codes, aliases, flags, system columns |
 | `.Serialization.Xml` | Published | core | SolutionPackager XML read/write |
-| `.Validation` | Published | core + Xml + DataMigration | XSD schemas + structural validators |
-| `.DataMigration` | Next release | core + Xml | CMT `data_schema.xml`/`data.xml` model and read/write. Tooling, not loaded by the runtime |
+| `.Validation` | Published | core + Dataverse + Xml + DataMigration + Query | XSD schemas + structural validators |
+| `.DataMigration` | Next release | core + Dataverse + Xml | CMT `data_schema.xml`/`data.xml` model and read/write. Tooling, not loaded by the runtime |
 | `.Serialization.Zip` | Planned | core + Xml | Solution ZIP pack/unpack |
 | `.Serialization.Snap` | Planned | core | CDN-optimized snapshot format |
 | `.Provider.Dataverse` | Planned | core | Load/push metadata via Dataverse SDK |

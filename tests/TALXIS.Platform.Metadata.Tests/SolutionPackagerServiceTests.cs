@@ -1,8 +1,8 @@
+using System.Xml.Linq;
 using TALXIS.Platform.Metadata.Components;
 using TALXIS.Platform.Metadata.Packaging;
 using TALXIS.Platform.Metadata.Serialization.Xml;
 using TALXIS.Platform.Metadata.Solutions;
-using System.Xml.Linq;
 
 namespace TALXIS.Platform.Metadata.Tests;
 
@@ -98,7 +98,7 @@ public class SolutionPackagerServiceTests
         solution.AddRootComponent(new RootComponent { Type = ComponentType.SystemForm, Id = ghostFormId });
         var workspace = new Workspace("in-memory");
         workspace.AddSolution(solution);
-        workspace.AddEntity(new EntityMetadata
+        workspace.Add(SolutionComponentTypes.Entity, new EntityMetadata
         {
             LogicalName = "test_contact",
             SchemaName = "test_contact",

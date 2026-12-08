@@ -9,7 +9,18 @@
     <PackageId>TALXIS.Platform.Metadata.Packaging</PackageId>
     <Description>Wraps SolutionPackagerLib for packing and unpacking Dataverse solution ZIPs. Provides a reusable library interface over Microsoft.Crm.Tools.SolutionPackager.</Description>
     <Title>TALXIS Platform Metadata Packaging</Title>
+    <!-- Public API changes must be declared in PublicAPI.*.txt. -->
+    <WarningsAsErrors>$(WarningsAsErrors);RS0016;RS0017</WarningsAsErrors>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="4.14.0" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- SolutionPackagerLib for solution pack/unpack — the DLL is a managed .NET assembly (cross-platform). -->

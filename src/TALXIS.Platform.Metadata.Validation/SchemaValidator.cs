@@ -1,6 +1,7 @@
 using System.Xml;
 using System.Xml.Linq;
 using System.Xml.Schema;
+using TALXIS.Platform.Metadata.Serialization.Xml;
 
 namespace TALXIS.Platform.Metadata.Validation;
 
@@ -30,29 +31,18 @@ public sealed class SchemaValidator
     /// Validates a file on disk. The file is loaded, nil-normalized, then
     /// validated against the schema set.
     /// </summary>
-    public IReadOnlyList<ValidationResult> ValidateFile(string filePath) => ValidateFile(filePath, null);
+    public IReadOnlyList<Diagnostic> ValidateFile(string filePath) => ValidateFile(filePath, null);
 
     /// <summary>
     /// Validates a file on disk. When no XSD declares the file's root element, the caller decides through
     /// <paramref name="skipUndeclaredRoot"/> whether the file is skipped without a finding; the schema
     /// validator itself knows nothing about solution layout.
     /// </summary>
-    internal IReadOnlyList<ValidationResult> ValidateFile(string filePath, Func<XElement, bool>? skipUndeclaredRoot)
+    private IReadOnlyList<Diagnostic> ValidateFile(string filePath, Func<XElement, bool>? skipUndeclaredRoot)
     {
-        if (!File.Exists(filePath)) return WorkspaceFiles.NotFound(filePath);
-
-        try
-        {
-            var doc = XDocument.Load(filePath, LoadOptions.SetLineInfo);
-            return ValidateXml(doc, filePath, skipUndeclaredRoot);
-        }
-        catch (XmlException ex)
-        {
-            return new[]
-            {
-                new ValidationResult(ValidationSeverity.Error, ex.Message, filePath, ex.LineNumber, ex.LinePosition)
-            };
-        }
+        var results = new List<Diagnostic>();
+        var document = SourceFiles.TryLoadXml(filePath, results);
+        return document == null ? results : ValidateXml(document, filePath, skipUndeclaredRoot);
     }
 
     /// <summary>
@@ -60,20 +50,20 @@ public sealed class SchemaValidator
     /// Nil elements are normalized before validation to avoid false positives.
     /// A document whose root element no XSD declares gets a single <see cref="ValidationDiagnostics.SchemaNotFound"/> warning.
     /// </summary>
-    public IReadOnlyList<ValidationResult> ValidateXml(XDocument document, string? sourcePath = null) => ValidateXml(document, sourcePath, null);
+    public IReadOnlyList<Diagnostic> ValidateXml(XDocument document, string? sourcePath = null) => ValidateXml(document, sourcePath, null);
 
-    private IReadOnlyList<ValidationResult> ValidateXml(XDocument document, string? sourcePath, Func<XElement, bool>? skipUndeclaredRoot)
+    internal IReadOnlyList<Diagnostic> ValidateXml(XDocument document, string? sourcePath, Func<XElement, bool>? skipUndeclaredRoot)
     {
         if (document.Root != null && !DeclaresRootElement(document.Root.Name))
         {
             return skipUndeclaredRoot?.Invoke(document.Root) == true
-                ? Array.Empty<ValidationResult>()
+                ? Array.Empty<Diagnostic>()
                 : new[] { SchemaNotFound(document.Root, sourcePath) };
         }
 
         XmlNormalizer.NormalizeNilElements(document);
 
-        var results = new List<ValidationResult>();
+        var results = new List<Diagnostic>();
 
         var settings = new XmlReaderSettings
         {
@@ -88,13 +78,13 @@ public sealed class SchemaValidator
         settings.ValidationEventHandler += (_, e) =>
         {
             var severity = e.Severity == XmlSeverityType.Error
-                ? ValidationSeverity.Error
-                : ValidationSeverity.Warning;
+                ? DiagnosticSeverity.Error
+                : DiagnosticSeverity.Warning;
 
             int? line = e.Exception?.LineNumber is > 0 ? e.Exception.LineNumber : null;
             int? col  = e.Exception?.LinePosition is > 0 ? e.Exception.LinePosition : null;
 
-            results.Add(new ValidationResult(severity, e.Message, sourcePath, line, col));
+            results.Add(new Diagnostic(ValidationDiagnostics.XmlSchemaViolation, severity, e.Message, At(sourcePath, line, col)));
         };
 
         try
@@ -105,8 +95,8 @@ public sealed class SchemaValidator
         }
         catch (XmlException ex)
         {
-            results.Add(new ValidationResult(
-                ValidationSeverity.Error, ex.Message, sourcePath, ex.LineNumber, ex.LinePosition));
+            results.Add(Diagnostic.Error(ReadDiagnosticCodes.MalformedDocument, ex.Message,
+                At(sourcePath, ex.LineNumber > 0 ? ex.LineNumber : null, ex.LinePosition > 0 ? ex.LinePosition : null)));
         }
 
         return results;
@@ -115,15 +105,12 @@ public sealed class SchemaValidator
     private bool DeclaresRootElement(XName name) =>
         _schemas.GlobalElements.Contains(new XmlQualifiedName(name.LocalName, name.NamespaceName));
 
-    private static ValidationResult SchemaNotFound(XElement root, string? sourcePath)
-    {
-        var lineInfo = (IXmlLineInfo)root;
-        return new ValidationResult(
-            ValidationSeverity.Warning,
+    private static Diagnostic SchemaNotFound(XElement root, string? sourcePath) =>
+        Diagnostic.Warning(ValidationDiagnostics.SchemaNotFound,
             $"No schema declares the root element '{root.Name.LocalName}', so the file is not schema-validated. " +
             "Expected for a component type the validator does not know yet; otherwise check the root element name.",
-            sourcePath,
-            lineInfo.HasLineInfo() ? lineInfo.LineNumber : null,
-            lineInfo.HasLineInfo() ? lineInfo.LinePosition : null) { Code = ValidationDiagnostics.SchemaNotFound };
-    }
+            sourcePath == null ? null : SourceFiles.Locate(sourcePath, root));
+
+    private static SourceLocation? At(string? sourcePath, int? line, int? column) =>
+        sourcePath == null ? null : new SourceLocation(sourcePath, line, column);
 }

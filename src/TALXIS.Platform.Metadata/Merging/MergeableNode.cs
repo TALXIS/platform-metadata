@@ -48,17 +48,6 @@ public sealed class MergeableNode
     }
 
     /// <summary>
-    /// Inserts a child node at a specific position.
-    /// </summary>
-    public void InsertChild(int index, MergeableNode child)
-    {
-        if (child is null)
-            throw new ArgumentNullException(nameof(child));
-
-        _children.Insert(index, child);
-    }
-
-    /// <summary>
     /// Removes a child node.
     /// </summary>
     public bool RemoveChild(MergeableNode child)

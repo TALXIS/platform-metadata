@@ -414,7 +414,7 @@ public class FetchXmlDocumentTests
                 var diagnostic = Assert.Single(document.Diagnostics);
                 Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
                 Assert.NotNull(diagnostic.Location);
-                Assert.InRange(diagnostic.Location!.Line, 1, text.Count(c => c == '\n') + 1);
+                Assert.InRange(diagnostic.Location!.Line!.Value, 1, text.Count(c => c == '\n') + 1);
             }
         }
     }

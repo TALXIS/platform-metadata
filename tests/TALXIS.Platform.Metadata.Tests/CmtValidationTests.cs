@@ -12,71 +12,71 @@ public class CmtValidationTests
 
     // One row per rule branch: a single edit to the live-proven package and the finding it must add. The rows and
     // their severities encode behaviour observed by importing each edit with Microsoft CMT into Dataverse.
-    public static TheoryData<string, Action<XDocument, XDocument>, string, ValidationSeverity> Rules => new()
+    public static TheoryData<string, Action<XDocument, XDocument>, string, DiagnosticSeverity> Rules => new()
     {
-        { "no updateCompare, matched on primary name", (s, d) => Field(s, "cmtl_parent", "cmtl_name").Attribute("updateCompare")!.Remove(), ValidationDiagnostics.CmtEntityMissingUpdateCompare, ValidationSeverity.Warning },
-        { "no updateCompare and no primarynamefield", (s, d) => { Field(s, "cmtl_parent", "cmtl_name").Attribute("updateCompare")!.Remove(); Entity(s, "cmtl_parent").Attribute("primarynamefield")!.Remove(); }, ValidationDiagnostics.CmtEntityMissingUpdateCompare, ValidationSeverity.Error },
-        { "import order names an undeclared entity", (s, d) => s.Root!.Element("entityImportOrder")!.Add(new XElement("entityName", "cmtl_ghost")), ValidationDiagnostics.CmtImportOrderEntityUndeclared, ValidationSeverity.Warning },
-        { "entity missing from import order", (s, d) => s.Root!.Element("entityImportOrder")!.Elements().Last().Remove(), ValidationDiagnostics.CmtImportOrderEntityUndeclared, ValidationSeverity.Warning },
-        { "primaryidfield absent", (s, d) => Entity(s, "cmtl_child").Attribute("primaryidfield")!.Remove(), ValidationDiagnostics.CmtPrimaryIdFieldInvalid, ValidationSeverity.Error },
-        { "primaryidfield not declared", (s, d) => Entity(s, "cmtl_child").SetAttributeValue("primaryidfield", "cmtl_childidx"), ValidationDiagnostics.CmtPrimaryIdFieldInvalid, ValidationSeverity.Error },
-        { "primaryidfield not of type guid", (s, d) => Field(s, "cmtl_child", "cmtl_childid").SetAttributeValue("type", "string"), ValidationDiagnostics.CmtPrimaryIdFieldInvalid, ValidationSeverity.Error },
-        { "primary key without primaryKey", (s, d) => Field(s, "cmtl_child", "cmtl_childid").Attribute("primaryKey")!.Remove(), ValidationDiagnostics.CmtPrimaryIdFieldInvalid, ValidationSeverity.Warning },
-        { "primarynamefield not declared", (s, d) => Entity(s, "account").SetAttributeValue("primarynamefield", "nosuch"), ValidationDiagnostics.CmtPrimaryNameFieldUndeclared, ValidationSeverity.Warning },
-        { "field declared twice", (s, d) => Field(s, "account", "telephone1").AddAfterSelf(new XElement(Field(s, "account", "telephone1"))), ValidationDiagnostics.CmtDuplicateName, ValidationSeverity.Error },
-        { "entity declared twice", (s, d) => Entity(s, "account").AddAfterSelf(new XElement(Entity(s, "account"))), ValidationDiagnostics.CmtDuplicateName, ValidationSeverity.Error },
-        { "data entity not declared", (s, d) => Entity(d, "cmtl_parent").SetAttributeValue("name", "cmtl_parent2"), ValidationDiagnostics.CmtDataUndeclared, ValidationSeverity.Error },
-        { "data field not declared", (s, d) => Field(s, "cmtl_child", "cmtl_string").Remove(), ValidationDiagnostics.CmtDataUndeclared, ValidationSeverity.Error },
-        { "lookupentity not in the package", (s, d) => Value(d, "cmtl_child", "cmtl_parentid").SetAttributeValue("lookupentity", "cmtl_ghost"), ValidationDiagnostics.CmtDataLookupEntityUndeclared, ValidationSeverity.Warning },
-        { "m2mrelationshipname not declared", (s, d) => ManyToMany(d).SetAttributeValue("m2mrelationshipname", "cmtl_xx"), ValidationDiagnostics.CmtDataManyToManyUndeclared, ValidationSeverity.Error },
-        { "N:N target entity not in the package", (s, d) => ManyToMany(d).SetAttributeValue("targetentityname", "cmtl_ghost"), ValidationDiagnostics.CmtDataManyToManyUndeclared, ValidationSeverity.Warning },
-        { "second association targets an undeclared entity", (s, d) => { var second = new XElement(ManyToMany(d)); second.SetAttributeValue("targetentityname", "cmtl_ghost"); ManyToMany(d).AddAfterSelf(second); }, ValidationDiagnostics.CmtDataManyToManyUndeclared, ValidationSeverity.Warning },
-        { "targetentitynameidfield not the target's primary id", (s, d) => ManyToMany(d).SetAttributeValue("targetentitynameidfield", "cmtl_childidx"), ValidationDiagnostics.CmtDataManyToManyTargetIdFieldInvalid, ValidationSeverity.Error },
-        { "schema entity name not lowercase", (s, d) => Entity(s, "cmtl_child").SetAttributeValue("name", "CMTL_child"), ValidationDiagnostics.CmtNameCaseMismatch, ValidationSeverity.Error },
-        { "schema field name not lowercase", (s, d) => Field(s, "cmtl_child", "cmtl_string").SetAttributeValue("name", "cmtl_String"), ValidationDiagnostics.CmtNameCaseMismatch, ValidationSeverity.Error },
-        { "N:N intersect field name not lowercase", (s, d) => Entity(s, "cmtl_parent").Element("relationships")!.Element("relationship")!.Add(new XElement("fields", new XElement("field", new XAttribute("name", "CMTL_childid"), new XAttribute("type", "guid")))), ValidationDiagnostics.CmtNameCaseMismatch, ValidationSeverity.Error },
-        { "data entity differs only by case", (s, d) => Entity(d, "cmtl_child").SetAttributeValue("name", "CMTL_child"), ValidationDiagnostics.CmtNameCaseMismatch, ValidationSeverity.Error },
-        { "data field differs only by case", (s, d) => Value(d, "cmtl_child", "cmtl_string").SetAttributeValue("name", "cmtl_String"), ValidationDiagnostics.CmtNameCaseMismatch, ValidationSeverity.Warning },
-        { "lookupentity differs only by case", (s, d) => Value(d, "cmtl_child", "cmtl_parentid").SetAttributeValue("lookupentity", "CMTL_parent"), ValidationDiagnostics.CmtNameCaseMismatch, ValidationSeverity.Error },
-        { "m2mrelationshipname differs only by case", (s, d) => ManyToMany(d).SetAttributeValue("m2mrelationshipname", "CMTL_cmtl_parent_cmtl_child"), ValidationDiagnostics.CmtNameCaseMismatch, ValidationSeverity.Error },
-        { "N:N target entity differs only by case", (s, d) => ManyToMany(d).SetAttributeValue("targetentityname", "CMTL_child"), ValidationDiagnostics.CmtNameCaseMismatch, ValidationSeverity.Warning },
-        { "import order name differs only by case", (s, d) => s.Root!.Element("entityImportOrder")!.Elements().First().Value = "Account", ValidationDiagnostics.CmtNameCaseMismatch, ValidationSeverity.Warning },
-        { "field without type", (s, d) => Field(s, "cmtl_child", "cmtl_string").Attribute("type")!.Remove(), ValidationDiagnostics.CmtFieldTypeNotImportable, ValidationSeverity.Error },
-        { "type unknown", (s, d) => Field(s, "cmtl_child", "cmtl_number").SetAttributeValue("type", "unknown"), ValidationDiagnostics.CmtFieldTypeNotImportable, ValidationSeverity.Error },
-        { "type customer", (s, d) => Field(s, "cmtl_child", "cmtl_customerid").SetAttributeValue("type", "customer"), ValidationDiagnostics.CmtFieldTypeNotImportable, ValidationSeverity.Error },
-        { "type capitalised", (s, d) => Field(s, "cmtl_child", "cmtl_string").SetAttributeValue("type", "String"), ValidationDiagnostics.CmtFieldTypeNotImportable, ValidationSeverity.Error },
-        { "type outside the CMT vocabulary", (s, d) => Field(s, "cmtl_child", "cmtl_string").SetAttributeValue("type", "text"), ValidationDiagnostics.CmtFieldTypeNotImportable, ValidationSeverity.Error },
-        { "type bigint", (s, d) => Field(s, "cmtl_child", "cmtl_number").SetAttributeValue("type", "bigint"), ValidationDiagnostics.CmtFieldTypeNotImportable, ValidationSeverity.Warning },
-        { "type file", (s, d) => Field(s, "cmtl_child", "cmtl_file").SetAttributeValue("type", "file"), ValidationDiagnostics.CmtFieldTypeNotImportable, ValidationSeverity.Warning },
+        { "no updateCompare, matched on primary name", (s, d) => Field(s, "cmtl_parent", "cmtl_name").Attribute("updateCompare")!.Remove(), ValidationDiagnostics.CmtEntityMissingUpdateCompare, DiagnosticSeverity.Warning },
+        { "no updateCompare and no primarynamefield", (s, d) => { Field(s, "cmtl_parent", "cmtl_name").Attribute("updateCompare")!.Remove(); Entity(s, "cmtl_parent").Attribute("primarynamefield")!.Remove(); }, ValidationDiagnostics.CmtEntityMissingUpdateCompare, DiagnosticSeverity.Error },
+        { "import order names an undeclared entity", (s, d) => s.Root!.Element("entityImportOrder")!.Add(new XElement("entityName", "cmtl_ghost")), ValidationDiagnostics.CmtImportOrderEntityUndeclared, DiagnosticSeverity.Warning },
+        { "entity missing from import order", (s, d) => s.Root!.Element("entityImportOrder")!.Elements().Last().Remove(), ValidationDiagnostics.CmtImportOrderEntityUndeclared, DiagnosticSeverity.Warning },
+        { "primaryidfield absent", (s, d) => Entity(s, "cmtl_child").Attribute("primaryidfield")!.Remove(), ValidationDiagnostics.CmtPrimaryIdFieldInvalid, DiagnosticSeverity.Error },
+        { "primaryidfield not declared", (s, d) => Entity(s, "cmtl_child").SetAttributeValue("primaryidfield", "cmtl_childidx"), ValidationDiagnostics.CmtPrimaryIdFieldInvalid, DiagnosticSeverity.Error },
+        { "primaryidfield not of type guid", (s, d) => Field(s, "cmtl_child", "cmtl_childid").SetAttributeValue("type", "string"), ValidationDiagnostics.CmtPrimaryIdFieldInvalid, DiagnosticSeverity.Error },
+        { "primary key without primaryKey", (s, d) => Field(s, "cmtl_child", "cmtl_childid").Attribute("primaryKey")!.Remove(), ValidationDiagnostics.CmtPrimaryIdFieldInvalid, DiagnosticSeverity.Warning },
+        { "primarynamefield not declared", (s, d) => Entity(s, "account").SetAttributeValue("primarynamefield", "nosuch"), ValidationDiagnostics.CmtPrimaryNameFieldUndeclared, DiagnosticSeverity.Warning },
+        { "field declared twice", (s, d) => Field(s, "account", "telephone1").AddAfterSelf(new XElement(Field(s, "account", "telephone1"))), ValidationDiagnostics.CmtDuplicateName, DiagnosticSeverity.Error },
+        { "entity declared twice", (s, d) => Entity(s, "account").AddAfterSelf(new XElement(Entity(s, "account"))), ValidationDiagnostics.CmtDuplicateName, DiagnosticSeverity.Error },
+        { "data entity not declared", (s, d) => Entity(d, "cmtl_parent").SetAttributeValue("name", "cmtl_parent2"), ValidationDiagnostics.CmtDataUndeclared, DiagnosticSeverity.Error },
+        { "data field not declared", (s, d) => Field(s, "cmtl_child", "cmtl_string").Remove(), ValidationDiagnostics.CmtDataUndeclared, DiagnosticSeverity.Error },
+        { "lookupentity not in the package", (s, d) => Value(d, "cmtl_child", "cmtl_parentid").SetAttributeValue("lookupentity", "cmtl_ghost"), ValidationDiagnostics.CmtDataLookupEntityUndeclared, DiagnosticSeverity.Warning },
+        { "m2mrelationshipname not declared", (s, d) => ManyToMany(d).SetAttributeValue("m2mrelationshipname", "cmtl_xx"), ValidationDiagnostics.CmtDataManyToManyUndeclared, DiagnosticSeverity.Error },
+        { "N:N target entity not in the package", (s, d) => ManyToMany(d).SetAttributeValue("targetentityname", "cmtl_ghost"), ValidationDiagnostics.CmtDataManyToManyUndeclared, DiagnosticSeverity.Warning },
+        { "second association targets an undeclared entity", (s, d) => { var second = new XElement(ManyToMany(d)); second.SetAttributeValue("targetentityname", "cmtl_ghost"); ManyToMany(d).AddAfterSelf(second); }, ValidationDiagnostics.CmtDataManyToManyUndeclared, DiagnosticSeverity.Warning },
+        { "targetentitynameidfield not the target's primary id", (s, d) => ManyToMany(d).SetAttributeValue("targetentitynameidfield", "cmtl_childidx"), ValidationDiagnostics.CmtDataManyToManyTargetIdFieldInvalid, DiagnosticSeverity.Error },
+        { "schema entity name not lowercase", (s, d) => Entity(s, "cmtl_child").SetAttributeValue("name", "CMTL_child"), ValidationDiagnostics.CmtNameCaseMismatch, DiagnosticSeverity.Error },
+        { "schema field name not lowercase", (s, d) => Field(s, "cmtl_child", "cmtl_string").SetAttributeValue("name", "cmtl_String"), ValidationDiagnostics.CmtNameCaseMismatch, DiagnosticSeverity.Error },
+        { "N:N intersect field name not lowercase", (s, d) => Entity(s, "cmtl_parent").Element("relationships")!.Element("relationship")!.Add(new XElement("fields", new XElement("field", new XAttribute("name", "CMTL_childid"), new XAttribute("type", "guid")))), ValidationDiagnostics.CmtNameCaseMismatch, DiagnosticSeverity.Error },
+        { "data entity differs only by case", (s, d) => Entity(d, "cmtl_child").SetAttributeValue("name", "CMTL_child"), ValidationDiagnostics.CmtNameCaseMismatch, DiagnosticSeverity.Error },
+        { "data field differs only by case", (s, d) => Value(d, "cmtl_child", "cmtl_string").SetAttributeValue("name", "cmtl_String"), ValidationDiagnostics.CmtNameCaseMismatch, DiagnosticSeverity.Warning },
+        { "lookupentity differs only by case", (s, d) => Value(d, "cmtl_child", "cmtl_parentid").SetAttributeValue("lookupentity", "CMTL_parent"), ValidationDiagnostics.CmtNameCaseMismatch, DiagnosticSeverity.Error },
+        { "m2mrelationshipname differs only by case", (s, d) => ManyToMany(d).SetAttributeValue("m2mrelationshipname", "CMTL_cmtl_parent_cmtl_child"), ValidationDiagnostics.CmtNameCaseMismatch, DiagnosticSeverity.Error },
+        { "N:N target entity differs only by case", (s, d) => ManyToMany(d).SetAttributeValue("targetentityname", "CMTL_child"), ValidationDiagnostics.CmtNameCaseMismatch, DiagnosticSeverity.Warning },
+        { "import order name differs only by case", (s, d) => s.Root!.Element("entityImportOrder")!.Elements().First().Value = "Account", ValidationDiagnostics.CmtNameCaseMismatch, DiagnosticSeverity.Warning },
+        { "field without type", (s, d) => Field(s, "cmtl_child", "cmtl_string").Attribute("type")!.Remove(), ValidationDiagnostics.CmtFieldTypeNotImportable, DiagnosticSeverity.Error },
+        { "type unknown", (s, d) => Field(s, "cmtl_child", "cmtl_number").SetAttributeValue("type", "unknown"), ValidationDiagnostics.CmtFieldTypeNotImportable, DiagnosticSeverity.Error },
+        { "type customer", (s, d) => Field(s, "cmtl_child", "cmtl_customerid").SetAttributeValue("type", "customer"), ValidationDiagnostics.CmtFieldTypeNotImportable, DiagnosticSeverity.Error },
+        { "type capitalised", (s, d) => Field(s, "cmtl_child", "cmtl_string").SetAttributeValue("type", "String"), ValidationDiagnostics.CmtFieldTypeNotImportable, DiagnosticSeverity.Error },
+        { "type outside the CMT vocabulary", (s, d) => Field(s, "cmtl_child", "cmtl_string").SetAttributeValue("type", "text"), ValidationDiagnostics.CmtFieldTypeNotImportable, DiagnosticSeverity.Error },
+        { "type bigint", (s, d) => Field(s, "cmtl_child", "cmtl_number").SetAttributeValue("type", "bigint"), ValidationDiagnostics.CmtFieldTypeNotImportable, DiagnosticSeverity.Warning },
+        { "type file", (s, d) => Field(s, "cmtl_child", "cmtl_file").SetAttributeValue("type", "file"), ValidationDiagnostics.CmtFieldTypeNotImportable, DiagnosticSeverity.Warning },
         {
             "import order puts a child before its parent",
             (s, d) => { var names = s.Root!.Element("entityImportOrder")!.Elements().ToList(); names[2].Value = "cmtl_child"; names[3].Value = "cmtl_parent"; },
             ValidationDiagnostics.CmtImportOrderChildBeforeParent,
-            ValidationSeverity.Warning
+            DiagnosticSeverity.Warning
         },
-        { "record id repeated", (s, d) => Record(d, "cmtl_child", 1).SetAttributeValue("id", Record(d, "cmtl_child", 0).Attribute("id")!.Value), ValidationDiagnostics.CmtRecordIdentityInvalid, ValidationSeverity.Error },
-        { "primary-id value differs from record id", (s, d) => Value(d, "cmtl_child", "cmtl_childid").SetAttributeValue("value", Guid.Empty.ToString()), ValidationDiagnostics.CmtRecordIdentityInvalid, ValidationSeverity.Error },
-        { "primary-id value empty", (s, d) => Value(d, "cmtl_child", "cmtl_childid").SetAttributeValue("value", string.Empty), ValidationDiagnostics.CmtRecordIdentityInvalid, ValidationSeverity.Error },
-        { "primary-id value not a GUID", (s, d) => Value(d, "cmtl_child", "cmtl_childid").SetAttributeValue("value", "not-a-guid"), ValidationDiagnostics.CmtRecordIdentityInvalid, ValidationSeverity.Error },
-        { "primary-id field absent", (s, d) => Value(d, "cmtl_child", "cmtl_childid").Remove(), ValidationDiagnostics.CmtRecordIdentityInvalid, ValidationSeverity.Warning },
-        { "root dateMode invalid", (s, d) => s.Root!.SetAttributeValue("dateMode", "bogus"), ValidationDiagnostics.CmtDateModeInvalid, ValidationSeverity.Error },
-        { "field dateMode invalid", (s, d) => Field(s, "cmtl_child", "cmtl_datetime").SetAttributeValue("dateMode", "Relative"), ValidationDiagnostics.CmtDateModeInvalid, ValidationSeverity.Error },
-        { "timestamp invalid", (s, d) => d.Root!.SetAttributeValue("timestamp", "notadate"), ValidationDiagnostics.CmtDataTimestampInvalid, ValidationSeverity.Error },
-        { "filter not well-formed", (s, d) => Entity(s, "cmtl_child").Element("filter")!.Value = "<fetch>", QueryDiagnosticCodes.InvalidSyntax, ValidationSeverity.Warning },
-        { "filter without a fetch root", (s, d) => Entity(s, "cmtl_child").Element("filter")!.Value = "<query />", QueryDiagnosticCodes.InvalidSyntax, ValidationSeverity.Warning },
-        { "filter with a DTD", (s, d) => Entity(s, "cmtl_child").Element("filter")!.Value = "<!DOCTYPE fetch><fetch />", QueryDiagnosticCodes.NotSupported, ValidationSeverity.Warning },
-        { "lookupentity missing", (s, d) => Value(d, "cmtl_child", "cmtl_parentid").Attribute("lookupentity")!.Remove(), ValidationDiagnostics.CmtDataLookupIncomplete, ValidationSeverity.Warning },
-        { "lookupentityname missing", (s, d) => Value(d, "cmtl_child", "cmtl_customerid").Attribute("lookupentityname")!.Remove(), ValidationDiagnostics.CmtDataLookupIncomplete, ValidationSeverity.Warning },
-        { "lookupentity names the wrong table", (s, d) => Value(d, "cmtl_child", "cmtl_parentid").SetAttributeValue("lookupentity", "cmtl_child"), ValidationDiagnostics.CmtDataLookupIncomplete, ValidationSeverity.Warning },
-        { "two records share the updateCompare value", (s, d) => Value(d, "cmtl_child", "cmtl_name").SetAttributeValue("value", "CMTLAB EX Child 2"), ValidationDiagnostics.CmtDataDuplicateMatchKey, ValidationSeverity.Warning },
-        { "two records share the primary name, no updateCompare", (s, d) => { Field(s, "cmtl_child", "cmtl_name").Attribute("updateCompare")!.Remove(); Value(d, "cmtl_child", "cmtl_name").SetAttributeValue("value", "CMTLAB EX Child 2"); }, ValidationDiagnostics.CmtDataDuplicateMatchKey, ValidationSeverity.Warning },
-        { "bool 1", (s, d) => Value(d, "cmtl_child", "cmtl_bool").SetAttributeValue("value", "1"), ValidationDiagnostics.CmtDataValueInvalid, ValidationSeverity.Warning },
-        { "money with currency symbol", (s, d) => Value(d, "cmtl_child", "cmtl_money").SetAttributeValue("value", "$12.50"), ValidationDiagnostics.CmtDataValueInvalid, ValidationSeverity.Warning },
-        { "choice not an integer", (s, d) => Value(d, "cmtl_child", "cmtl_choice").SetAttributeValue("value", "71000000.5"), ValidationDiagnostics.CmtDataValueInvalid, ValidationSeverity.Warning },
-        { "state not an integer", (s, d) => Value(d, "cmtl_parent", "statecode").SetAttributeValue("value", "Active"), ValidationDiagnostics.CmtDataValueInvalid, ValidationSeverity.Warning },
-        { "status not an integer", (s, d) => Value(d, "cmtl_parent", "statuscode").SetAttributeValue("value", "abc"), ValidationDiagnostics.CmtDataValueInvalid, ValidationSeverity.Warning },
-        { "multichoice brackets without sentinels", (s, d) => Value(d, "cmtl_child", "cmtl_multichoice").SetAttributeValue("value", "[71000010,71000012]"), ValidationDiagnostics.CmtDataValueInvalid, ValidationSeverity.Warning },
-        { "datetime not parseable", (s, d) => Value(d, "cmtl_child", "cmtl_dateonly").SetAttributeValue("value", "next monday"), ValidationDiagnostics.CmtDataValueInvalid, ValidationSeverity.Warning },
+        { "record id repeated", (s, d) => Record(d, "cmtl_child", 1).SetAttributeValue("id", Record(d, "cmtl_child", 0).Attribute("id")!.Value), ValidationDiagnostics.CmtRecordIdentityInvalid, DiagnosticSeverity.Error },
+        { "primary-id value differs from record id", (s, d) => Value(d, "cmtl_child", "cmtl_childid").SetAttributeValue("value", Guid.Empty.ToString()), ValidationDiagnostics.CmtRecordIdentityInvalid, DiagnosticSeverity.Error },
+        { "primary-id value empty", (s, d) => Value(d, "cmtl_child", "cmtl_childid").SetAttributeValue("value", string.Empty), ValidationDiagnostics.CmtRecordIdentityInvalid, DiagnosticSeverity.Error },
+        { "primary-id value not a GUID", (s, d) => Value(d, "cmtl_child", "cmtl_childid").SetAttributeValue("value", "not-a-guid"), ValidationDiagnostics.CmtRecordIdentityInvalid, DiagnosticSeverity.Error },
+        { "primary-id field absent", (s, d) => Value(d, "cmtl_child", "cmtl_childid").Remove(), ValidationDiagnostics.CmtRecordIdentityInvalid, DiagnosticSeverity.Warning },
+        { "root dateMode invalid", (s, d) => s.Root!.SetAttributeValue("dateMode", "bogus"), ValidationDiagnostics.CmtDateModeInvalid, DiagnosticSeverity.Error },
+        { "field dateMode invalid", (s, d) => Field(s, "cmtl_child", "cmtl_datetime").SetAttributeValue("dateMode", "Relative"), ValidationDiagnostics.CmtDateModeInvalid, DiagnosticSeverity.Error },
+        { "timestamp invalid", (s, d) => d.Root!.SetAttributeValue("timestamp", "notadate"), ValidationDiagnostics.CmtDataTimestampInvalid, DiagnosticSeverity.Error },
+        { "filter not well-formed", (s, d) => Entity(s, "cmtl_child").Element("filter")!.Value = "<fetch>", QueryDiagnosticCodes.InvalidSyntax, DiagnosticSeverity.Warning },
+        { "filter without a fetch root", (s, d) => Entity(s, "cmtl_child").Element("filter")!.Value = "<query />", QueryDiagnosticCodes.InvalidSyntax, DiagnosticSeverity.Warning },
+        { "filter with a DTD", (s, d) => Entity(s, "cmtl_child").Element("filter")!.Value = "<!DOCTYPE fetch><fetch />", QueryDiagnosticCodes.NotSupported, DiagnosticSeverity.Warning },
+        { "lookupentity missing", (s, d) => Value(d, "cmtl_child", "cmtl_parentid").Attribute("lookupentity")!.Remove(), ValidationDiagnostics.CmtDataLookupIncomplete, DiagnosticSeverity.Warning },
+        { "lookupentityname missing", (s, d) => Value(d, "cmtl_child", "cmtl_customerid").Attribute("lookupentityname")!.Remove(), ValidationDiagnostics.CmtDataLookupIncomplete, DiagnosticSeverity.Warning },
+        { "lookupentity names the wrong table", (s, d) => Value(d, "cmtl_child", "cmtl_parentid").SetAttributeValue("lookupentity", "cmtl_child"), ValidationDiagnostics.CmtDataLookupIncomplete, DiagnosticSeverity.Warning },
+        { "two records share the updateCompare value", (s, d) => Value(d, "cmtl_child", "cmtl_name").SetAttributeValue("value", "CMTLAB EX Child 2"), ValidationDiagnostics.CmtDataDuplicateMatchKey, DiagnosticSeverity.Warning },
+        { "two records share the primary name, no updateCompare", (s, d) => { Field(s, "cmtl_child", "cmtl_name").Attribute("updateCompare")!.Remove(); Value(d, "cmtl_child", "cmtl_name").SetAttributeValue("value", "CMTLAB EX Child 2"); }, ValidationDiagnostics.CmtDataDuplicateMatchKey, DiagnosticSeverity.Warning },
+        { "bool 1", (s, d) => Value(d, "cmtl_child", "cmtl_bool").SetAttributeValue("value", "1"), ValidationDiagnostics.CmtDataValueInvalid, DiagnosticSeverity.Warning },
+        { "money with currency symbol", (s, d) => Value(d, "cmtl_child", "cmtl_money").SetAttributeValue("value", "$12.50"), ValidationDiagnostics.CmtDataValueInvalid, DiagnosticSeverity.Warning },
+        { "choice not an integer", (s, d) => Value(d, "cmtl_child", "cmtl_choice").SetAttributeValue("value", "71000000.5"), ValidationDiagnostics.CmtDataValueInvalid, DiagnosticSeverity.Warning },
+        { "state not an integer", (s, d) => Value(d, "cmtl_parent", "statecode").SetAttributeValue("value", "Active"), ValidationDiagnostics.CmtDataValueInvalid, DiagnosticSeverity.Warning },
+        { "status not an integer", (s, d) => Value(d, "cmtl_parent", "statuscode").SetAttributeValue("value", "abc"), ValidationDiagnostics.CmtDataValueInvalid, DiagnosticSeverity.Warning },
+        { "multichoice brackets without sentinels", (s, d) => Value(d, "cmtl_child", "cmtl_multichoice").SetAttributeValue("value", "[71000010,71000012]"), ValidationDiagnostics.CmtDataValueInvalid, DiagnosticSeverity.Warning },
+        { "datetime not parseable", (s, d) => Value(d, "cmtl_child", "cmtl_dateonly").SetAttributeValue("value", "next monday"), ValidationDiagnostics.CmtDataValueInvalid, DiagnosticSeverity.Warning },
     };
 
     // Edits CMT imports without loss.
@@ -100,13 +100,13 @@ public class CmtValidationTests
         // CMT's own export declares contact primarynamefield="fullname" without the computed fullname column.
         var finding = Assert.Single(results);
         Assert.Equal(ValidationDiagnostics.CmtPrimaryNameFieldUndeclared, finding.Code);
-        Assert.Equal(ValidationSeverity.Warning, finding.Severity);
+        Assert.Equal(DiagnosticSeverity.Warning, finding.Severity);
         Assert.Contains("'fullname'", finding.Message);
     }
 
     [Theory]
     [MemberData(nameof(Rules))]
-    public void Rule_ReportsFinding(string scenario, Action<XDocument, XDocument> edit, string code, ValidationSeverity severity)
+    public void Rule_ReportsFinding(string scenario, Action<XDocument, XDocument> edit, string code, DiagnosticSeverity severity)
     {
         var baseline = Validate((s, d) => { }).Select(r => r.Message).ToList();
 
@@ -137,12 +137,11 @@ public class CmtValidationTests
         Assert.Contains("culture", finding.Message);
     }
 
-    // Malformed XML is reported once, by the XSD stage, not again by the rule stage.
     [Theory]
-    [InlineData("<entities><entity name=\"a\">", null)]
-    [InlineData(null, "File not found")]
-    [InlineData("<entities><entity name=\"a\"><fields><field name=\"aid\" type=\"guid\" updateCompare=\"false\" /></fields></entity></entities>", "updateCompare")]
-    public void ValidateFile_HandlesBrokenAndMissingFiles(string? content, string? expectedText)
+    [InlineData("<entities><entity name=\"a\">", ReadDiagnosticCodes.MalformedDocument)]
+    [InlineData(null, ReadDiagnosticCodes.PathNotFound)]
+    [InlineData("<entities><entity name=\"a\"><fields><field name=\"aid\" type=\"guid\" updateCompare=\"false\" /></fields></entity></entities>", ValidationDiagnostics.CmtEntityMissingUpdateCompare)]
+    public void ValidateFile_HandlesBrokenAndMissingFiles(string? content, string expectedCode)
     {
         var path = Path.Combine(Path.GetTempPath(), $"cmt-file-{Guid.NewGuid():N}.xml");
         if (content != null) File.WriteAllText(path, content);
@@ -150,10 +149,7 @@ public class CmtValidationTests
         {
             var results = new CmtDataSchemaValidator().ValidateFile(path);
 
-            if (expectedText == null)
-                Assert.Empty(results);
-            else
-                Assert.Contains(results, r => r.Severity == ValidationSeverity.Error && r.Message.Contains(expectedText));
+            Assert.Contains(results, r => r.Severity == DiagnosticSeverity.Error && r.Code == expectedCode);
         }
         finally
         {
@@ -169,7 +165,7 @@ public class CmtValidationTests
         Assert.Empty(validator.ValidateXml(XDocument.Load(Path.Combine(FixturePath, "data.xml"))));
         Assert.Empty(validator.ValidateXml(XDocument.Parse("<ImportExportXml><entities /></ImportExportXml>")));
         Assert.Contains(validator.ValidateXml(XDocument.Parse("<entities><entity name=\"a\"><fields /></entity></entities>"), "data_schema.xml"),
-            r => r.Code == ValidationDiagnostics.CmtEntityMissingUpdateCompare && r.FilePath == "data_schema.xml");
+            r => r.Code == ValidationDiagnostics.CmtEntityMissingUpdateCompare && r.Location?.FilePath == "data_schema.xml");
     }
 
     [Fact]
@@ -182,7 +178,7 @@ public class CmtValidationTests
         var finding = Assert.Single(new CmtDataSchemaValidator().ValidateXml(new XDocument(schema), "data_schema.xml"),
             r => r.Code == FetchXmlDiagnosticCodes.UnknownOperator);
 
-        Assert.Equal(ValidationSeverity.Warning, finding.Severity);
+        Assert.Equal(DiagnosticSeverity.Warning, finding.Severity);
         Assert.Contains("entity 'a'", finding.Message);
     }
 
@@ -194,7 +190,7 @@ public class CmtValidationTests
     [InlineData("""<entities><entity name="a"><fields><field name="aid" type="guid" updateCompare="True" /></fields></entity></entities>""")]
     public void Xsd_RejectsShapeCmtCannotRead(string xml)
     {
-        Assert.Contains(new SchemaValidator().ValidateXml(XDocument.Parse(xml), "data_schema.xml"), r => r.Severity == ValidationSeverity.Error);
+        Assert.Contains(new SchemaValidator().ValidateXml(XDocument.Parse(xml), "data_schema.xml"), r => r.Severity == DiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -216,18 +212,18 @@ public class CmtValidationTests
         });
 
         Assert.Contains(differing, r => r.Code == ValidationDiagnostics.CmtRecordIdentityInvalid && r.Message.Contains("copies differ in cmtl_string"));
-        Assert.Contains(identical, r => r.Code == ValidationDiagnostics.CmtRecordIdentityInvalid && r.Severity == ValidationSeverity.Error && r.Message.Contains("identical copies"));
+        Assert.Contains(identical, r => r.Code == ValidationDiagnostics.CmtRecordIdentityInvalid && r.Severity == DiagnosticSeverity.Error && r.Message.Contains("identical copies"));
         Assert.Contains(lookupName, r => r.Code == ValidationDiagnostics.CmtRecordIdentityInvalid && r.Message.Contains("copies differ in cmtl_parentid"));
     }
 
-    private static IReadOnlyList<ValidationResult> Validate(Action<XDocument, XDocument> edit)
+    private static IReadOnlyList<Diagnostic> Validate(Action<XDocument, XDocument> edit)
     {
         var schema = XDocument.Load(Path.Combine(FixturePath, "data_schema.xml"), LoadOptions.SetLineInfo);
         var data = XDocument.Load(Path.Combine(FixturePath, "data.xml"), LoadOptions.SetLineInfo);
         edit(schema, data);
 
         var package = new CmtPackageXmlReader().Read(schema, data);
-        Assert.Empty(package.LoadErrors);
+        Assert.Empty(package.Diagnostics);
         return new CmtDataSchemaValidator().Validate(package.Schema).Concat(new CmtPackageValidator().Validate(package)).ToList();
     }
 

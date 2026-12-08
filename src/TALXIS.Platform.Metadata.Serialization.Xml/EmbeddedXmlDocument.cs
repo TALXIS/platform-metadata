@@ -62,14 +62,14 @@ internal sealed class EmbeddedXmlDocument
     /// <summary>
     /// Moves a position in <see cref="Text"/> to the file: exact within a CDATA section, and in escaped text off by the
     /// extra characters of the escapes before it on its line. Returns the position unchanged when the file position is
-    /// not known. Line breaks are indexed once, so each position costs two binary searches.
+    /// not known, or is the whole text. Line breaks are indexed once, so each position costs two binary searches.
     /// </summary>
     public SourceLocation Locate(SourceLocation positionInText)
     {
-        if (_pieces.Count == 0) return positionInText;
+        if (_pieces.Count == 0 || positionInText.Line is not { } lineInText) return positionInText;
 
-        var line = Math.Min(Math.Max(positionInText.Line, 1), _lineStarts.Count);
-        var offset = Math.Min(Math.Max(_lineStarts[line - 1] + positionInText.Column - 1, 0), Text.Length);
+        var line = Math.Min(Math.Max(lineInText, 1), _lineStarts.Count);
+        var offset = Math.Min(Math.Max(_lineStarts[line - 1] + (positionInText.Column ?? 1) - 1, 0), Text.Length);
 
         // The last piece starting at or before the offset: at a boundary that is the later piece, as the text continues there.
         var piece = LastAtOrBefore(_pieceStarts, offset);

@@ -1,5 +1,6 @@
 using TALXIS.Platform.Metadata.Components;
 using TALXIS.Platform.Metadata.Components.Attributes;
+using TALXIS.Platform.Metadata.Dataverse;
 
 namespace TALXIS.Platform.Metadata.DataMigration;
 
@@ -16,12 +17,6 @@ public static class CmtSchemaBuilder
     private static readonly HashSet<string> StandardSystemColumns = new(StringComparer.OrdinalIgnoreCase)
     {
         "overriddencreatedon", "statecode", "statuscode"
-    };
-
-    // Full selection also adds the audit users.
-    private static readonly HashSet<string> FullSelectionAuditColumns = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "createdby", "modifiedby"
     };
 
     /// <summary>
@@ -296,7 +291,8 @@ public static class CmtSchemaBuilder
     {
         var name = attribute.LogicalName;
         if (name == entity.PrimaryIdAttribute || name == entity.PrimaryNameAttribute) return true;
-        if (selection == CmtFieldSelection.Full && FullSelectionAuditColumns.Contains(name)) return true;
+        // Full selection also adds the audit users.
+        if (selection == CmtFieldSelection.Full && DataverseSystemColumns.AuditUsers.Contains(name)) return true;
         if (!CanMigrate(attribute)) return false;
 
         if (selection == CmtFieldSelection.Full)
@@ -316,8 +312,7 @@ public static class CmtSchemaBuilder
         var minimal = attribute.IsCustomAttribute || attribute.RequiredLevel is RequiredLevel.ApplicationRequired or RequiredLevel.SystemRequired;
         if (minimal || selection == CmtFieldSelection.Minimal) return minimal;
 
-        var nonOwnerLookup = attribute is LookupAttributeMetadata lookup && lookup.LookupKind != LookupKind.Owner;
-        return nonOwnerLookup || attribute.AttributeType is AttributeType.Picklist or AttributeType.MultiSelectPicklist;
+        return attribute.AttributeType is AttributeType.Lookup or AttributeType.Customer or AttributeType.Picklist or AttributeType.MultiSelectPicklist;
     }
 
     // Columns whose values CMT cannot carry whatever the selection: computed by the platform, or never accepted on create or
@@ -336,7 +331,7 @@ public static class CmtSchemaBuilder
     // CMT exports them to files/<id>.bin when its file export is on (txc: --export-files) and uploads them again on import.
     private static string? MigratableType(AttributeMetadata attribute, EntityMetadata entity, ICollection<string> warnings)
     {
-        var type = CmtFieldTypeMapper.ToCmtType(attribute);
+        var type = CmtFieldTypeMapper.ToCmtType(attribute.AttributeType);
         if (type == CmtFieldTypes.BigInt)
         {
             warnings.Add($"Column '{entity.LogicalName}.{attribute.LogicalName}' is a bigint column. CMT accepts the type but drops its values on import, "
@@ -355,8 +350,7 @@ public static class CmtSchemaBuilder
 
     private static string? LookupType(AttributeMetadata attribute, EntityMetadata entity, IReadOnlyList<RelationshipMetadata> relationships)
     {
-        var targets = LookupTargets.Resolve(attribute, entity.LogicalName, relationships);
-        return targets.Count == 0 ? null : string.Join("|", targets);
+        return CmtSchemaField.FormatLookupType(LookupTargets.Resolve(attribute, entity.LogicalName, relationships));
     }
 
     // Our policy, not CMT's (its generator's defaults are not recoverable): match on the primary name, else on the primary id.
@@ -372,13 +366,13 @@ public static class CmtSchemaBuilder
         if (target == null) return;
 
         var lookups = relationships.OfType<OneToManyRelationshipMetadata>()
-            .Where(r => SameName(r.ReferencingEntity, entity.LogicalName) && result.FindField(Logical(r.ReferencingAttribute)) != null);
+            .Where(r => LogicalNames.Same(r.ReferencingEntity, entity.LogicalName) && result.FindField(LogicalNames.Lower(r.ReferencingAttribute)) != null);
         foreach (var relationship in lookups)
         {
-            var referenced = Logical(relationship.ReferencedEntity);
+            var referenced = LogicalNames.Lower(relationship.ReferencedEntity);
             if (referenced != entity.LogicalName && target.FindEntity(referenced) == null)
             {
-                warnings.Add($"Column '{entity.LogicalName}.{Logical(relationship.ReferencingAttribute)}' points to '{referenced}', which the package does not declare; "
+                warnings.Add($"Column '{entity.LogicalName}.{LogicalNames.Lower(relationship.ReferencingAttribute)}' points to '{referenced}', which the package does not declare; "
                     + "the field stays, without a relationship entry.");
                 continue;
             }
@@ -386,10 +380,10 @@ public static class CmtSchemaBuilder
             result.Relationships.Add(new CmtSchemaRelationship
             {
                 Name = relationship.SchemaName,
-                ReferencingEntity = Logical(relationship.ReferencingEntity),
-                ReferencingAttribute = Logical(relationship.ReferencingAttribute),
+                ReferencingEntity = LogicalNames.Lower(relationship.ReferencingEntity),
+                ReferencingAttribute = LogicalNames.Lower(relationship.ReferencingAttribute),
                 ReferencedEntity = referenced,
-                ReferencedAttribute = Logical(relationship.ReferencedAttribute),
+                ReferencedAttribute = LogicalNames.Lower(relationship.ReferencedAttribute),
             });
         }
     }
@@ -406,10 +400,10 @@ public static class CmtSchemaBuilder
         Func<string, EntityMetadata?>? findEntity)
     {
         var manyToMany = relationships.OfType<ManyToManyRelationshipMetadata>()
-            .Where(r => SameName(r.Entity1LogicalName, entity.LogicalName));
+            .Where(r => LogicalNames.Same(r.Entity1LogicalName, entity.LogicalName));
         foreach (var relationship in manyToMany)
         {
-            var other = Logical(relationship.Entity2LogicalName);
+            var other = LogicalNames.Lower(relationship.Entity2LogicalName);
             var reflexive = other == entity.LogicalName;
             var otherEntity = reflexive ? result : target?.FindEntity(other);
             if (otherEntity == null)
@@ -418,23 +412,21 @@ public static class CmtSchemaBuilder
                     + "its records must already exist in the target environment.");
             }
 
-            var otherPrimaryKey = otherEntity?.PrimaryIdField ?? findEntity?.Invoke(other)?.PrimaryIdAttribute ?? other + "id";
+            var otherPrimaryKey = otherEntity?.PrimaryIdField
+                ?? (findEntity?.Invoke(other) is { } otherTable ? DataverseSystemColumns.PrimaryIdOf(otherTable) : DataverseSystemColumns.PrimaryIdOf(other));
             result.Relationships.Add(new CmtSchemaRelationship
             {
-                Name = Logical(relationship.IntersectEntityName),
+                Name = LogicalNames.Lower(relationship.IntersectEntityName),
                 IsManyToMany = true,
                 IsReflexive = reflexive,
-                RelatedEntityName = Logical(relationship.IntersectEntityName),
+                RelatedEntityName = LogicalNames.Lower(relationship.IntersectEntityName),
                 M2mTargetEntity = other,
-                M2mTargetEntityPrimaryKey = Logical(otherPrimaryKey),
+                M2mTargetEntityPrimaryKey = LogicalNames.Lower(otherPrimaryKey),
             });
         }
     }
 
     // Relationship files carry schema names (Account, talxis_PriceListHeaderId); CMT and the model use lowercase logical names.
-    private static string Logical(string name) => name.ToLowerInvariant();
-
-    private static bool SameName(string left, string right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 
     private static void AddMissingFields(CmtSchemaEntity existing, CmtSchemaEntity entity)
     {
@@ -529,7 +521,7 @@ public static class CmtSchemaBuilder
         var ancestors = remaining.ToDictionary(name => name, name => CmtLookupGraph.Ancestors(name, parents, emitted), StringComparer.Ordinal);
 
         // Each entity with everything it shares a cycle with: the entities it waits on that also wait on it.
-        var cycles = remaining.Select(name => remaining.Where(other => other == name || InOneCycle(name, other, ancestors)).ToList());
+        var cycles = remaining.Select(name => remaining.Where(other => other == name || CmtLookupGraph.InOneCycle(name, ancestors[name], other, ancestors[other])).ToList());
 
         // The cycle to break first is one whose members wait on nothing outside it.
         var cycle = cycles.First(members => members.Count > 1 && WaitsOnlyOnItself(members, parents, emitted));
@@ -542,11 +534,6 @@ public static class CmtSchemaBuilder
         }
 
         return next;
-    }
-
-    private static bool InOneCycle(string name, string other, Dictionary<string, HashSet<string>> ancestors)
-    {
-        return ancestors[name].Contains(other) && ancestors[other].Contains(name);
     }
 
     private static bool WaitsOnlyOnItself(List<string> members, Dictionary<string, HashSet<string>> parents, HashSet<string> emitted)

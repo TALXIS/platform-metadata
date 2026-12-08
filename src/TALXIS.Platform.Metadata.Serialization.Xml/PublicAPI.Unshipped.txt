@@ -1,0 +1,60 @@
+#nullable enable
+override TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationChange.ToString() -> string!
+static TALXIS.Platform.Metadata.Serialization.Xml.FormXmlMerge.ComputeDiff(System.Xml.Linq.XDocument! baseForm, System.Xml.Linq.XDocument! modifiedForm) -> System.Xml.Linq.XDocument!
+static TALXIS.Platform.Metadata.Serialization.Xml.FormXmlMerge.Merge(System.Xml.Linq.XDocument! baseForm, System.Xml.Linq.XDocument! customizationLayer) -> System.Xml.Linq.XDocument!
+static TALXIS.Platform.Metadata.Serialization.Xml.MergeableNodeXmlConverter.FromXElement(System.Xml.Linq.XElement! element) -> TALXIS.Platform.Metadata.Merging.MergeableNode!
+static TALXIS.Platform.Metadata.Serialization.Xml.MergeableNodeXmlConverter.ToXElement(TALXIS.Platform.Metadata.Merging.MergeableNode! node) -> System.Xml.Linq.XElement!
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationChange
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationChange.ComponentType.get -> TALXIS.Platform.Metadata.ComponentType?
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationChange.Description.get -> string!
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationChange.ExportNormalizationChange(TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationRule rule, string! target, string! description, TALXIS.Platform.Metadata.ComponentType? componentType = null) -> void
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationChange.Rule.get -> TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationRule
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationChange.Target.get -> string!
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationOptions
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationOptions.EnforceRootComponentBehavior.get -> bool
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationOptions.EnforceRootComponentBehavior.set -> void
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationOptions.ExportNormalizationOptions() -> void
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationOptions.NormalizeManagedFlag.get -> bool
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationOptions.NormalizeManagedFlag.set -> void
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationOptions.NormalizeSolutionVersion.get -> bool
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationOptions.NormalizeSolutionVersion.set -> void
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationOptions.StripComponentsNotInSource.get -> bool
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationOptions.StripComponentsNotInSource.set -> void
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationOptions.StripComponentsOwnedByOtherSolutions.get -> bool
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationOptions.StripComponentsOwnedByOtherSolutions.set -> void
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationOptions.StripServerOwnedAttributes.get -> bool
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationOptions.StripServerOwnedAttributes.set -> void
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationOptions.StripServerVersionAttributes.get -> bool
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationOptions.StripServerVersionAttributes.set -> void
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationOptions.StripSystemRelationships.get -> bool
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationOptions.StripSystemRelationships.set -> void
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationResult
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationResult.Changes.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationChange!>!
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationResult.ExportNormalizationResult(System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationChange!>! changes) -> void
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationResult.HasChanges.get -> bool
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationRule
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationRule.ComponentNotInSource = 1 -> TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationRule
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationRule.CrossSolutionComponent = 2 -> TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationRule
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationRule.ExcludedSubcomponent = 3 -> TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationRule
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationRule.ManagedFlag = 6 -> TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationRule
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationRule.ServerOwnedAttribute = 5 -> TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationRule
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationRule.ServerVersionAttribute = 4 -> TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationRule
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationRule.SolutionVersion = 7 -> TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationRule
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationRule.SystemRelationship = 0 -> TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationRule
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizer
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizer.ExportNormalizer() -> void
+TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizer.Normalize(TALXIS.Platform.Metadata.Workspace! exported, TALXIS.Platform.Metadata.Workspace! source, TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationOptions? options = null) -> TALXIS.Platform.Metadata.Serialization.Xml.ExportNormalizationResult!
+TALXIS.Platform.Metadata.Serialization.Xml.FormXmlMerge
+TALXIS.Platform.Metadata.Serialization.Xml.MergeableNodeXmlConverter
+TALXIS.Platform.Metadata.Serialization.Xml.SolutionWorkspaceSource
+TALXIS.Platform.Metadata.Serialization.Xml.SolutionWorkspaceSource.ImportOrder.get -> int
+TALXIS.Platform.Metadata.Serialization.Xml.SolutionWorkspaceSource.Path.get -> string!
+TALXIS.Platform.Metadata.Serialization.Xml.SolutionWorkspaceSource.SolutionWorkspaceSource(string! path, int importOrder) -> void
+TALXIS.Platform.Metadata.Serialization.Xml.XmlWorkspaceReader
+TALXIS.Platform.Metadata.Serialization.Xml.XmlWorkspaceReader.Load(string! workspacePath) -> TALXIS.Platform.Metadata.Workspace!
+TALXIS.Platform.Metadata.Serialization.Xml.XmlWorkspaceReader.LoadMany(System.Collections.Generic.IEnumerable<TALXIS.Platform.Metadata.Serialization.Xml.SolutionWorkspaceSource!>! sources) -> TALXIS.Platform.Metadata.Workspace!
+TALXIS.Platform.Metadata.Serialization.Xml.XmlWorkspaceReader.XmlWorkspaceReader() -> void
+TALXIS.Platform.Metadata.Serialization.Xml.XmlWorkspaceWriter
+TALXIS.Platform.Metadata.Serialization.Xml.XmlWorkspaceWriter.Write(TALXIS.Platform.Metadata.Workspace! workspace, string! outputPath) -> void
+TALXIS.Platform.Metadata.Serialization.Xml.XmlWorkspaceWriter.WriteSolution(TALXIS.Platform.Metadata.Workspace! workspace, string! solutionUniqueName, string! outputPath) -> void
+TALXIS.Platform.Metadata.Serialization.Xml.XmlWorkspaceWriter.XmlWorkspaceWriter() -> void
