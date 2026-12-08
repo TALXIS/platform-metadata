@@ -6,8 +6,8 @@ using TALXIS.Platform.Metadata.Validation;
 namespace TALXIS.Platform.Metadata.Tests;
 
 /// <summary>
-/// Workspace validation checks a saved query's FetchXML with <see cref="FetchXmlSyntaxValidator"/> instead of
-/// <c>Fetch.xsd</c>: findings carry TXQ codes and positions in the view file, and are reported once.
+/// Workspace validation checks a saved query's FetchXML with <see cref="FetchXmlSyntaxValidator"/>: findings carry TXQ
+/// codes and positions in the view file, and are reported once.
 /// </summary>
 public class SavedQueryValidatorTests
 {
@@ -211,56 +211,5 @@ public class SavedQueryValidatorTests
         var results = new SolutionValidator().Validate(workspace.Path).Results;
 
         Assert.Contains(results, r => r.Code == FetchXmlDiagnosticCodes.MissingElement && r.Stage == ValidationStage.Query);
-    }
-
-    // Fetch.xsd checked <fetchxml> before; every mistake it caught must still be reported.
-    public static TheoryData<string> MistakesFetchXsdReported => new()
-    {
-        """<fetch><entity name="a"><filtr /></entity></fetch>""",
-        """<fetch><entity name="a"><condition attribute="b" operator="null" /></entity></fetch>""",
-        """<fetch><entity nmae="x" name="a" /></fetch>""",
-        """<fetch><entity /></fetch>""",
-        """<fetch><entity name="a"><attribute /></entity></fetch>""",
-        """<fetch><entity name="a"><link-entity to="b" /></entity></fetch>""",
-        """<fetch><entity name="a"><filter><condition attribute="b" /></filter></entity></fetch>""",
-        """<fetch><entity name="a"><filter><condition attribute="b" operator="equals" /></filter></entity></fetch>""",
-        """<fetch><entity name="a"><filter type="xor" /></entity></fetch>""",
-        """<fetch><entity name="a"><order attribute="b" descending="maybe" /></entity></fetch>""",
-        """<fetch count="ten"><entity name="a" /></fetch>""",
-        """<fetch mapping="physical"><entity name="a" /></fetch>""",
-        """<fetch output-format="json"><entity name="a" /></fetch>""",
-        """<fetch aggregate="true"><entity name="a"><attribute name="b" alias="c" aggregate="median" /></entity></fetch>""",
-        """<fetch aggregate="true"><entity name="a"><attribute name="b" alias="c" groupby="yes" /></entity></fetch>""",
-        """<fetch aggregate="true"><entity name="a"><attribute name="b" alias="c" groupby="true" dategrouping="hour" /></entity></fetch>""",
-        """<fetch><entity name="a"><attribute name="b" build="2.0" /></entity></fetch>""",
-        """<fetch><entity name="a"><filter><condition attribute="b" operator="eq" uihidden="true" /></filter></entity></fetch>""",
-        """<fetch><entity name="a">name</entity></fetch>""",
-        """<fetch><entity name="a"><all-attributes><attribute name="b" /></all-attributes></entity></fetch>""",
-    };
-
-    [Theory]
-    [MemberData(nameof(MistakesFetchXsdReported))]
-    public void MistakeFetchXsdReported_IsStillReported(string fetchXml)
-    {
-        Assert.Contains(new SchemaValidator().ValidateXml(XDocument.Parse(fetchXml, LoadOptions.SetLineInfo)), r => r.Severity == ValidationSeverity.Error);
-
-        Assert.NotEmpty(Validate(View(fetchXml)));
-    }
-
-    // Valid FetchXML that Fetch.xsd rejected, so views using it no longer fail validation.
-    public static TheoryData<string> ValidQueriesFetchXsdRejected => new()
-    {
-        """<fetch top="1"><entity name="a"><filter><condition attribute="b" operator="gt" valueof="c" /></filter></entity></fetch>""",
-        """<fetch><entity name="a"><filter><link-entity name="b" from="c" to="d" link-type="any" /></filter></entity></fetch>""",
-        """<fetch latematerialize="true" options="ForceOrder" datasource="retained"><entity name="a" /></fetch>""",
-    };
-
-    [Theory]
-    [MemberData(nameof(ValidQueriesFetchXsdRejected))]
-    public void ValidQueryFetchXsdRejected_HasNoFindings(string fetchXml)
-    {
-        Assert.NotEmpty(new SchemaValidator().ValidateXml(XDocument.Parse(fetchXml, LoadOptions.SetLineInfo)));
-
-        Assert.Empty(Validate(View(fetchXml)));
     }
 }

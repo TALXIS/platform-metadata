@@ -118,6 +118,9 @@ public class FetchXmlSyntaxValidatorTests
         { "invalid link type", """<fetch><entity name="a"><link-entity name="b" link-type="left" /></entity></fetch>""", FetchXmlDiagnosticCodes.InvalidXmlAttributeValue, "link-type" },
         { "invalid filter type", """<fetch><entity name="a"><filter type="xor" /></entity></fetch>""", FetchXmlDiagnosticCodes.InvalidXmlAttributeValue, "type" },
         { "invalid boolean", """<fetch><entity name="a"><order attribute="b" descending="maybe" /></entity></fetch>""", FetchXmlDiagnosticCodes.InvalidXmlAttributeValue, "descending" },
+        { "invalid mapping", """<fetch mapping="physical"><entity name="a" /></fetch>""", FetchXmlDiagnosticCodes.InvalidXmlAttributeValue, "mapping" },
+        { "invalid output format", """<fetch output-format="json"><entity name="a" /></fetch>""", FetchXmlDiagnosticCodes.InvalidXmlAttributeValue, "output-format" },
+        { "uihidden as a word", """<fetch><entity name="a"><filter><condition attribute="b" operator="eq" value="1" uihidden="true" /></filter></entity></fetch>""", FetchXmlDiagnosticCodes.InvalidXmlAttributeValue, "uihidden" },
         { "boolean in another case", """<fetch distinct="True"><entity name="a" /></fetch>""", FetchXmlDiagnosticCodes.InvalidXmlAttributeValue, "distinct" },
         { "invalid number", """<fetch count="ten"><entity name="a" /></fetch>""", FetchXmlDiagnosticCodes.InvalidXmlAttributeValue, "count" },
         { "empty number", """<fetch top=""><entity name="a" /></fetch>""", FetchXmlDiagnosticCodes.InvalidXmlAttributeValue, "top" },
@@ -250,17 +253,31 @@ public class FetchXmlSyntaxValidatorTests
         Assert.Equal(FetchXmlDiagnosticCodes.UnknownOperator, problem.Code);
     }
 
-    [Fact]
-    public void Validate_EveryOperatorOfTheSchemaDataverseShips_IsAccepted()
+    // The condition operators of the FetchXML reference on Microsoft Learn.
+    private static readonly string[] DocumentedOperators =
     {
-        using var stream = SchemaResourceLoader.OpenSchema("Fetch.xsd");
-        XNamespace xs = "http://www.w3.org/2001/XMLSchema";
-        var operators = XDocument.Load(stream).Descendants(xs + "simpleType")
-            .Single(type => (string?)type.Attribute("name") == "operator")
-            .Descendants(xs + "enumeration").Select(value => (string)value.Attribute("value")!).ToList();
-        Assert.True(operators.Count > 80);
+        "above", "begins-with", "between", "contain-values", "ends-with", "eq", "eq-businessid", "eq-or-above",
+        "eq-or-under", "eq-userid", "eq-userlanguage", "eq-useroruserhierarchy", "eq-useroruserhierarchyandteams",
+        "eq-useroruserteams", "eq-userteams", "ge", "gt", "in", "in-fiscal-period", "in-fiscal-period-and-year",
+        "in-fiscal-year", "in-or-after-fiscal-period-and-year", "in-or-before-fiscal-period-and-year",
+        "last-fiscal-period", "last-fiscal-year", "last-month", "last-seven-days", "last-week", "last-x-days",
+        "last-x-fiscal-periods", "last-x-fiscal-years", "last-x-hours", "last-x-months", "last-x-weeks",
+        "last-x-years", "last-year", "le", "like", "lt", "ne", "ne-businessid", "ne-userid", "neq",
+        "next-fiscal-period", "next-fiscal-year", "next-month", "next-seven-days", "next-week", "next-x-days",
+        "next-x-fiscal-periods", "next-x-fiscal-years", "next-x-hours", "next-x-months", "next-x-weeks",
+        "next-x-years", "next-year", "not-begin-with", "not-between", "not-contain-values", "not-end-with", "not-in",
+        "not-like", "not-null", "not-under", "null", "olderthan-x-days", "olderthan-x-hours", "olderthan-x-minutes",
+        "olderthan-x-months", "olderthan-x-weeks", "olderthan-x-years", "on", "on-or-after", "on-or-before",
+        "this-fiscal-period", "this-fiscal-year", "this-month", "this-week", "this-year", "today", "tomorrow", "under",
+        "yesterday"
+    };
 
-        foreach (var name in operators)
+    [Fact]
+    public void Validate_EveryDocumentedOperator_IsAccepted()
+    {
+        Assert.Equal(DocumentedOperators.Length, DocumentedOperators.Distinct().Count());
+
+        foreach (var name in DocumentedOperators)
         {
             var document = FetchXmlDocument.Parse($"""<fetch><entity name="a"><filter><condition attribute="b" operator="{name}" /></filter></entity></fetch>""");
             Assert.True(FetchXmlSyntaxValidator.Validate(document).Count == 0, name);
