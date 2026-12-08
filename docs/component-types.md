@@ -99,8 +99,8 @@ is split along the same lines:
 - **One model.** A component problem is a core `Diagnostic` with the component's type, its identity (from #155) and,
   optionally, a path inside it. Per-type wrappers such as `FlowDiagnostic` go away. The workspace keeps all of them in
   one list.
-- **The code reaches every consumer.** A component diagnostic becomes a `ValidationResult` with its own code. Today flow
-  results still carry `TXM000` (#161).
+- **The code reaches every consumer.** Readers and validators report the same `Diagnostic`; there is no separate
+  result type to map into.
 - **Every rule has a descriptor**: code, title and default severity. The registry rejects a code outside its owner's
   prefix or range.
 - **A code keeps its meaning forever** (#47). A shipped-codes list, checked by a test, makes removing or reusing a code

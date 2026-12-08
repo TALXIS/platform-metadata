@@ -1,27 +1,13 @@
 using System.Xml.Linq;
+using TALXIS.Platform.Metadata.Serialization.Xml;
 
 namespace TALXIS.Platform.Metadata.Validation;
 
 /// <summary>
-/// Shared file-enumeration and file-layout rules for validators that scan a workspace tree.
+/// The SolutionPackager layout rules the file checks need.
 /// </summary>
 internal static class WorkspaceFiles
 {
-    internal static readonly HashSet<string> IgnoredDirectories = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "bin", "obj", ".vs", ".git", ".github", "node_modules", "packages", "TestResults"
-    };
-
-    internal static IEnumerable<string> Enumerate(string directory, string pattern)
-    {
-        foreach (var file in Directory.EnumerateFiles(directory, pattern, SearchOption.AllDirectories))
-        {
-            if (RelativePathParts(directory, file).Any(p => IgnoredDirectories.Contains(p)))
-                continue;
-            yield return file;
-        }
-    }
-
     /// <summary>
     /// Whether a file under <paramref name="directory"/> is solution component data as Dataverse exports it: records of
     /// solution-aware tables and SCF components, whose root element and columns come from the table definition rather
@@ -65,17 +51,10 @@ internal static class WorkspaceFiles
                 && root.Attributes().Any(a => a.Name.LocalName == pair[0] && string.Equals(a.Value, pair[1], StringComparison.OrdinalIgnoreCase)));
     }
 
-    private static string[] RelativePathParts(string directory, string filePath)
-    {
-        var fullDir = Path.GetFullPath(directory);
-        var relativePath = Path.GetFullPath(filePath).Substring(fullDir.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        return relativePath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-    }
+    private static string[] RelativePathParts(string directory, string filePath) =>
+        SourceFiles.RelativePath(directory, filePath).Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
-    /// <summary>The one finding a validator gives for a file that does not exist.</summary>
-    internal static IReadOnlyList<ValidationResult> NotFound(string filePath) =>
-        new[] { new ValidationResult(ValidationSeverity.Error, $"File not found: {filePath}", filePath, null, null) };
-
+    /// <summary>Whether the file is a web resource's own content rather than solution XML.</summary>
     internal static bool IsWebResourcePayload(string filePath)
     {
         if (filePath.EndsWith(".data.xml", StringComparison.OrdinalIgnoreCase)) return false;

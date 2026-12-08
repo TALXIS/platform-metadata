@@ -216,7 +216,7 @@ public class FetchXmlSyntaxValidatorTests
         Assert.Equal(
             new[] { FetchXmlDiagnosticCodes.InvalidXmlAttributeValue, FetchXmlDiagnosticCodes.MissingXmlAttribute, FetchXmlDiagnosticCodes.InvalidXmlAttributeValue, FetchXmlDiagnosticCodes.UnknownOperator },
             problems.Select(problem => problem.Code));
-        Assert.Equal(new[] { 1, 2, 3, 4 }, problems.Select(problem => problem.Location!.Line));
+        Assert.Equal(new int?[] { 1, 2, 3, 4 }, problems.Select(problem => problem.Location!.Line));
     }
 
     [Fact]

@@ -464,7 +464,7 @@ public class ExpandedReaderTests
             var workspace = new XmlWorkspaceReader().Load(dir);
 
             var flow = Assert.Single(workspace.FlowDefinitions);
-            Assert.Empty(flow.Diagnostics);
+            Assert.Empty(workspace.Diagnostics);
             Assert.Equal(10, flow.EnumerateNodes().Count());
 
             var scope = Assert.Single(flow.Actions, a => a.Name == "Scope");
@@ -540,10 +540,10 @@ public class ExpandedReaderTests
             var workspace = new XmlWorkspaceReader().Load(dir);
 
             var flow = Assert.Single(workspace.FlowDefinitions);
-            var diagnostic = Assert.Single(flow.Diagnostics, d => d.Diagnostic.Code == "FLOW011");
-            Assert.Equal(DiagnosticSeverity.Error, diagnostic.Diagnostic.Severity);
-            Assert.Equal("Compose", diagnostic.RelatedName);
-            Assert.True(diagnostic.Diagnostic.Location!.Line > 0);
+            var diagnostic = Assert.Single(workspace.Diagnostics, d => d.Code == "FLOW011");
+            Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+            Assert.Contains("'Compose'", diagnostic.Message);
+            Assert.True(diagnostic.Location!.Line > 0);
 
             var compose = Assert.Single(Assert.Single(flow.Actions, a => a.Name == "Scope").Children);
             Assert.Equal(longDescription, compose.Description);
@@ -599,9 +599,9 @@ public class ExpandedReaderTests
             var workspace = new XmlWorkspaceReader().Load(dir);
 
             var flow = Assert.Single(workspace.FlowDefinitions);
-            Assert.Contains(flow.Diagnostics, f => f.Diagnostic.Code == "FLOW010" && f.RelatedName == "missing_connection" && f.Diagnostic.Location!.Line > 0 && f.Diagnostic.Location.Column > 0);
-            Assert.Contains(flow.Diagnostics, f => f.Diagnostic.Code == "FLOW009" && f.RelatedName == "Missing_action" && f.Diagnostic.Location!.Line > 0 && f.Diagnostic.Location.Column > 0);
-            Assert.All(flow.Diagnostics, f => Assert.Equal(flowFile, f.Diagnostic.Location!.FilePath));
+            Assert.Contains(workspace.Diagnostics, f => f.Code == "FLOW010" && f.Message.Contains("'missing_connection'") && f.Location!.Line > 0 && f.Location.Column > 0);
+            Assert.Contains(workspace.Diagnostics, f => f.Code == "FLOW009" && f.Message.Contains("'Missing_action'") && f.Location!.Line > 0 && f.Location.Column > 0);
+            Assert.All(workspace.Diagnostics, f => Assert.Equal(flowFile, f.Location!.FilePath));
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
@@ -692,9 +692,9 @@ public class ExpandedReaderTests
             var workspace = new XmlWorkspaceReader().Load(dir);
 
             var flow = Assert.Single(workspace.FlowDefinitions);
-            Assert.Contains(flow.Diagnostics, f => f.Diagnostic.Code == "FLOW006" && f.RelatedName == "Malformed");
-            Assert.Contains(flow.Diagnostics, f => f.Diagnostic.Code == "FLOW009" && f.RelatedName == "Malformed");
-            Assert.All(flow.Diagnostics, f => Assert.Equal(flowFile, f.Diagnostic.Location!.FilePath));
+            Assert.Contains(workspace.Diagnostics, f => f.Code == "FLOW006" && f.Message.Contains("'Malformed'"));
+            Assert.Contains(workspace.Diagnostics, f => f.Code == "FLOW009" && f.Message.Contains("'Malformed'"));
+            Assert.All(workspace.Diagnostics, f => Assert.Equal(flowFile, f.Location!.FilePath));
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }

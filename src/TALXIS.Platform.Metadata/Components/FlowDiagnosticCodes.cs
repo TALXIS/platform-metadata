@@ -1,8 +1,8 @@
 namespace TALXIS.Platform.Metadata.Components;
 
 /// <summary>
-/// The <c>FLOW</c> codes of problems found while reading a Power Automate flow definition JSON file, reported in
-/// <see cref="FlowDefinitionMetadata.Diagnostics"/>. A code keeps its meaning forever.
+/// The <c>FLOW</c> codes of problems found in a Power Automate flow definition, reported with the workspace's
+/// diagnostics. A code keeps its meaning forever.
 /// </summary>
 public static class FlowDiagnosticCodes
 {

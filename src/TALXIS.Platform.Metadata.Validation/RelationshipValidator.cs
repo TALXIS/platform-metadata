@@ -20,11 +20,11 @@ public sealed class RelationshipValidator
         AttributeType.Lookup, AttributeType.Customer
     };
 
-    public IReadOnlyList<ValidationResult> Validate(Workspace workspace, HashSet<string>? workspaceColumns = null)
+    public IReadOnlyList<Diagnostic> Validate(Workspace workspace, HashSet<string>? workspaceColumns = null)
     {
         if (workspace == null) throw new ArgumentNullException(nameof(workspace));
 
-        var results = new List<ValidationResult>();
+        var results = new List<Diagnostic>();
         var oneToMany = workspace.Relationships.OfType<OneToManyRelationshipMetadata>().ToList();
         var manyToMany = workspace.Relationships.OfType<ManyToManyRelationshipMetadata>().ToList();
         var shellEntities = BuildShellEntitySet(workspace);
@@ -63,7 +63,7 @@ public sealed class RelationshipValidator
 
     private static void ValidateRelationshipResolves(
         IReadOnlyList<OneToManyRelationshipMetadata> relationships,
-        List<ValidationResult> results)
+        List<Diagnostic> results)
     {
         foreach (var relationship in relationships)
         {
@@ -75,12 +75,11 @@ public sealed class RelationshipValidator
 
             if (unresolved)
             {
-                results.Add(new ValidationResult(
-                    ValidationSeverity.Error,
+                results.Add(new Diagnostic(ValidationDiagnostics.RelationshipUndefined, DiagnosticSeverity.Error,
                     $"Relationship '{relationship.SchemaName}' is declared but has no definition " +
                     "(no referencing or referenced entity/column). Its full definition is missing, or the name in " +
                     "Other/Relationships.xml does not match the relationship definition in Other/Relationships/.",
-                    null, null, null));
+                    relationship.Source));
             }
         }
     }
@@ -90,17 +89,17 @@ public sealed class RelationshipValidator
         IReadOnlyList<OneToManyRelationshipMetadata> relationships,
         HashSet<string> shellEntities,
         HashSet<string>? workspaceColumns,
-        List<ValidationResult> results)
+        List<Diagnostic> results)
     {
         foreach (var relationship in relationships)
         {
             // Referencing (many) side carries the lookup column...
-            ValidateColumnExists(workspace, relationship.SchemaName,
+            ValidateColumnExists(workspace, relationship.SchemaName, relationship.Source,
                 relationship.ReferencingEntity, relationship.ReferencingAttribute,
                 requireLookupType: true, shellEntities, workspaceColumns, results);
 
             // ...referenced (one) side carries the key it points at.
-            ValidateColumnExists(workspace, relationship.SchemaName,
+            ValidateColumnExists(workspace, relationship.SchemaName, relationship.Source,
                 relationship.ReferencedEntity, relationship.ReferencedAttribute,
                 requireLookupType: false, shellEntities, workspaceColumns, results);
         }
@@ -109,12 +108,13 @@ public sealed class RelationshipValidator
     private static void ValidateColumnExists(
         Workspace workspace,
         string relationshipName,
+        SourceLocation? relationshipSource,
         string entityName,
         string columnName,
         bool requireLookupType,
         HashSet<string> shellEntities,
         HashSet<string>? workspaceColumns,
-        List<ValidationResult> results)
+        List<Diagnostic> results)
     {
         if (string.IsNullOrWhiteSpace(entityName) || string.IsNullOrWhiteSpace(columnName))
             return;
@@ -136,45 +136,41 @@ public sealed class RelationshipValidator
 
             if (isShell)
             {
-                results.Add(new ValidationResult(
-                    ValidationSeverity.Warning,
+                results.Add(new Diagnostic(ValidationDiagnostics.RelationshipColumnUndefined, DiagnosticSeverity.Warning,
                     $"Relationship '{relationshipName}' references column '{columnName}' on entity '{entityName}', " +
                     "which is included as a shell in this solution (behavior 1 or 2); the column is likely defined in the solution that owns the entity. Verify it across the full set of solutions.",
-                    null, null, null));
+                    relationshipSource));
             }
             else if (definedElsewhere)
             {
-                results.Add(new ValidationResult(
-                    ValidationSeverity.Warning,
+                results.Add(new Diagnostic(ValidationDiagnostics.RelationshipColumnUndefined, DiagnosticSeverity.Warning,
                     $"Relationship '{relationshipName}' references column '{columnName}' on entity '{entityName}', " +
                     "which is not defined on this solution's copy of the entity but is defined in another solution in the workspace. Verify the solution layering.",
-                    null, null, null));
+                    relationshipSource));
             }
             else
             {
-                results.Add(new ValidationResult(
-                    ValidationSeverity.Error,
+                results.Add(new Diagnostic(ValidationDiagnostics.RelationshipColumnUndefined, DiagnosticSeverity.Error,
                     $"Relationship '{relationshipName}' references column '{columnName}' on entity '{entityName}', " +
                     "but that column is not defined on the entity.",
-                    null, null, null));
+                    relationshipSource));
             }
             return;
         }
 
         if (requireLookupType && !RelationshipBackingTypes.Contains(attribute.AttributeType))
         {
-            results.Add(new ValidationResult(
-                ValidationSeverity.Warning,
-                $"Relationship '{relationshipName}' references column '{columnName}' on entity '{entityName}', " +
+            results.Add(new Diagnostic(ValidationDiagnostics.RelationshipColumnNotLookup, DiagnosticSeverity.Warning,
+                    $"Relationship '{relationshipName}' references column '{columnName}' on entity '{entityName}', " +
                 $"but it is of type '{attribute.AttributeType}', which cannot back a relationship.",
-                null, null, null));
+                    relationshipSource));
         }
     }
 
 
     private static void ValidateManyToMany(
         IReadOnlyList<ManyToManyRelationshipMetadata> relationships,
-        List<ValidationResult> results)
+        List<Diagnostic> results)
     {
         foreach (var relationship in relationships)
         {
@@ -182,11 +178,10 @@ public sealed class RelationshipValidator
                 string.IsNullOrWhiteSpace(relationship.Entity2LogicalName) ||
                 string.IsNullOrWhiteSpace(relationship.IntersectEntityName))
             {
-                results.Add(new ValidationResult(
-                    ValidationSeverity.Error,
+                results.Add(new Diagnostic(ValidationDiagnostics.ManyToManyNameMissing, DiagnosticSeverity.Error,
                     $"Many-to-many relationship '{relationship.SchemaName}' is missing one of its required names " +
                     "(Entity1LogicalName, Entity2LogicalName, IntersectEntityName).",
-                    null, null, null));
+                    relationship.Source));
             }
         }
     }
@@ -195,7 +190,7 @@ public sealed class RelationshipValidator
     private static void ValidateOrphanLookupColumns(
         Workspace workspace,
         IReadOnlyList<OneToManyRelationshipMetadata> relationships,
-        List<ValidationResult> results)
+        List<Diagnostic> results)
     {
         var referenced = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var relationship in relationships)
@@ -216,11 +211,10 @@ public sealed class RelationshipValidator
 
                 if (!referenced.Contains($"{entity.LogicalName}|{attribute.LogicalName}"))
                 {
-                    results.Add(new ValidationResult(
-                        ValidationSeverity.Warning,
-                        $"Lookup column '{attribute.LogicalName}' on entity '{entity.LogicalName}' has no backing one-to-many relationship in this solution. " +
+                    results.Add(new Diagnostic(ValidationDiagnostics.LookupWithoutRelationship, DiagnosticSeverity.Warning,
+                    $"Lookup column '{attribute.LogicalName}' on entity '{entity.LogicalName}' has no backing one-to-many relationship in this solution. " +
                         "Every lookup column is defined by a relationship; this one's relationship may live in another solution. Verify it across the full set of solutions.",
-                        null, null, null));
+                    attribute.Source));
                 }
             }
         }

@@ -149,9 +149,9 @@ using TALXIS.Platform.Metadata.Validation;
 var validator = new WorkspaceValidator();
 var report = validator.ValidateDirectory("src/Solutions/Core");
 
-foreach (var result in report.Results)
+foreach (var diagnostic in report.Diagnostics)
 {
-    Console.WriteLine($"{result.Severity}: {result.FilePath}({result.Line},{result.Column}) {result.Message}");
+    Console.WriteLine(diagnostic); // path(line,col): CODE Severity: message
 }
 
 if (report.LoadedComponents != null)
@@ -160,7 +160,7 @@ if (report.LoadedComponents != null)
 }
 ```
 
-Consumers should use the returned file path, line, and column to place editor squiggles or produce build diagnostics at the source of the problem.
+Every problem is a `Diagnostic` with a stable `Code`. Its `Location` gives the file, line and column for editor squiggles and build diagnostics.
 
 ## Load and write one solution project
 

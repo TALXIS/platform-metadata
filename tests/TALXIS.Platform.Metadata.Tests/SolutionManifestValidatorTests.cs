@@ -22,7 +22,7 @@ public class SolutionManifestValidatorTests : IDisposable
         WriteStep("Base.Plugins.OnCreate, Base.Product.Plugins");
 
         var finding = Assert.Single(Validate(), r => r.Code == ValidationDiagnostics.StepAssemblyNotInSolution);
-        Assert.Equal(ValidationSeverity.Warning, finding.Severity);
+        Assert.Equal(DiagnosticSeverity.Warning, finding.Severity);
         Assert.Contains("Base.Product.Plugins", finding.Message);
     }
 
@@ -33,7 +33,7 @@ public class SolutionManifestValidatorTests : IDisposable
         WriteSolution($"<RootComponent type=\"29\" id=\"{{{workflowId}}}\" behavior=\"0\" />");
 
         var finding = Assert.Single(Validate(), r => r.Code == ValidationDiagnostics.RootComponentFileAbsent);
-        Assert.Equal(ValidationSeverity.Error, finding.Severity);
+        Assert.Equal(DiagnosticSeverity.Error, finding.Severity);
         Assert.Contains(workflowId.ToString(), finding.Message);
     }
 
@@ -62,7 +62,7 @@ public class SolutionManifestValidatorTests : IDisposable
         WriteEntity("test_entity");
 
         var finding = Assert.Single(Validate(), r => r.Code == ValidationDiagnostics.ComponentNotDeclaredAsRootComponent);
-        Assert.Equal(ValidationSeverity.Warning, finding.Severity);
+        Assert.Equal(DiagnosticSeverity.Warning, finding.Severity);
         Assert.Contains("test_entity", finding.Message);
     }
 
@@ -96,7 +96,7 @@ public class SolutionManifestValidatorTests : IDisposable
             """);
 
         var finding = Assert.Single(Validate(), r => r.Code == ValidationDiagnostics.DuplicateRootComponent);
-        Assert.Equal(ValidationSeverity.Error, finding.Severity);
+        Assert.Equal(DiagnosticSeverity.Error, finding.Severity);
         Assert.Contains("tp_warehousepicking", finding.Message);
         Assert.Contains("CanvasApp", finding.Message);
     }
@@ -160,7 +160,7 @@ public class SolutionManifestValidatorTests : IDisposable
         Assert.DoesNotContain(Validate(), r => r.Code == ValidationDiagnostics.DuplicateRootComponent);
     }
 
-    private IReadOnlyList<ValidationResult> Validate()
+    private IReadOnlyList<Diagnostic> Validate()
     {
         var workspace = new XmlWorkspaceReader().Load(_root);
         return new SolutionManifestValidator().Validate(workspace);

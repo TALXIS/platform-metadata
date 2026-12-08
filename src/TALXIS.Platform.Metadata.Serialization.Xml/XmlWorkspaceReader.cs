@@ -12,7 +12,6 @@ namespace TALXIS.Platform.Metadata.Serialization.Xml;
 /// </summary>
 public sealed class XmlWorkspaceReader
 {
-    private const LoadOptions XmlLoadOptions = LoadOptions.PreserveWhitespace | LoadOptions.SetLineInfo;
 
     /// <summary>
     /// Loads a solution workspace from disk.
@@ -75,15 +74,24 @@ public sealed class XmlWorkspaceReader
                 throw new DirectoryNotFoundException($"Workspace directory not found: {source.Path}");
         }
 
-        var workspace = new Workspace(orderedSources[0].Path);
-        foreach (var source in orderedSources)
+        return Combine(orderedSources.Select(source => (source, LoadCore(source.Path, registerSolutionSource: false))));
+    }
+
+    /// <summary>
+    /// Combines solutions that are already loaded, one per source and in import order, into one workspace, as
+    /// <see cref="LoadMany"/> does after reading them.
+    /// </summary>
+    internal static Workspace Combine(IEnumerable<(SolutionWorkspaceSource Source, Workspace Loaded)> sources)
+    {
+        Workspace? workspace = null;
+        foreach (var (source, sourceWorkspace) in sources)
         {
-            var sourceWorkspace = LoadCore(source.Path, registerSolutionSource: false);
             if (sourceWorkspace.Solutions.Count != 1)
                 throw new InvalidOperationException($"Workspace source '{source.Path}' must contain exactly one solution manifest.");
 
+            workspace ??= new Workspace(source.Path);
             workspace.CopyOriginalDocumentsFrom(sourceWorkspace);
-            workspace.CopyLoadErrorsFrom(sourceWorkspace);
+            workspace.CopyDiagnosticsFrom(sourceWorkspace);
             workspace.MergeComponentsFrom(sourceWorkspace, preferSource: true);
 
             foreach (var solution in sourceWorkspace.Solutions)
@@ -93,7 +101,7 @@ public sealed class XmlWorkspaceReader
             }
         }
 
-        return workspace;
+        return workspace ?? throw new ArgumentException("At least one solution workspace source must be supplied.", nameof(sources));
     }
 
     private static void LoadSolution(Workspace workspace, string rootPath)
@@ -101,8 +109,8 @@ public sealed class XmlWorkspaceReader
         var solutionFile = Path.Combine(rootPath, "Other", "Solution.xml");
         if (!File.Exists(solutionFile)) return;
 
-        var doc = LoadDocument(solutionFile);
-        var manifest = doc.Root?.Element("SolutionManifest");
+        var doc = SourceFiles.TryLoadXml(solutionFile, workspace.DiagnosticSink);
+        var manifest = doc?.Root?.Element("SolutionManifest");
         if (manifest == null) return;
 
         var solution = new Solution
@@ -110,7 +118,7 @@ public sealed class XmlWorkspaceReader
             UniqueName = manifest.Element("UniqueName")?.Value ?? "Unknown",
             Version = manifest.Element("Version")?.Value ?? "1.0.0.0",
             ManagedValue = manifest.Element("Managed")?.Value ?? "0",
-            Source = CreateSourceLocation(solutionFile, manifest)
+            Source = SourceFiles.Locate(solutionFile, manifest)
         };
 
         // Display name (all languages)
@@ -125,7 +133,7 @@ public sealed class XmlWorkspaceReader
             {
                 UniqueName = pubEl.Element("UniqueName")?.Value ?? "Unknown",
                 Prefix = pubEl.Element("CustomizationPrefix")?.Value ?? "new",
-                Source = CreateSourceLocation(solutionFile, pubEl)
+                Source = SourceFiles.Locate(solutionFile, pubEl)
             };
 
             var pubLabel = ReadLabel(pubEl.Element("LocalizedNames"), "LocalizedName");
@@ -190,7 +198,7 @@ public sealed class XmlWorkspaceReader
             var entityFile = Path.Combine(entityDir, "Entity.xml");
             if (!File.Exists(entityFile)) continue;
 
-            var (entity, doc) = ParseEntityFile(entityFile);
+            var (entity, doc) = ParseEntityFile(entityFile, workspace.DiagnosticSink);
             if (entity != null && doc != null)
             {
                 workspace.AddEntity(entity);
@@ -199,10 +207,10 @@ public sealed class XmlWorkspaceReader
         }
     }
 
-    private static (EntityMetadata? entity, XDocument? doc) ParseEntityFile(string filePath)
+    private static (EntityMetadata? entity, XDocument? doc) ParseEntityFile(string filePath, ICollection<Diagnostic> diagnostics)
     {
-        var doc = LoadDocument(filePath);
-        var root = doc.Root; // <Entity>
+        var doc = SourceFiles.TryLoadXml(filePath, diagnostics);
+        var root = doc?.Root; // <Entity>
         if (root == null) return (null, null);
 
         var entityInfo = root.Element("EntityInfo")?.Element("entity");
@@ -216,7 +224,7 @@ public sealed class XmlWorkspaceReader
         {
             LogicalName = logicalName,
             SchemaName = logicalName,
-            Source = CreateSourceLocation(filePath, entityInfo)
+            Source = SourceFiles.Locate(filePath, entityInfo)
         };
 
         // Display name from <Name LocalizedName="...">
@@ -298,7 +306,7 @@ public sealed class XmlWorkspaceReader
         attr.IsValidForRead = ParseBit(attrEl.Element("ValidForReadApi"));
         var sourceType = ParseInt(attrEl.Element("SourceType")?.Value);
         attr.SourceType = sourceType != null && Enum.IsDefined(typeof(AttributeSourceType), sourceType.Value) ? (AttributeSourceType)sourceType.Value : null;
-        attr.Source = CreateSourceLocation(filePath, attrEl);
+        attr.Source = SourceFiles.Locate(filePath, attrEl);
 
         // Required level
         attr.RequiredLevel = RequiredLevelXml.Parse(attrEl.Element("RequiredLevel")?.Value);
@@ -481,7 +489,7 @@ public sealed class XmlWorkspaceReader
 
         foreach (var file in Directory.GetFiles(optionSetsDir, "*.xml"))
         {
-            var (optionSet, doc) = ParseOptionSetFile(file);
+            var (optionSet, doc) = ParseOptionSetFile(file, workspace.DiagnosticSink);
             if (optionSet != null && doc != null)
             {
                 workspace.AddGlobalOptionSet(optionSet);
@@ -490,10 +498,10 @@ public sealed class XmlWorkspaceReader
         }
     }
 
-    private static (OptionSetMetadata? optionSet, XDocument? doc) ParseOptionSetFile(string filePath)
+    private static (OptionSetMetadata? optionSet, XDocument? doc) ParseOptionSetFile(string filePath, ICollection<Diagnostic> diagnostics)
     {
-        var doc = LoadDocument(filePath);
-        var root = doc.Root; // <optionset>
+        var doc = SourceFiles.TryLoadXml(filePath, diagnostics);
+        var root = doc?.Root; // <optionset>
         if (root == null) return (null, null);
 
         var name = root.Attribute("Name")?.Value;
@@ -504,7 +512,7 @@ public sealed class XmlWorkspaceReader
             Name = name,
             OptionSetId = root.Attribute("OptionSetId")?.Value,
             IsGlobal = root.Element("IsGlobal")?.Value == "1",
-            Source = CreateSourceLocation(filePath, root)
+            Source = SourceFiles.Locate(filePath, root)
         };
 
         // Display name
@@ -576,9 +584,12 @@ public sealed class XmlWorkspaceReader
         var relationshipsFile = Path.Combine(rootPath, "Other", "Relationships.xml");
         if (File.Exists(relationshipsFile))
         {
-            var doc = LoadDocument(relationshipsFile);
-            workspace.OriginalDocuments["Relationships.xml"] = doc;
-            LoadRelationshipElements(relationshipsByName, doc.Root, relationshipsFile, replaceExisting: false);
+            var doc = SourceFiles.TryLoadXml(relationshipsFile, workspace.DiagnosticSink);
+            if (doc != null)
+            {
+                workspace.OriginalDocuments["Relationships.xml"] = doc;
+                LoadRelationshipElements(relationshipsByName, doc.Root, relationshipsFile, replaceExisting: false);
+            }
         }
 
         var relationshipsDir = Path.Combine(rootPath, "Other", "Relationships");
@@ -586,8 +597,9 @@ public sealed class XmlWorkspaceReader
         {
             foreach (var file in Directory.GetFiles(relationshipsDir, "*.xml", SearchOption.AllDirectories))
             {
-                var doc = LoadDocument(file);
-                var relativePath = GetRelativePath(rootPath, file);
+                var doc = SourceFiles.TryLoadXml(file, workspace.DiagnosticSink);
+                if (doc == null) continue;
+                var relativePath = SourceFiles.RelativePath(rootPath, file);
                 workspace.OriginalDocuments[$"Relationships:{relativePath}"] = doc;
                 LoadRelationshipElements(relationshipsByName, doc.Root, file, replaceExisting: true);
             }
@@ -668,7 +680,7 @@ public sealed class XmlWorkspaceReader
 
         relationship.IsCustomizable = relEl.Element("IsCustomizable")?.Value == "1";
         relationship.IntroducedVersion = relEl.Element("IntroducedVersion")?.Value;
-        relationship.Source = CreateSourceLocation(sourceFile, relEl);
+        relationship.Source = SourceFiles.Locate(sourceFile, relEl);
 
         var description = ReadLabel(relEl.Element("RelationshipDescription")?.Element("Descriptions"), "Description");
         if (description != null) relationship.Description = description;
@@ -740,8 +752,8 @@ public sealed class XmlWorkspaceReader
                 var loadedFormIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var formFile in OrderManagedVariantFiles(Directory.GetFiles(formTypeDir, "*.xml")))
                 {
-                    var doc = LoadDocument(formFile);
-                    var systemForm = doc.Root?.Element("systemform");
+                    var doc = SourceFiles.TryLoadXml(formFile, workspace.DiagnosticSink);
+                    var systemForm = doc?.Root?.Element("systemform");
                     if (systemForm == null) continue;
 
                     var formId = systemForm.Element("formid")?.Value ?? "";
@@ -756,7 +768,7 @@ public sealed class XmlWorkspaceReader
                         IntroducedVersion = systemForm.Element("IntroducedVersion")?.Value,
                         FormPresentation = ParseInt(systemForm.Element("FormPresentation")?.Value, 0),
                         FormActivationState = ParseInt(systemForm.Element("FormActivationState")?.Value, 0),
-                        Source = CreateSourceLocation(formFile, systemForm)
+                        Source = SourceFiles.Locate(formFile, systemForm)
                     };
 
                     var displayLabel = ReadLabel(systemForm.Element("LocalizedNames"), "LocalizedName");
@@ -789,8 +801,8 @@ public sealed class XmlWorkspaceReader
 
             foreach (var viewFile in Directory.GetFiles(savedQueriesDir, "*.xml"))
             {
-                var doc = LoadDocument(viewFile);
-                var savedQuery = doc.Root?.Element("savedquery");
+                var doc = SourceFiles.TryLoadXml(viewFile, workspace.DiagnosticSink);
+                var savedQuery = doc?.Root?.Element("savedquery");
                 if (savedQuery == null) continue;
 
                 var savedQueryId = savedQuery.Element("savedqueryid")?.Value ?? "";
@@ -805,7 +817,7 @@ public sealed class XmlWorkspaceReader
                     FetchXml = savedQuery.Element("fetchxml") is { } fetchXml ? EmbeddedXmlContent.Read(fetchXml) : null,
                     LayoutXml = savedQuery.Element("layoutxml") is { } layoutXml ? EmbeddedXmlContent.Read(layoutXml) : null,
                     IntroducedVersion = savedQuery.Element("IntroducedVersion")?.Value,
-                    Source = CreateSourceLocation(viewFile, savedQuery)
+                    Source = SourceFiles.Locate(viewFile, savedQuery)
                 };
 
                 var displayLabel = ReadLabel(savedQuery.Element("LocalizedNames"), "LocalizedName");
@@ -843,7 +855,7 @@ public sealed class XmlWorkspaceReader
                 IsHidden = root.Element("IsHidden")?.Value == "1",
                 IsEnabledForMobileClient = root.Element("IsEnabledForMobileClient")?.Value == "1",
                 IsAvailableForMobileOffline = root.Element("IsAvailableForMobileOffline")?.Value == "1",
-                Source = CreateSourceLocation(file, root)
+                Source = SourceFiles.Locate(file, root)
             };
 
             workspace.AddWebResource(webResource);
@@ -880,7 +892,7 @@ public sealed class XmlWorkspaceReader
                 DeleteStage = ParseInt(root.Element("DeleteStage")?.Value),
                 Rank = ParseInt(root.Element("Rank")?.Value),
                 ProcessOrder = ParseInt(root.Element("ProcessOrder")?.Value),
-                Source = CreateSourceLocation(file, root)
+                Source = SourceFiles.Locate(file, root)
             };
 
             var displayLabel = ReadLabel(root.Element("LocalizedNames"), "LocalizedName");
@@ -917,7 +929,7 @@ public sealed class XmlWorkspaceReader
                 FileName = root.Element("FileName")?.Value,
                 IntroducedVersion = root.Element("IntroducedVersion")?.Value,
                 CustomizationLevel = ParseInt(root.Element("CustomizationLevel")?.Value, 0),
-                Source = CreateSourceLocation(file, root)
+                Source = SourceFiles.Locate(file, root)
             };
 
             var pluginTypes = root.Element("PluginTypes");
@@ -936,7 +948,7 @@ public sealed class XmlWorkspaceReader
                         FriendlyName = ptEl.Element("FriendlyName")?.Value,
                         TypeName = ptEl.Element("TypeName")?.Value,
                         WorkflowActivityGroupName = ptEl.Element("WorkflowActivityGroupName")?.Value,
-                        Source = CreateSourceLocation(file, ptEl)
+                        Source = SourceFiles.Locate(file, ptEl)
                     };
 
                     assembly.AddPluginType(pluginType);
@@ -973,7 +985,7 @@ public sealed class XmlWorkspaceReader
                 IntroducedVersion = root.Element("IntroducedVersion")?.Value,
                 IsCustomizable = root.Element("IsCustomizable")?.Value == "1",
                 IsHidden = root.Element("IsHidden")?.Value == "1",
-                Source = CreateSourceLocation(file, root)
+                Source = SourceFiles.Locate(file, root)
             };
 
             var imagesEl = root.Element("SdkMessageProcessingStepImages");
@@ -991,7 +1003,7 @@ public sealed class XmlWorkspaceReader
                         MessagePropertyName = imgEl.Element("MessagePropertyName")?.Value,
                         EntityAlias = imgEl.Element("EntityAlias")?.Value,
                         Attributes = imgEl.Element("Attributes")?.Value,
-                        Source = CreateSourceLocation(file, imgEl)
+                        Source = SourceFiles.Locate(file, imgEl)
                     };
 
                     step.AddImage(image);
@@ -1017,7 +1029,7 @@ public sealed class XmlWorkspaceReader
                 Name = roleName,
                 IsInherited = root.Attribute("isinherited")?.Value == "1",
                 IntroducedVersion = root.Element("IntroducedVersion")?.Value,
-                Source = CreateSourceLocation(file, root)
+                Source = SourceFiles.Locate(file, root)
             };
 
             var privilegesEl = root.Element("RolePrivileges");
@@ -1052,8 +1064,8 @@ public sealed class XmlWorkspaceReader
             var loadedUniqueNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var appModuleFile in OrderManagedVariantFiles(Directory.GetFiles(appModuleDir, "AppModule*.xml", SearchOption.TopDirectoryOnly)))
             {
-                var doc = LoadDocument(appModuleFile);
-                var root = doc.Root; // <AppModule>
+                var doc = SourceFiles.TryLoadXml(appModuleFile, workspace.DiagnosticSink);
+                var root = doc?.Root; // <AppModule>
                 if (root == null) continue;
 
                 var uniqueName = root.Element("UniqueName")?.Value ?? "";
@@ -1068,7 +1080,7 @@ public sealed class XmlWorkspaceReader
                     FormFactor = ParseInt(root.Element("FormFactor")?.Value, 0),
                     ClientType = ParseInt(root.Element("ClientType")?.Value, 0),
                     NavigationType = ParseInt(root.Element("NavigationType")?.Value, 0),
-                    Source = CreateSourceLocation(appModuleFile, root)
+                    Source = SourceFiles.Locate(appModuleFile, root)
                 };
 
                 var displayLabel = ReadLabel(root.Element("LocalizedNames"), "LocalizedName");
@@ -1139,8 +1151,8 @@ public sealed class XmlWorkspaceReader
 
     private static void LoadSiteMapFile(Workspace workspace, string file, ISet<string> loadedUniqueNames)
     {
-        var doc = LoadDocument(file);
-        var root = doc.Root; // <AppModuleSiteMap>
+        var doc = SourceFiles.TryLoadXml(file, workspace.DiagnosticSink);
+        var root = doc?.Root; // <AppModuleSiteMap>
         if (root == null) return;
 
         var uniqueName = root.Element("SiteMapUniqueName")?.Value ?? Path.GetFileNameWithoutExtension(file);
@@ -1155,7 +1167,7 @@ public sealed class XmlWorkspaceReader
             ShowHome = root.Element("ShowHome")?.Value?.Equals("True", StringComparison.OrdinalIgnoreCase) == true,
             ShowPinned = root.Element("ShowPinned")?.Value?.Equals("True", StringComparison.OrdinalIgnoreCase) == true,
             ShowRecents = root.Element("ShowRecents")?.Value?.Equals("True", StringComparison.OrdinalIgnoreCase) == true,
-            Source = CreateSourceLocation(file, root)
+            Source = SourceFiles.Locate(file, root)
         };
 
         var displayLabel = ReadLabel(root.Element("LocalizedNames"), "LocalizedName");
@@ -1176,25 +1188,15 @@ public sealed class XmlWorkspaceReader
             var entityLogicalName = Path.GetFileName(entityDir);
             foreach (var ribbonDiffFile in Directory.GetFiles(entityDir, "RibbonDiff.xml", SearchOption.AllDirectories))
             {
-                XDocument doc;
-                try
-                {
-                    doc = LoadDocument(ribbonDiffFile);
-                }
-                catch (System.Xml.XmlException ex)
-                {
-                    workspace.AddLoadError(ribbonDiffFile, $"Malformed XML: {ex.Message}");
-                    continue;
-                }
-
-                var root = doc.Root;
+                var doc = SourceFiles.TryLoadXml(ribbonDiffFile, workspace.DiagnosticSink);
+                var root = doc?.Root;
                 if (root == null) continue;
 
                 var ribbon = new RibbonMetadata
                 {
                     EntityLogicalName = entityLogicalName,
                     Body = MergeableNodeXmlConverter.FromXElement(root),
-                    Source = CreateSourceLocation(ribbonDiffFile, root)
+                    Source = SourceFiles.Locate(ribbonDiffFile, root)
                 };
                 workspace.AddRibbon(ribbon);
                 workspace.OriginalDocuments[$"Ribbon:{entityLogicalName}"] = doc;
@@ -1236,15 +1238,6 @@ public sealed class XmlWorkspaceReader
     };
 
     /// <summary>
-    /// Directories that should never be scanned by the generic component loader
-    /// (build artifacts, IDE folders, package caches, etc.).
-    /// </summary>
-    private static readonly HashSet<string> IgnoredDirectories = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "bin", "obj", ".vs", ".git", ".github", "node_modules", "packages", "TestResults"
-    };
-
-    /// <summary>
     /// Specific files in Other/ that are handled by dedicated loaders.
     /// </summary>
     private static readonly HashSet<string> DedicatedOtherFiles = new(StringComparer.OrdinalIgnoreCase)
@@ -1277,12 +1270,12 @@ public sealed class XmlWorkspaceReader
         {
             var dirName = Path.GetFileName(dir);
             if (DedicatedDirectories.Contains(dirName)) continue;
-            if (IgnoredDirectories.Contains(dirName)) continue;
+            if (SourceFiles.IgnoredDirectories.Contains(dirName)) continue;
             if (dirName.StartsWith(".", StringComparison.Ordinal)) continue;
 
-            foreach (var file in Directory.GetFiles(dir, "*.xml", SearchOption.AllDirectories))
+            foreach (var file in SourceFiles.Enumerate(dir, "*.xml"))
             {
-                var relativePath = file.Substring(rootPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Length + 1);
+                var relativePath = SourceFiles.RelativePath(rootPath, file);
                 LoadGenericComponentFile(workspace, file, relativePath);
             }
         }
@@ -1293,19 +1286,8 @@ public sealed class XmlWorkspaceReader
         var key = $"Generic:{relativePath}";
         if (workspace.OriginalDocuments.ContainsKey(key)) return;
 
-        XDocument doc;
-        try
-        {
-            doc = LoadDocument(file);
-        }
-        catch (System.Xml.XmlException ex)
-        {
-            workspace.AddLoadError(file, $"Malformed XML: {ex.Message}");
-            return;
-        }
-
-        var root = doc.Root;
-        if (root == null) return;
+        var doc = SourceFiles.TryLoadXml(file, workspace.DiagnosticSink);
+        if (doc?.Root is not { } root) return;
 
         var componentTypeName = root.Name.LocalName;
 
@@ -1327,7 +1309,7 @@ public sealed class XmlWorkspaceReader
             Id = id,
             Name = name,
             FilePath = relativePath,
-            Source = CreateSourceLocation(file, root),
+            Source = SourceFiles.Locate(file, root),
             SerializedContent = doc.ToString()
         };
 
@@ -1358,14 +1340,8 @@ public sealed class XmlWorkspaceReader
         if (!Directory.Exists(directory)) yield break;
         foreach (var file in Directory.EnumerateFiles(directory, pattern, searchOption))
         {
-            XDocument doc;
-            try { doc = LoadDocument(file); }
-            catch (System.Xml.XmlException ex)
-            {
-                workspace.AddLoadError(file, $"Malformed XML: {ex.Message}");
-                continue;
-            }
-            var root = doc.Root;
+            var doc = SourceFiles.TryLoadXml(file, workspace.DiagnosticSink);
+            var root = doc?.Root;
             if (root == null) continue;
             yield return (file, doc, root);
         }
@@ -1379,35 +1355,5 @@ public sealed class XmlWorkspaceReader
     private static int? ParseInt(string? value)
     {
         return int.TryParse(value, out var result) ? result : null;
-    }
-
-    /// <summary>
-    /// Loads an XML file and records its BOM and line break on the document, so the writer can give the file
-    /// back with the same bytes.
-    /// </summary>
-    private static XDocument LoadDocument(string filePath)
-    {
-        var bytes = File.ReadAllBytes(filePath);
-        XDocument doc;
-        using (var stream = new MemoryStream(bytes, writable: false))
-        {
-            doc = XDocument.Load(stream, XmlLoadOptions);
-        }
-
-        XmlFileFormat.Detect(bytes, doc).AttachTo(doc);
-        return doc;
-    }
-
-    private static SourceLocation CreateSourceLocation(string filePath, XObject? source)
-    {
-        if (source is IXmlLineInfo lineInfo && lineInfo.HasLineInfo())
-            return new SourceLocation(filePath, lineInfo.LineNumber, lineInfo.LinePosition);
-
-        return new SourceLocation(filePath, 1, 1);
-    }
-
-    private static string GetRelativePath(string rootPath, string filePath)
-    {
-        return filePath.Substring(rootPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Length + 1);
     }
 }

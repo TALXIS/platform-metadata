@@ -1,6 +1,7 @@
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
+using TALXIS.Platform.Metadata.Serialization.Xml;
 
 namespace TALXIS.Platform.Metadata.DataMigration;
 
@@ -288,7 +289,7 @@ public sealed class CmtPackageXmlWriter
 
     private static bool IsUnchanged(XDocument document, byte[] loadedBytes)
     {
-        var loaded = CmtPackageXmlReader.Parse(loadedBytes);
+        var loaded = SourceFiles.ParseXml(loadedBytes);
         return loaded.ToString(SaveOptions.DisableFormatting) == document.ToString(SaveOptions.DisableFormatting);
     }
 

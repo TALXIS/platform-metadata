@@ -21,7 +21,7 @@ public class CmtPackageRoundtripTests : IDisposable
     {
         var package = new CmtPackageXmlReader().LoadDirectory(FixturePath);
 
-        Assert.Empty(package.LoadErrors);
+        Assert.Empty(package.Diagnostics);
         Assert.Equal("absolute", package.Schema.DateMode);
         Assert.Equal(new[] { "account", "contact", "cmtl_parent", "cmtl_child", "appointment" }, package.Schema.EntityImportOrder);
 
@@ -135,15 +135,15 @@ public class CmtPackageRoundtripTests : IDisposable
 
         var package = new CmtPackageXmlReader().LoadDirectory(_root);
 
-        var error = Assert.Single(package.LoadErrors);
-        Assert.Equal(Path.Combine(_root, CmtPackageLayout.SchemaFileName), error.FilePath);
-        Assert.Equal(3, error.Line);
+        var error = Assert.Single(package.Diagnostics);
+        Assert.Equal(Path.Combine(_root, CmtPackageLayout.SchemaFileName), error.Location?.FilePath);
+        Assert.Equal(3, error.Location?.Line);
         Assert.Empty(package.Schema.Entities);
     }
 
     // Mapping a bad id to Guid.Empty would make the writer rewrite it and the validators match the wrong record.
     [Fact]
-    public void Load_InvalidIds_SkipsThemAndReportsLoadErrors()
+    public void Load_InvalidIds_SkipsThemAndReportsDiagnostics()
     {
         var data = ReadFixture(CmtPackageLayout.DataFileName)
             .Replace("<record id=\"3e05ec78-a3ac-514a-97d0-3a8db43dce8a\">", "<record id=\"not-a-guid\">")
@@ -152,9 +152,9 @@ public class CmtPackageRoundtripTests : IDisposable
 
         var package = new CmtPackageXmlReader().LoadDirectory(_root);
 
-        Assert.Equal(2, package.LoadErrors.Count);
-        Assert.Contains(package.LoadErrors, e => e.Message.Contains("'not-a-guid'") && e.Line == 12);
-        Assert.Contains(package.LoadErrors, e => e.Message.Contains("'nope'"));
+        Assert.Equal(2, package.Diagnostics.Count);
+        Assert.Contains(package.Diagnostics, e => e.Message.Contains("'not-a-guid'") && e.Location?.Line == 12);
+        Assert.Contains(package.Diagnostics, e => e.Message.Contains("'nope'"));
         var parent = package.Data!.FindEntity("cmtl_parent")!;
         Assert.Single(parent.Records);
         Assert.Single(parent.ManyToManyRelationships[0].TargetIds);
@@ -167,7 +167,7 @@ public class CmtPackageRoundtripTests : IDisposable
 
         var package = new CmtPackageXmlReader().LoadDirectory(_root);
 
-        Assert.Empty(package.LoadErrors);
+        Assert.Empty(package.Diagnostics);
         Assert.Null(package.Data);
         Assert.Equal(5, package.Schema.Entities.Count);
     }

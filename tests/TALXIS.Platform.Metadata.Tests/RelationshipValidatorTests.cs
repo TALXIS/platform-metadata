@@ -11,11 +11,11 @@ public class RelationshipValidatorTests
 {
     private readonly RelationshipValidator _validator = new();
 
-    private List<ValidationResult> Errors(Workspace ws) =>
-        _validator.Validate(ws).Where(r => r.Severity == ValidationSeverity.Error).ToList();
+    private List<Diagnostic> Errors(Workspace ws) =>
+        _validator.Validate(ws).Where(r => r.Severity == DiagnosticSeverity.Error).ToList();
 
-    private List<ValidationResult> Warnings(Workspace ws) =>
-        _validator.Validate(ws).Where(r => r.Severity == ValidationSeverity.Warning).ToList();
+    private List<Diagnostic> Warnings(Workspace ws) =>
+        _validator.Validate(ws).Where(r => r.Severity == DiagnosticSeverity.Warning).ToList();
 
     private static EntityMetadata Entity(string logicalName, params string[] lookupAttributes)
     {
@@ -380,8 +380,8 @@ public class RelationshipValidatorTests
 
         var results = _validator.Validate(ws, workspaceColumns);
 
-        Assert.Empty(results.Where(r => r.Severity == ValidationSeverity.Error));
-        var warning = Assert.Single(results.Where(r => r.Severity == ValidationSeverity.Warning));
+        Assert.Empty(results.Where(r => r.Severity == DiagnosticSeverity.Error));
+        var warning = Assert.Single(results.Where(r => r.Severity == DiagnosticSeverity.Warning));
         Assert.Contains("pba_missing", warning.Message);
         Assert.Contains("another solution", warning.Message);
     }

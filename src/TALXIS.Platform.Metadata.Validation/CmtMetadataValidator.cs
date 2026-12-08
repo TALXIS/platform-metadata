@@ -37,13 +37,13 @@ public sealed class CmtMetadataValidator
     /// <param name="metadata">The tables the package will be imported into.</param>
     /// <param name="options">Severities for what the metadata may not cover; the defaults when <c>null</c>.</param>
     /// <returns>The findings, in the CmtData stage.</returns>
-    public IReadOnlyList<ValidationResult> Validate(CmtPackage package, Workspace metadata, CmtMetadataValidationOptions? options = null)
+    public IReadOnlyList<Diagnostic> Validate(CmtPackage package, Workspace metadata, CmtMetadataValidationOptions? options = null)
     {
         if (package == null) throw new ArgumentNullException(nameof(package));
         if (metadata == null) throw new ArgumentNullException(nameof(metadata));
 
         options ??= new CmtMetadataValidationOptions();
-        var results = new List<ValidationResult>();
+        var results = new List<Diagnostic>();
         var tables = new WorkspaceEntityMetadataProvider(metadata);
 
         foreach (var entity in package.Schema.Entities)
@@ -53,8 +53,7 @@ public sealed class CmtMetadataValidator
             if (table == null && CmtSystemTables.Contains(entity.Name)) continue;
             if (table == null)
             {
-                results.Add(CmtFindings.Finding(options.IncompleteMetadataSeverity, entity, ValidationDiagnostics.CmtEntityNotInMetadata,
-                    $"CMT data_schema.xml entity '{entity.Name}' is not a table in the metadata. CMT stops the import if the target environment does not have it."));
+                results.Add(new Diagnostic(ValidationDiagnostics.CmtEntityNotInMetadata, options.IncompleteMetadataSeverity, $"CMT data_schema.xml entity '{entity.Name}' is not a table in the metadata. CMT stops the import if the target environment does not have it.", entity.Source));
                 continue;
             }
 
@@ -82,22 +81,20 @@ public sealed class CmtMetadataValidator
             ValidateOptionValues(dataEntity, entity, table, tables, metadata, results);
         }
 
-        return results.Select(r => r with { Stage = ValidationStage.CmtData }).ToList();
+        return results;
     }
 
-    private static void ValidatePrimaryFields(CmtSchemaEntity entity, EntityMetadata table, List<ValidationResult> results)
+    private static void ValidatePrimaryFields(CmtSchemaEntity entity, EntityMetadata table, List<Diagnostic> results)
     {
         if (Differs(entity.PrimaryIdField, table.PrimaryIdAttribute, table))
         {
-            results.Add(CmtFindings.Warning(entity, ValidationDiagnostics.CmtPrimaryFieldMismatch,
-                $"CMT data_schema.xml entity '{entity.Name}' has primaryidfield '{entity.PrimaryIdField}', but the table's primary id column is '{table.PrimaryIdAttribute}'. "
-                + "CMT reads record ids from primaryidfield, so the records may not keep their ids and a re-import can create them again."));
+            results.Add(Diagnostic.Warning(ValidationDiagnostics.CmtPrimaryFieldMismatch, $"CMT data_schema.xml entity '{entity.Name}' has primaryidfield '{entity.PrimaryIdField}', but the table's primary id column is '{table.PrimaryIdAttribute}'. "
+                + "CMT reads record ids from primaryidfield, so the records may not keep their ids and a re-import can create them again.", entity.Source));
         }
 
         if (Differs(entity.PrimaryNameField, table.PrimaryNameAttribute, table))
         {
-            results.Add(CmtFindings.Warning(entity, ValidationDiagnostics.CmtPrimaryFieldMismatch,
-                $"CMT data_schema.xml entity '{entity.Name}' has primarynamefield '{entity.PrimaryNameField}', but the table's primary name column is '{table.PrimaryNameAttribute}'."));
+            results.Add(Diagnostic.Warning(ValidationDiagnostics.CmtPrimaryFieldMismatch, $"CMT data_schema.xml entity '{entity.Name}' has primarynamefield '{entity.PrimaryNameField}', but the table's primary name column is '{table.PrimaryNameAttribute}'.", entity.Source));
         }
     }
 
@@ -106,7 +103,7 @@ public sealed class CmtMetadataValidator
     private static bool Differs(string? declared, string? inMetadata, EntityMetadata table) =>
         !string.IsNullOrEmpty(declared) && !string.IsNullOrEmpty(inMetadata) && !SameName(declared, inMetadata) && table.FindAttribute(declared!) != null;
 
-    private static void ValidateFields(CmtSchemaEntity entity, EntityMetadata table, bool partial, Workspace metadata, CmtMetadataValidationOptions options, List<ValidationResult> results)
+    private static void ValidateFields(CmtSchemaEntity entity, EntityMetadata table, bool partial, Workspace metadata, CmtMetadataValidationOptions options, List<Diagnostic> results)
     {
         var relationships = Relationships(table, metadata);
         var unknown = new List<string>();
@@ -124,8 +121,7 @@ public sealed class CmtMetadataValidator
 
             if (column == null)
             {
-                results.Add(CmtFindings.Error(field, ValidationDiagnostics.CmtFieldNotInMetadata,
-                    $"CMT data_schema.xml field '{entity.Name}.{field.Name}' is not a column of table '{entity.Name}' in the metadata. CMT rejects the package with 'Missing Fields'."));
+                results.Add(Diagnostic.Error(ValidationDiagnostics.CmtFieldNotInMetadata, $"CMT data_schema.xml field '{entity.Name}.{field.Name}' is not a column of table '{entity.Name}' in the metadata. CMT rejects the package with 'Missing Fields'.", field.Source));
                 continue;
             }
 
@@ -139,12 +135,11 @@ public sealed class CmtMetadataValidator
 
         if (unknown.Count == 0) return;
 
-        results.Add(CmtFindings.Finding(options.IncompleteMetadataSeverity, entity, ValidationDiagnostics.CmtFieldNotInMetadata,
-            unknown.Count == 1
+        results.Add(new Diagnostic(ValidationDiagnostics.CmtFieldNotInMetadata, options.IncompleteMetadataSeverity, unknown.Count == 1
                 ? $"CMT data_schema.xml field '{unknown[0]}' of table '{entity.Name}' is not a column in the metadata. "
                     + "CMT rejects the package with 'Missing Fields' if it is missing in the target environment." + PartialTableNote
                 : $"CMT data_schema.xml fields {string.Join(", ", unknown.Select(n => $"'{n}'"))} of table '{entity.Name}' are not columns in the metadata. "
-                    + "CMT rejects the package with 'Missing Fields' if they are missing in the target environment." + PartialTableNote));
+                    + "CMT rejects the package with 'Missing Fields' if they are missing in the target environment." + PartialTableNote, entity.Source));
     }
 
     // Derived columns Dataverse adds and solutions leave out: a rollup's _state and _date, and a lookup's name, yomi name and type.
@@ -161,16 +156,15 @@ public sealed class CmtMetadataValidator
         return false;
     }
 
-    private static void ValidateFieldType(CmtSchemaEntity entity, CmtSchemaField field, AttributeMetadata column, List<ValidationResult> results)
+    private static void ValidateFieldType(CmtSchemaEntity entity, CmtSchemaField field, AttributeMetadata column, List<Diagnostic> results)
     {
         // A type outside what CMT imports (empty, capitalised, customer, lookup, the TALXIS file) is already reported by CmtDataSchemaValidator.
         // Columns CMT cannot carry (virtual, managed property, calendar rules) are exported as 'unknown', so any importable type is a mismatch.
         var expected = CmtFieldTypeMapper.ToCmtType(column) ?? CmtFieldTypes.Unknown;
         if (field.Type == null || !CmtFieldTypes.Importable.Contains(field.Type) || field.Type == expected) return;
 
-        results.Add(CmtFindings.Error(field, ValidationDiagnostics.CmtFieldTypeMismatch,
-            $"CMT data_schema.xml field '{entity.Name}.{field.Name}' is declared as '{field.Type}', but the column is {Describe(column)}, which CMT handles as '{expected}'. "
-            + "CMT rejects the package with 'Missing Fields'."));
+        results.Add(Diagnostic.Error(ValidationDiagnostics.CmtFieldTypeMismatch, $"CMT data_schema.xml field '{entity.Name}.{field.Name}' is declared as '{field.Type}', but the column is {Describe(column)}, which CMT handles as '{expected}'. "
+            + "CMT rejects the package with 'Missing Fields'.", field.Source));
     }
 
     // Owner and customer columns are read as lookups, so their AttributeType alone would say "Lookup" next to a rejected 'lookup'.
@@ -179,25 +173,23 @@ public sealed class CmtMetadataValidator
         : column.AttributeType.ToString();
 
     // Only a column closed to both create and update is reported: one open to either still takes the value on that path.
-    private static void ValidateWritable(CmtSchemaEntity entity, CmtSchemaField field, AttributeMetadata column, List<ValidationResult> results)
+    private static void ValidateWritable(CmtSchemaEntity entity, CmtSchemaField field, AttributeMetadata column, List<Diagnostic> results)
     {
         if (ComputedColumns.Contains(column))
         {
-            results.Add(CmtFindings.Warning(field, ValidationDiagnostics.CmtFieldNotWritable,
-                $"CMT data_schema.xml field '{entity.Name}.{field.Name}' is a column whose value Dataverse computes itself. "
-                + "The import goes on, but its values are dropped or recomputed without an error."));
+            results.Add(Diagnostic.Warning(ValidationDiagnostics.CmtFieldNotWritable, $"CMT data_schema.xml field '{entity.Name}.{field.Name}' is a column whose value Dataverse computes itself. "
+                + "The import goes on, but its values are dropped or recomputed without an error.", field.Source));
             return;
         }
 
         if (!ReadOnlyColumns.Contains(column) || AuditUsers.Contains(column.LogicalName)) return;
 
-        results.Add(CmtFindings.Warning(field, ValidationDiagnostics.CmtFieldNotWritable,
-            $"CMT data_schema.xml field '{entity.Name}.{field.Name}' is a column Dataverse does not let anyone set on create or update. "
-            + "The import goes on, but its values are dropped without an error."));
+        results.Add(Diagnostic.Warning(ValidationDiagnostics.CmtFieldNotWritable, $"CMT data_schema.xml field '{entity.Name}.{field.Name}' is a column Dataverse does not let anyone set on create or update. "
+            + "The import goes on, but its values are dropped without an error.", field.Source));
     }
 
     private static void ValidateLookupTargets(CmtSchemaEntity entity, CmtSchemaField field, AttributeMetadata column, EntityMetadata table, bool partial,
-        IReadOnlyList<RelationshipMetadata> relationships, List<ValidationResult> results)
+        IReadOnlyList<RelationshipMetadata> relationships, List<Diagnostic> results)
     {
         if (string.IsNullOrEmpty(field.LookupType) || field.LookupType == "*") return;
 
@@ -209,16 +201,16 @@ public sealed class CmtMetadataValidator
         var known = string.Join(", ", allowed.Select(a => $"'{a}'"));
         foreach (var target in field.LookupType!.Split('|').Select(t => t.Trim()).Where(t => t.Length > 0 && !allowed.Contains(t.ToLowerInvariant())))
         {
-            results.Add(CmtFindings.Warning(field, ValidationDiagnostics.CmtLookupTargetNotAllowed, complete
+            results.Add(Diagnostic.Warning(ValidationDiagnostics.CmtLookupTargetNotAllowed, complete
                 ? $"CMT data_schema.xml field '{entity.Name}.{field.Name}' lists lookupType '{target}', but the column can only point to {known}. Dataverse rejects a record whose lookup points there."
-                : $"CMT data_schema.xml field '{entity.Name}.{field.Name}' lists lookupType '{target}', but the metadata only knows the column to point to {known}." + PartialTableNote));
+                : $"CMT data_schema.xml field '{entity.Name}.{field.Name}' lists lookupType '{target}', but the metadata only knows the column to point to {known}." + PartialTableNote, field.Source));
         }
     }
 
     // One finding per field and missing table. A table the package imports itself is already reported as missing from the
     // metadata and will exist once the package runs; the system tables every export points to exist in every environment.
     private static void ValidateLookupEntities(CmtDataEntity dataEntity, CmtSchemaEntity entity, CmtDataSchema schema, WorkspaceEntityMetadataProvider tables,
-        CmtMetadataValidationOptions options, List<ValidationResult> results)
+        CmtMetadataValidationOptions options, List<Diagnostic> results)
     {
         var missing = dataEntity.Records.SelectMany(r => r.Fields)
             .Where(f => !string.IsNullOrEmpty(f.LookupEntity) && entity.FindField(f.Name) != null && !CmtSystemTables.Contains(f.LookupEntity!)
@@ -226,15 +218,14 @@ public sealed class CmtMetadataValidator
             .GroupBy(f => (f.Name, f.LookupEntity));
         foreach (var group in missing)
         {
-            results.Add(CmtFindings.Finding(options.IncompleteMetadataSeverity, group.First(), ValidationDiagnostics.CmtDataLookupEntityUnknown,
-                $"CMT data.xml field '{dataEntity.Name}.{group.Key.Name}' points to table '{group.Key.LookupEntity}' in {group.Count()} record(s), which is not a table in the metadata. "
-                + "Those lookups cannot be resolved, so the records fail or lose the lookup."));
+            results.Add(new Diagnostic(ValidationDiagnostics.CmtDataLookupEntityUnknown, options.IncompleteMetadataSeverity, $"CMT data.xml field '{dataEntity.Name}.{group.Key.Name}' points to table '{group.Key.LookupEntity}' in {group.Count()} record(s), which is not a table in the metadata. "
+                + "Those lookups cannot be resolved, so the records fail or lose the lookup.", group.First().Source));
         }
     }
 
     // One finding per field, listing the unknown values; values that are not integers are left to CmtPackageValidator's format rule.
     private static void ValidateOptionValues(CmtDataEntity dataEntity, CmtSchemaEntity entity, EntityMetadata table, WorkspaceEntityMetadataProvider tables, Workspace metadata,
-        List<ValidationResult> results)
+        List<Diagnostic> results)
     {
         var fields = dataEntity.Records.SelectMany(r => r.Fields).Where(f => !string.IsNullOrEmpty(f.Value)).GroupBy(f => f.Name, StringComparer.Ordinal);
         foreach (var group in fields)
@@ -250,9 +241,8 @@ public sealed class CmtMetadataValidator
 
             var distinct = unknown.SelectMany(x => x.values).Distinct().OrderBy(v => v).ToList();
             var values = string.Join(", ", distinct.Take(5).Select(v => $"'{v}'")) + (distinct.Count > 5 ? $" and {distinct.Count - 5} more" : string.Empty);
-            results.Add(CmtFindings.Warning(unknown[0].field, ValidationDiagnostics.CmtDataOptionValueUnknown,
-                $"CMT data.xml field '{dataEntity.Name}.{group.Key}' has option value(s) {values} in {unknown.Count} record(s) that the column's choice does not have in the metadata. "
-                + "Dataverse rejects those records."));
+            results.Add(Diagnostic.Warning(ValidationDiagnostics.CmtDataOptionValueUnknown, $"CMT data.xml field '{dataEntity.Name}.{group.Key}' has option value(s) {values} in {unknown.Count} record(s) that the column's choice does not have in the metadata. "
+                + "Dataverse rejects those records.", unknown[0].field.Source));
         }
     }
 
@@ -289,7 +279,7 @@ public sealed class CmtMetadataValidator
     }
 
     // CMT finds a many-to-many entry by its intersect table, only among the relationships whose first table (FirstEntityName) is the entity.
-    private static void ValidateManyToMany(CmtSchemaEntity entity, EntityMetadata table, bool partial, Workspace metadata, CmtMetadataValidationOptions options, List<ValidationResult> results)
+    private static void ValidateManyToMany(CmtSchemaEntity entity, EntityMetadata table, bool partial, Workspace metadata, CmtMetadataValidationOptions options, List<Diagnostic> results)
     {
         var manyToMany = Relationships(table, metadata).OfType<ManyToManyRelationshipMetadata>().ToList();
         foreach (var relationship in entity.Relationships.Where(r => r.IsManyToMany))
@@ -302,9 +292,8 @@ public sealed class CmtMetadataValidator
                 var expected = onTable.IntersectEntityName.ToLowerInvariant();
                 if (string.Equals(relationship.Name, expected, StringComparison.Ordinal)) continue;
 
-                results.Add(CmtFindings.Error(relationship, ValidationDiagnostics.CmtManyToManyNotInMetadata,
-                    $"CMT data_schema.xml relationship '{entity.Name}.{relationship.Name}' differs only in letter case from the intersect table '{expected}'. "
-                    + "CMT compares the name exactly and stops the import."));
+                results.Add(Diagnostic.Error(ValidationDiagnostics.CmtManyToManyNotInMetadata, $"CMT data_schema.xml relationship '{entity.Name}.{relationship.Name}' differs only in letter case from the intersect table '{expected}'. "
+                    + "CMT compares the name exactly and stops the import.", relationship.Source));
                 continue;
             }
 
@@ -312,9 +301,8 @@ public sealed class CmtMetadataValidator
             var named = matches.Count == 0 ? manyToMany.FirstOrDefault(m => SameName(m.SchemaName, relationship.Name)) : null;
             if (named != null)
             {
-                results.Add(CmtFindings.Error(relationship, ValidationDiagnostics.CmtManyToManyNotInMetadata,
-                    $"CMT data_schema.xml relationship '{entity.Name}.{relationship.Name}' is named after the many-to-many relationship, but CMT finds it by its intersect table, "
-                    + $"'{named.IntersectEntityName}'. CMT stops the import."));
+                results.Add(Diagnostic.Error(ValidationDiagnostics.CmtManyToManyNotInMetadata, $"CMT data_schema.xml relationship '{entity.Name}.{relationship.Name}' is named after the many-to-many relationship, but CMT finds it by its intersect table, "
+                    + $"'{named.IntersectEntityName}'. CMT stops the import.", relationship.Source));
                 continue;
             }
 
@@ -324,13 +312,12 @@ public sealed class CmtMetadataValidator
                 ? "is not a many-to-many relationship in the metadata"
                 : $"belongs to table '{Logical(found.Entity1LogicalName)}', the first table (FirstEntityName) of that many-to-many relationship; CMT reads it only there";
             var unknown = found == null && partial;
-            results.Add(CmtFindings.Finding(unknown ? options.IncompleteMetadataSeverity : ValidationSeverity.Error, relationship, ValidationDiagnostics.CmtManyToManyNotInMetadata,
-                $"CMT data_schema.xml relationship '{entity.Name}.{relationship.Name}' {reason}. CMT stops the import." + (unknown ? PartialTableNote : string.Empty)));
+            results.Add(new Diagnostic(ValidationDiagnostics.CmtManyToManyNotInMetadata, unknown ? options.IncompleteMetadataSeverity : DiagnosticSeverity.Error, $"CMT data_schema.xml relationship '{entity.Name}.{relationship.Name}' {reason}. CMT stops the import." + (unknown ? PartialTableNote : string.Empty), relationship.Source));
         }
     }
 
     // CMT does not check N:1 entries, so a stale one does not stop the import; it only misleads whoever reads the schema.
-    private static void ValidateManyToOne(CmtSchemaEntity entity, EntityMetadata table, bool partial, Workspace metadata, List<ValidationResult> results)
+    private static void ValidateManyToOne(CmtSchemaEntity entity, EntityMetadata table, bool partial, Workspace metadata, List<Diagnostic> results)
     {
         var manyToOne = Relationships(table, metadata).OfType<OneToManyRelationshipMetadata>().ToList();
         foreach (var relationship in entity.Relationships.Where(r => !r.IsManyToMany && !string.IsNullOrEmpty(r.Name)))
@@ -340,8 +327,7 @@ public sealed class CmtMetadataValidator
             if (problem == null) continue;
 
             var note = match == null && partial ? PartialTableNote : string.Empty;
-            results.Add(CmtFindings.Warning(relationship, ValidationDiagnostics.CmtRelationshipNotInMetadata,
-                $"CMT data_schema.xml relationship '{entity.Name}.{relationship.Name}' {problem}. CMT does not check N:1 entries, so the import goes on, but the entry may be out of date." + note));
+            results.Add(Diagnostic.Warning(ValidationDiagnostics.CmtRelationshipNotInMetadata, $"CMT data_schema.xml relationship '{entity.Name}.{relationship.Name}' {problem}. CMT does not check N:1 entries, so the import goes on, but the entry may be out of date." + note, relationship.Source));
         }
     }
 
@@ -377,12 +363,11 @@ public sealed class CmtMetadataValidator
 
     private static bool SameName(string? left, string? right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 
-    private static bool IsImportable(CmtSchemaEntity entity, EntityMetadata table, List<ValidationResult> results)
+    private static bool IsImportable(CmtSchemaEntity entity, EntityMetadata table, List<Diagnostic> results)
     {
         if (table.IsImportable != false || ImportableExceptions.Contains(Logical(table.LogicalName))) return true;
 
-        results.Add(CmtFindings.Error(entity, ValidationDiagnostics.CmtEntityNotInMetadata,
-            $"CMT data_schema.xml entity '{entity.Name}' is a table that does not accept data imports. CMT hides such tables and stops the import."));
+        results.Add(Diagnostic.Error(ValidationDiagnostics.CmtEntityNotInMetadata, $"CMT data_schema.xml entity '{entity.Name}' is a table that does not accept data imports. CMT hides such tables and stops the import.", entity.Source));
         return false;
     }
 }

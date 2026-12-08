@@ -38,16 +38,16 @@ public class SavedQueryValidationTests
 
         var findings = FindingsOnView(workspace.Path);
 
-        Assert.True(findings.Any(f => f.Severity == ValidationSeverity.Error && f.Line > 0), $"'{name}' was not reported as an error with a line number.");
+        Assert.True(findings.Any(f => f.Severity == DiagnosticSeverity.Error && f.Location?.Line > 0), $"'{name}' was not reported as an error with a line number.");
     }
 
     internal static void AssertNoFindings(string workspacePath) => Assert.Empty(FindingsOnView(workspacePath));
 
-    internal static List<ValidationResult> FindingsOnView(string workspacePath)
+    internal static List<Diagnostic> FindingsOnView(string workspacePath)
     {
         var viewPath = Path.GetFullPath(Path.Combine(workspacePath, SavedQueryFetchXmlTests.ViewPath));
-        return new WorkspaceValidator().ValidateDirectory(workspacePath).Results
-            .Where(r => r.FilePath != null && Path.GetFullPath(r.FilePath) == viewPath)
+        return new WorkspaceValidator().ValidateDirectory(workspacePath).Diagnostics
+            .Where(r => r.Location?.FilePath != null && Path.GetFullPath(r.Location.FilePath) == viewPath)
             .ToList();
     }
 }

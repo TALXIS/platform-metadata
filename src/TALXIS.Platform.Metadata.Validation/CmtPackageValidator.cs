@@ -19,9 +19,9 @@ public sealed class CmtPackageValidator
 
     /// <summary>Validates the data of a package against its schema; a package without data has nothing to check.</summary>
     /// <param name="package">The package to validate.</param>
-    public IReadOnlyList<ValidationResult> Validate(CmtPackage package)
+    public IReadOnlyList<Diagnostic> Validate(CmtPackage package)
     {
-        var results = new List<ValidationResult>();
+        var results = new List<Diagnostic>();
         if (package.Data == null) return results;
 
         ValidateTimestamp(package.Data, results);
@@ -32,10 +32,8 @@ public sealed class CmtPackageValidator
             {
                 var caseMatch = CmtFindings.CaseMatch(package.Schema.Entities.Select(e => e.Name), dataEntity.Name);
                 results.Add(caseMatch == null
-                    ? CmtFindings.Error(dataEntity, ValidationDiagnostics.CmtDataUndeclared,
-                        $"CMT data.xml entity '{dataEntity.Name}' ({Records(dataEntity.Records.Count)}) is not declared in data_schema.xml. CMT skips the entity.")
-                    : CmtFindings.Error(dataEntity, ValidationDiagnostics.CmtNameCaseMismatch,
-                        $"CMT data.xml entity '{dataEntity.Name}' is declared as '{caseMatch}' in data_schema.xml. CMT compares names case-sensitively and fails the import."));
+                    ? Diagnostic.Error(ValidationDiagnostics.CmtDataUndeclared, $"CMT data.xml entity '{dataEntity.Name}' ({Records(dataEntity.Records.Count)}) is not declared in data_schema.xml. CMT skips the entity.", dataEntity.Source)
+                    : Diagnostic.Error(ValidationDiagnostics.CmtNameCaseMismatch, $"CMT data.xml entity '{dataEntity.Name}' is declared as '{caseMatch}' in data_schema.xml. CMT compares names case-sensitively and fails the import.", dataEntity.Source));
                 continue;
             }
 
@@ -52,24 +50,22 @@ public sealed class CmtPackageValidator
     }
 
     // CMT parses the timestamp before importing anything.
-    private static void ValidateTimestamp(CmtData data, List<ValidationResult> results)
+    private static void ValidateTimestamp(CmtData data, List<Diagnostic> results)
     {
         if (data.Timestamp == null || DateTime.TryParse(data.Timestamp, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out _)) return;
 
-        results.Add(CmtFindings.Error(data, ValidationDiagnostics.CmtDataTimestampInvalid,
-            $"CMT data.xml timestamp '{data.Timestamp}' is not a valid date-time. CMT aborts the import."));
+        results.Add(Diagnostic.Error(ValidationDiagnostics.CmtDataTimestampInvalid, $"CMT data.xml timestamp '{data.Timestamp}' is not a valid date-time. CMT aborts the import.", data.Source));
     }
 
     // CMT creates a record under its primary-id field value; record@id only serves lookups and the second pass. A
     // stable configuration id therefore needs both to agree. One finding per entity and problem.
-    private static void ValidateRecordIdentity(CmtSchemaEntity schemaEntity, CmtDataEntity dataEntity, List<ValidationResult> results)
+    private static void ValidateRecordIdentity(CmtSchemaEntity schemaEntity, CmtDataEntity dataEntity, List<Diagnostic> results)
     {
         foreach (var duplicate in dataEntity.Records.GroupBy(r => r.Id).Where(g => g.Count() > 1))
         {
             var differing = DifferingFields(duplicate.ToList());
             var content = differing.Count == 0 ? "identical copies" : $"copies differ in {string.Join(", ", differing)}";
-            results.Add(CmtFindings.Error(duplicate.ElementAt(1), ValidationDiagnostics.CmtRecordIdentityInvalid,
-                $"CMT data.xml entity '{dataEntity.Name}' has {duplicate.Count()} records with id '{duplicate.Key}' ({content}). CMT imports each copy, but lookups to that id are skipped."));
+            results.Add(Diagnostic.Error(ValidationDiagnostics.CmtRecordIdentityInvalid, $"CMT data.xml entity '{dataEntity.Name}' has {duplicate.Count()} records with id '{duplicate.Key}' ({content}). CMT imports each copy, but lookups to that id are skipped.", duplicate.ElementAt(1).Source));
         }
 
         var idField = schemaEntity.PrimaryIdField;
@@ -83,23 +79,22 @@ public sealed class CmtPackageValidator
         {
             var (severity, problem, consequence) = group.Key;
             var first = group.First().Record;
-            results.Add(CmtFindings.Finding(severity, first, ValidationDiagnostics.CmtRecordIdentityInvalid,
-                $"CMT data.xml entity '{dataEntity.Name}' has {Records(group.Count())} {problem}, starting with '{first.Id}'. {consequence}."));
+            results.Add(new Diagnostic(ValidationDiagnostics.CmtRecordIdentityInvalid, severity, $"CMT data.xml entity '{dataEntity.Name}' has {Records(group.Count())} {problem}, starting with '{first.Id}'. {consequence}.", first.Source));
         }
     }
 
-    private static (ValidationSeverity Severity, string Problem, string Consequence)? IdentityProblem(CmtDataRecord record, string idField)
+    private static (DiagnosticSeverity Severity, string Problem, string Consequence)? IdentityProblem(CmtDataRecord record, string idField)
     {
         var field = record.Fields.FirstOrDefault(f => string.Equals(f.Name, idField, StringComparison.Ordinal));
-        if (field == null) return (ValidationSeverity.Warning, $"without a '{idField}' field", "CMT creates them under a new id");
+        if (field == null) return (DiagnosticSeverity.Warning, $"without a '{idField}' field", "CMT creates them under a new id");
         if (IsTemplate(field.Value)) return null;
-        if (string.IsNullOrEmpty(field.Value)) return (ValidationSeverity.Error, $"with an empty '{idField}' value", "CMT creates them under a new id");
-        if (!Guid.TryParse(field.Value, out var id)) return (ValidationSeverity.Error, $"with a '{idField}' value that is not a GUID", "CMT creates them under a new id");
-        return id == record.Id ? null : (ValidationSeverity.Error, $"with a '{idField}' value that differs from the record id", "CMT creates them under the field value");
+        if (string.IsNullOrEmpty(field.Value)) return (DiagnosticSeverity.Error, $"with an empty '{idField}' value", "CMT creates them under a new id");
+        if (!Guid.TryParse(field.Value, out var id)) return (DiagnosticSeverity.Error, $"with a '{idField}' value that is not a GUID", "CMT creates them under a new id");
+        return id == record.Id ? null : (DiagnosticSeverity.Error, $"with a '{idField}' value that differs from the record id", "CMT creates them under the field value");
     }
 
     // One finding per entity and field, not per record, so a large package stays readable.
-    private static void ValidateFields(CmtSchemaEntity schemaEntity, CmtDataEntity dataEntity, List<ValidationResult> results)
+    private static void ValidateFields(CmtSchemaEntity schemaEntity, CmtDataEntity dataEntity, List<Diagnostic> results)
     {
         var declared = new HashSet<string>(schemaEntity.Fields.Select(f => f.Name), StringComparer.Ordinal);
         var undeclared = dataEntity.Records.SelectMany(r => r.Fields).Where(f => !declared.Contains(f.Name));
@@ -108,15 +103,13 @@ public sealed class CmtPackageValidator
         {
             var caseMatch = CmtFindings.CaseMatch(schemaEntity.Fields.Select(f => f.Name), group.Key);
             results.Add(caseMatch == null
-                ? CmtFindings.Error(group.First(), ValidationDiagnostics.CmtDataUndeclared,
-                    $"CMT data.xml field '{dataEntity.Name}.{group.Key}' ({Records(group.Count())}) is not declared in data_schema.xml. CMT drops the values.")
-                : CmtFindings.Warning(group.First(), ValidationDiagnostics.CmtNameCaseMismatch,
-                    $"CMT data.xml field '{dataEntity.Name}.{group.Key}' ({Records(group.Count())}) is declared as '{caseMatch}' in data_schema.xml. CMT compares names case-sensitively and drops the values."));
+                ? Diagnostic.Error(ValidationDiagnostics.CmtDataUndeclared, $"CMT data.xml field '{dataEntity.Name}.{group.Key}' ({Records(group.Count())}) is not declared in data_schema.xml. CMT drops the values.", group.First().Source)
+                : Diagnostic.Warning(ValidationDiagnostics.CmtNameCaseMismatch, $"CMT data.xml field '{dataEntity.Name}.{group.Key}' ({Records(group.Count())}) is declared as '{caseMatch}' in data_schema.xml. CMT compares names case-sensitively and drops the values.", group.First().Source));
         }
     }
 
     // Lookups may point outside the package, so an unknown target is a warning; a case-only match fails the record.
-    private static void ValidateLookupTargets(CmtDataSchema schema, CmtDataEntity dataEntity, List<ValidationResult> results)
+    private static void ValidateLookupTargets(CmtDataSchema schema, CmtDataEntity dataEntity, List<Diagnostic> results)
     {
         var unknown = dataEntity.Records.SelectMany(r => r.Fields)
             .Where(f => !string.IsNullOrEmpty(f.LookupEntity) && schema.FindEntity(f.LookupEntity!) == null && !CmtSystemTables.Names.Contains(f.LookupEntity!));
@@ -126,16 +119,14 @@ public sealed class CmtPackageValidator
             var first = group.First();
             var caseMatch = CmtFindings.CaseMatch(schema.Entities.Select(e => e.Name), first.LookupEntity!);
             results.Add(caseMatch == null
-                ? CmtFindings.Warning(first, ValidationDiagnostics.CmtDataLookupEntityUndeclared,
-                    $"CMT data.xml field '{dataEntity.Name}.{first.Name}' ({Records(group.Count())}) points to entity '{first.LookupEntity}', which the package does not declare. The records must already exist in the target environment.")
-                : CmtFindings.Error(first, ValidationDiagnostics.CmtNameCaseMismatch,
-                    $"CMT data.xml field '{dataEntity.Name}.{first.Name}' ({Records(group.Count())}) points to entity '{first.LookupEntity}', which the package declares as '{caseMatch}'. CMT compares names case-sensitively and fails to insert those records."));
+                ? Diagnostic.Warning(ValidationDiagnostics.CmtDataLookupEntityUndeclared, $"CMT data.xml field '{dataEntity.Name}.{first.Name}' ({Records(group.Count())}) points to entity '{first.LookupEntity}', which the package does not declare. The records must already exist in the target environment.", first.Source)
+                : Diagnostic.Error(ValidationDiagnostics.CmtNameCaseMismatch, $"CMT data.xml field '{dataEntity.Name}.{first.Name}' ({Records(group.Count())}) points to entity '{first.LookupEntity}', which the package declares as '{caseMatch}'. CMT compares names case-sensitively and fails to insert those records.", first.Source));
         }
     }
 
     // CMT resolves a lookup through lookupentity and lookupentityname from data.xml and silently skips it when either is
     // missing or names the wrong table. One finding per entity, field and problem.
-    private static void ValidateLookups(CmtSchemaEntity schemaEntity, CmtDataEntity dataEntity, List<ValidationResult> results)
+    private static void ValidateLookups(CmtSchemaEntity schemaEntity, CmtDataEntity dataEntity, List<Diagnostic> results)
     {
         var problems = new List<(CmtDataField Field, string Problem)>();
         foreach (var field in dataEntity.Records.SelectMany(r => r.Fields).Where(f => !string.IsNullOrEmpty(f.Value)))
@@ -149,8 +140,7 @@ public sealed class CmtPackageValidator
 
         foreach (var group in problems.GroupBy(p => (p.Field.Name, p.Problem)))
         {
-            results.Add(CmtFindings.Warning(group.First().Field, ValidationDiagnostics.CmtDataLookupIncomplete,
-                $"CMT data.xml field '{dataEntity.Name}.{group.Key.Name}' ({Records(group.Count())}) {group.Key.Problem}. CMT skips the lookup without failing the import."));
+            results.Add(Diagnostic.Warning(ValidationDiagnostics.CmtDataLookupIncomplete, $"CMT data.xml field '{dataEntity.Name}.{group.Key.Name}' ({Records(group.Count())}) {group.Key.Problem}. CMT skips the lookup without failing the import.", group.First().Field.Source));
         }
     }
 
@@ -167,7 +157,7 @@ public sealed class CmtPackageValidator
 
     // CMT parses values per schema type and silently drops, zeroes or misreads what it cannot parse. One finding per
     // entity and field; the primary id is TXM017's.
-    private static void ValidateValues(CmtSchemaEntity schemaEntity, CmtDataEntity dataEntity, List<ValidationResult> results)
+    private static void ValidateValues(CmtSchemaEntity schemaEntity, CmtDataEntity dataEntity, List<Diagnostic> results)
     {
         // Temporary: tolerates packages for the TALXIS importer; remove when that importer is retired.
         if (schemaEntity.RenderLiquid == true) return;
@@ -185,9 +175,8 @@ public sealed class CmtPackageValidator
         foreach (var group in invalid.GroupBy(p => p.Field.Name, StringComparer.Ordinal))
         {
             var (first, type) = group.First();
-            results.Add(CmtFindings.Warning(first, ValidationDiagnostics.CmtDataValueInvalid,
-                $"CMT data.xml field '{dataEntity.Name}.{group.Key}' ({Records(group.Count())}) has a value CMT cannot reliably read as {type}, starting with '{first.Value}'. "
-                + ValueConsequence(type, first.Value!)));
+            results.Add(Diagnostic.Warning(ValidationDiagnostics.CmtDataValueInvalid, $"CMT data.xml field '{dataEntity.Name}.{group.Key}' ({Records(group.Count())}) has a value CMT cannot reliably read as {type}, starting with '{first.Value}'. "
+                + ValueConsequence(type, first.Value!), first.Source));
         }
     }
 
@@ -200,7 +189,7 @@ public sealed class CmtPackageValidator
 
     // CMT matches existing records on the updateCompare fields, or on the primary name when there are none. Records that
     // share those values all match the same existing record on re-import, so it is updated repeatedly and the others never land.
-    private static void ValidateMatchKeys(CmtSchemaEntity schemaEntity, CmtDataEntity dataEntity, List<ValidationResult> results)
+    private static void ValidateMatchKeys(CmtSchemaEntity schemaEntity, CmtDataEntity dataEntity, List<Diagnostic> results)
     {
         // Temporary: tolerates packages for the TALXIS importer; remove when that importer is retired.
         if (schemaEntity.RenderLiquid == true) return;
@@ -219,13 +208,12 @@ public sealed class CmtPackageValidator
 
         foreach (var group in keyed.GroupBy(k => k.Key, StringComparer.Ordinal).Where(g => g.Count() > 1))
         {
-            results.Add(CmtFindings.Warning(group.ElementAt(1).Record, ValidationDiagnostics.CmtDataDuplicateMatchKey,
-                $"CMT data.xml entity '{dataEntity.Name}' has {group.Count()} records with {string.Join(", ", keyFields)} '{group.Key}'. "
-                + "CMT matches records on these values, so on re-import they all update the same existing record. Make the values unique."));
+            results.Add(Diagnostic.Warning(ValidationDiagnostics.CmtDataDuplicateMatchKey, $"CMT data.xml entity '{dataEntity.Name}' has {group.Count()} records with {string.Join(", ", keyFields)} '{group.Key}'. "
+                + "CMT matches records on these values, so on re-import they all update the same existing record. Make the values unique.", group.ElementAt(1).Record.Source));
         }
     }
 
-    private static void ValidateManyToMany(CmtDataSchema schema, CmtSchemaEntity schemaEntity, CmtDataEntity dataEntity, List<ValidationResult> results)
+    private static void ValidateManyToMany(CmtDataSchema schema, CmtSchemaEntity schemaEntity, CmtDataEntity dataEntity, List<Diagnostic> results)
     {
         var declared = schemaEntity.Relationships.Where(r => r.IsManyToMany).Select(r => r.Name).ToList();
         var declaredSet = new HashSet<string>(declared, StringComparer.Ordinal);
@@ -237,10 +225,8 @@ public sealed class CmtPackageValidator
             {
                 var caseMatch = CmtFindings.CaseMatch(declared, group.Key);
                 results.Add(caseMatch == null
-                    ? CmtFindings.Error(first, ValidationDiagnostics.CmtDataManyToManyUndeclared,
-                        $"CMT data.xml many-to-many relationship '{dataEntity.Name}/{group.Key}' is not declared on that entity in data_schema.xml. CMT fails the import after the records are created.")
-                    : CmtFindings.Error(first, ValidationDiagnostics.CmtNameCaseMismatch,
-                        $"CMT data.xml many-to-many relationship '{dataEntity.Name}/{group.Key}' is declared as '{caseMatch}' in data_schema.xml. CMT compares names case-sensitively and fails the import after the records are created."));
+                    ? Diagnostic.Error(ValidationDiagnostics.CmtDataManyToManyUndeclared, $"CMT data.xml many-to-many relationship '{dataEntity.Name}/{group.Key}' is not declared on that entity in data_schema.xml. CMT fails the import after the records are created.", first.Source)
+                    : Diagnostic.Error(ValidationDiagnostics.CmtNameCaseMismatch, $"CMT data.xml many-to-many relationship '{dataEntity.Name}/{group.Key}' is declared as '{caseMatch}' in data_schema.xml. CMT compares names case-sensitively and fails the import after the records are created.", first.Source));
             }
 
             // Each association names its own target, so check every distinct target and id field, not only the first.
@@ -254,10 +240,8 @@ public sealed class CmtPackageValidator
                 {
                     var caseMatch = CmtFindings.CaseMatch(schema.Entities.Select(e => e.Name), byTarget.Key);
                     results.Add(caseMatch == null
-                        ? CmtFindings.Warning(association, ValidationDiagnostics.CmtDataManyToManyUndeclared,
-                            $"CMT data.xml many-to-many relationship '{dataEntity.Name}/{group.Key}' targets entity '{byTarget.Key}', which the package does not declare. The records must already exist in the target environment.")
-                        : CmtFindings.Warning(association, ValidationDiagnostics.CmtNameCaseMismatch,
-                            $"CMT data.xml many-to-many relationship '{dataEntity.Name}/{group.Key}' targets entity '{byTarget.Key}', which the package declares as '{caseMatch}'. CMT compares names case-sensitively and will not find the targets."));
+                        ? Diagnostic.Warning(ValidationDiagnostics.CmtDataManyToManyUndeclared, $"CMT data.xml many-to-many relationship '{dataEntity.Name}/{group.Key}' targets entity '{byTarget.Key}', which the package does not declare. The records must already exist in the target environment.", association.Source)
+                        : Diagnostic.Warning(ValidationDiagnostics.CmtNameCaseMismatch, $"CMT data.xml many-to-many relationship '{dataEntity.Name}/{group.Key}' targets entity '{byTarget.Key}', which the package declares as '{caseMatch}'. CMT compares names case-sensitively and will not find the targets.", association.Source));
                     continue;
                 }
 
@@ -269,8 +253,7 @@ public sealed class CmtPackageValidator
                     .Select(g => g.First());
                 foreach (var wrongIdField in wrongIdFields)
                 {
-                    results.Add(CmtFindings.Error(wrongIdField, ValidationDiagnostics.CmtDataManyToManyTargetIdFieldInvalid,
-                        $"CMT data.xml many-to-many relationship '{dataEntity.Name}/{group.Key}' has targetentitynameidfield '{wrongIdField.TargetEntityNameIdField}', but target entity '{target.Name}' has primaryidfield '{target.PrimaryIdField}'. CMT fails the association."));
+                    results.Add(Diagnostic.Error(ValidationDiagnostics.CmtDataManyToManyTargetIdFieldInvalid, $"CMT data.xml many-to-many relationship '{dataEntity.Name}/{group.Key}' has targetentitynameidfield '{wrongIdField.TargetEntityNameIdField}', but target entity '{target.Name}' has primaryidfield '{target.PrimaryIdField}'. CMT fails the association.", wrongIdField.Source));
                 }
             }
         }

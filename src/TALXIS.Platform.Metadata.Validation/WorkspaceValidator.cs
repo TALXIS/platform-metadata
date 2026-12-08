@@ -4,129 +4,49 @@ using TALXIS.Platform.Metadata.Serialization.Xml;
 namespace TALXIS.Platform.Metadata.Validation;
 
 /// <summary>
-/// Unified validation entry point for a whole workspace. Discovers every solution root,
-/// runs <see cref="SolutionValidator"/> on each, then adds the checks that only make sense
-/// across solutions: cross-solution duplicate GUIDs, files outside any solution root, and
-/// the combined workspace model.
+/// Unified validation entry point for a whole workspace. Discovers every solution root, runs the file checks once over
+/// the whole tree, checks each solution's model, then adds the checks that only make sense across solutions:
+/// cross-solution duplicate GUIDs, relationships whose columns another solution defines, and the combined model.
 /// </summary>
 public sealed class WorkspaceValidator
 {
+    private readonly SourceFileChecks _files = new();
+
     /// <summary>
-    /// Runs all validation checks on a solution workspace directory:
-    /// per-solution checks (XSD, saved query FetchXML, JSON, GUIDs, model rules) plus cross-solution checks.
+    /// Runs all validation checks on a solution workspace directory.
     /// </summary>
     /// <param name="workspacePath">Path to the unpacked SolutionPackager workspace.</param>
     /// <returns>A validation report containing all findings and the loaded workspace when loading succeeded.</returns>
     public WorkspaceValidationReport ValidateDirectory(string workspacePath)
     {
-        var results = new List<ValidationResult>();
+        var results = new List<Diagnostic>();
 
         if (!Directory.Exists(workspacePath))
         {
-            results.Add(new ValidationResult(ValidationSeverity.Error,
-                $"Directory not found: {workspacePath}", null, null, null) { Stage = ValidationStage.Workspace });
-
-            return BuildReport(results, null);
+            results.Add(Diagnostic.Error(ReadDiagnosticCodes.PathNotFound, $"Directory not found: {workspacePath}", new SourceLocation(workspacePath)));
+            return new WorkspaceValidationReport(results, null);
         }
 
         var solutionRoots = DiscoverSolutionRoots(workspacePath);
-        var workspaceIsSingleRoot = solutionRoots.Count == 0;
-        if (workspaceIsSingleRoot)
+        if (solutionRoots.Count == 0)
             solutionRoots = new[] { workspacePath };
 
-        var solutionValidator = new SolutionValidator();
+        _files.Run(workspacePath, solutionRoots, results);
 
-        // File-level checks per solution root, then files outside any root, so every file is
-        // visited exactly once. Duplicate GUID detection stays workspace-wide: its component
-        // identity rules already tell cross-solution layering apart from real duplicates.
-        foreach (var root in solutionRoots)
-            solutionValidator.CollectFileContentFindings(root, results);
-
-        if (!workspaceIsSingleRoot)
-        {
-            // Enumerated files and discovered roots share the workspacePath base, so ordinal
-            // prefix comparison is exact on every platform.
-            var rootPrefixes = solutionRoots
-                .Select(root => Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar)
-                .ToArray();
-
-            solutionValidator.CollectFileContentFindingsOutsideSolutions(workspacePath, results,
-                file =>
-                {
-                    var fullFile = Path.GetFullPath(file);
-                    return !rootPrefixes.Any(prefix => fullFile.StartsWith(prefix, StringComparison.Ordinal));
-                });
-        }
-
-        results.AddRange(SolutionValidator.WithStage(
-            new GuidValidator().ValidateDirectory(workspacePath), ValidationStage.DuplicateGuid));
-
-        CollectCmtDataSchemaFindings(workspacePath, results);
-
-        var loaded = new List<(string Root, Workspace? Workspace)>();
-        foreach (var root in solutionRoots)
-            loaded.Add((root, SolutionValidator.TryLoad(root, results)));
-
+        var loaded = solutionRoots.Select(root => (Root: root, Workspace: ModelChecks.TryLoad(root, results))).ToList();
         foreach (var (root, solution) in loaded)
         {
             if (solution != null)
-                solutionValidator.CollectModelFindingsSafe(solution, results, root);
+                ModelChecks.Run(solution, root, results);
         }
 
         CollectRelationshipFindings(loaded, results);
 
-        var workspace = BuildCombinedWorkspace(workspacePath, solutionRoots, loaded, results);
-        return BuildReport(results, workspace);
+        var workspace = Combine(workspacePath, loaded, results);
+        return new WorkspaceValidationReport(results, workspace);
     }
 
-    /// <summary>
-    /// CMT data schema rules over every XML file in the workspace. CMT packages live next to
-    /// solutions (in PD package projects), so this runs workspace-wide rather than per solution
-    /// root; the validator itself skips files that are not CMT data schemas.
-    /// </summary>
-    private static void CollectCmtDataSchemaFindings(string workspacePath, List<ValidationResult> results)
-    {
-        var cmtValidator = new CmtDataSchemaValidator();
-        var packageValidator = new CmtPackageValidator();
-        foreach (var file in WorkspaceFiles.Enumerate(workspacePath, "*.xml"))
-        {
-            if (WorkspaceFiles.IsWebResourcePayload(file)) continue;
-            results.AddRange(SolutionValidator.WithStage(cmtValidator.ValidateFile(file), ValidationStage.CmtData));
-
-            if (!string.Equals(Path.GetFileName(file), CmtPackageLayout.SchemaFileName, StringComparison.OrdinalIgnoreCase)) continue;
-
-            // Load errors are left to the XSD stage, which already reports malformed files.
-            var packageDirectory = Path.GetDirectoryName(file)!;
-            var package = new CmtPackageXmlReader().LoadDirectory(packageDirectory);
-            if (package.Data == null || package.LoadErrors.Count > 0) continue;
-            results.AddRange(SolutionValidator.WithStage(packageValidator.Validate(package), ValidationStage.CmtData));
-            CollectCmtFilePayloadFindings(package, packageDirectory, results);
-        }
-    }
-
-    // Needs the package folder, so it lives here rather than in the I/O-free CmtPackageValidator. CMT reads a filedata
-    // value's payload from files/<value>.bin; without it the record fails to import while the import still succeeds.
-    private static void CollectCmtFilePayloadFindings(CmtPackage package, string packageDirectory, List<ValidationResult> results)
-    {
-        foreach (var dataEntity in package.Data!.Entities)
-        {
-            var schemaEntity = package.Schema.FindEntity(dataEntity.Name);
-            if (schemaEntity == null) continue;
-
-            foreach (var field in dataEntity.Records.SelectMany(r => r.Fields))
-            {
-                if (string.IsNullOrEmpty(field.Value) || schemaEntity.FindField(field.Name)?.Type != CmtFieldTypes.FileData) continue;
-                // The value is a file name segment; one with separators or other invalid characters (../x) counts as missing.
-                if (field.Value!.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
-                    && File.Exists(Path.Combine(packageDirectory, CmtPackageLayout.FilesDirectory, field.Value + ".bin"))) continue;
-
-                results.Add(CmtFindings.Warning(field, ValidationDiagnostics.CmtDataFilePayloadMissing,
-                    $"CMT data.xml field '{dataEntity.Name}.{field.Name}' references file '{field.Value}', but {CmtPackageLayout.FilesDirectory}/{field.Value}.bin is missing. CMT fails that record's import without failing the package.") with { Stage = ValidationStage.CmtData });
-            }
-        }
-    }
-
-    private static void CollectRelationshipFindings(List<(string Root, Workspace? Workspace)> loaded, List<ValidationResult> results)
+    private static void CollectRelationshipFindings(List<(string Root, Workspace? Workspace)> loaded, List<Diagnostic> results)
     {
         var workspaceColumns = BuildWorkspaceColumnSet(loaded.Select(l => l.Workspace).OfType<Workspace>());
 
@@ -136,39 +56,27 @@ public sealed class WorkspaceValidator
 
             try
             {
-                results.AddRange(SolutionValidator.WithStage(
-                    new RelationshipValidator().Validate(solution, workspaceColumns), ValidationStage.Relationship));
+                results.AddRange(new RelationshipValidator().Validate(solution, workspaceColumns));
             }
             catch (Exception ex)
             {
-                results.Add(new ValidationResult(
-                    ValidationSeverity.Error,
-                    $"Failed to load workspace into model: {ex.Message}",
-                    root, null, null) { Stage = ValidationStage.ModelLoad });
+                results.Add(ModelChecks.Failed(ex, root));
             }
         }
     }
 
-    private static Workspace? BuildCombinedWorkspace(
-        string workspacePath,
-        IReadOnlyList<string> solutionRoots,
-        List<(string Root, Workspace? Workspace)> loaded,
-        List<ValidationResult> results)
+    private static Workspace? Combine(string workspacePath, List<(string Root, Workspace? Workspace)> loaded, List<Diagnostic> results)
     {
         if (loaded.Any(l => l.Workspace == null)) return null;
         if (loaded.Count == 1) return loaded[0].Workspace;
 
         try
         {
-            return new XmlWorkspaceReader().LoadMany(
-                solutionRoots.Select((path, index) => new SolutionWorkspaceSource(path, index)));
+            return XmlWorkspaceReader.Combine(loaded.Select((l, index) => (new SolutionWorkspaceSource(l.Root, index), l.Workspace!)));
         }
         catch (Exception ex)
         {
-            results.Add(new ValidationResult(
-                ValidationSeverity.Error,
-                $"Failed to load workspace into model: {ex.Message}",
-                workspacePath, null, null) { Stage = ValidationStage.ModelLoad });
+            results.Add(ModelChecks.Failed(ex, workspacePath));
             return null;
         }
     }
@@ -181,14 +89,6 @@ public sealed class WorkspaceValidator
                 foreach (var attribute in entity.Attributes)
                     columns.Add($"{entity.LogicalName}|{attribute.LogicalName}");
         return columns;
-    }
-
-    internal static WorkspaceValidationReport BuildReport(IEnumerable<ValidationResult> results, Workspace? workspace)
-    {
-        var labeled = results
-            .Select(r => r with { Message = $"[{r.Stage.Label()}] {r.Message}" })
-            .ToList();
-        return new WorkspaceValidationReport(labeled, workspace);
     }
 
     private static IReadOnlyList<string> DiscoverSolutionRoots(string workspacePath)
@@ -205,7 +105,7 @@ public sealed class WorkspaceValidator
             var dir = pending.Pop();
             foreach (var child in Directory.EnumerateDirectories(dir))
             {
-                if (WorkspaceFiles.IgnoredDirectories.Contains(Path.GetFileName(child)))
+                if (SourceFiles.IgnoredDirectories.Contains(Path.GetFileName(child)))
                     continue;
 
                 if (File.Exists(Path.Combine(child, "Other", "Solution.xml")))
@@ -227,7 +127,7 @@ public sealed class WorkspaceValidationReport
     /// <summary>
     /// Gets the individual validation findings.
     /// </summary>
-    public IReadOnlyList<ValidationResult> Results { get; }
+    public IReadOnlyList<Diagnostic> Diagnostics { get; }
 
     /// <summary>
     /// Gets the loaded workspace when model loading succeeded; otherwise <see langword="null"/>.
@@ -237,12 +137,12 @@ public sealed class WorkspaceValidationReport
     /// <summary>
     /// Gets the number of error-level findings.
     /// </summary>
-    public int ErrorCount => Results.Count(r => r.Severity == ValidationSeverity.Error);
+    public int ErrorCount => Diagnostics.Count(r => r.Severity == DiagnosticSeverity.Error);
 
     /// <summary>
     /// Gets the number of warning-level findings.
     /// </summary>
-    public int WarningCount => Results.Count(r => r.Severity == ValidationSeverity.Warning);
+    public int WarningCount => Diagnostics.Count(r => r.Severity == DiagnosticSeverity.Warning);
 
     /// <summary>
     /// Summary of components loaded into the model (null if loading failed).
@@ -254,9 +154,9 @@ public sealed class WorkspaceValidationReport
     /// </summary>
     /// <param name="results">Validation results produced by the run.</param>
     /// <param name="workspace">Loaded workspace, or <see langword="null"/> when model loading failed.</param>
-    public WorkspaceValidationReport(IReadOnlyList<ValidationResult> results, Workspace? workspace)
+    public WorkspaceValidationReport(IReadOnlyList<Diagnostic> diagnostics, Workspace? workspace)
     {
-        Results = results;
+        Diagnostics = diagnostics;
         Workspace = workspace;
         if (workspace != null)
         {

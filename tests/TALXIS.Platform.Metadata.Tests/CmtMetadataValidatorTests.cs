@@ -30,8 +30,7 @@ public class CmtMetadataValidatorTests
         var finding = Assert.Single(new CmtMetadataValidator().Validate(Package("account", "talxis_contracts"), Metadata(Table("account"), Table("talxis_contract"))));
 
         Assert.Equal(ValidationDiagnostics.CmtEntityNotInMetadata, finding.Code);
-        Assert.Equal(ValidationSeverity.Error, finding.Severity);
-        Assert.Equal(ValidationStage.CmtData, finding.Stage);
+        Assert.Equal(DiagnosticSeverity.Error, finding.Severity);
         Assert.Contains("'talxis_contracts'", finding.Message);
         Assert.Contains("if the target environment does not have it", finding.Message);
     }
@@ -48,11 +47,11 @@ public class CmtMetadataValidatorTests
     [Fact]
     public void TableMissingFromPartialMetadata_CanBeLoweredToAWarning()
     {
-        var options = new CmtMetadataValidationOptions { IncompleteMetadataSeverity = ValidationSeverity.Warning };
+        var options = new CmtMetadataValidationOptions { IncompleteMetadataSeverity = DiagnosticSeverity.Warning };
 
         var finding = Assert.Single(new CmtMetadataValidator().Validate(Package("account", "talxis_contract"), Metadata(Table("talxis_contract")), options));
 
-        Assert.Equal(ValidationSeverity.Warning, finding.Severity);
+        Assert.Equal(DiagnosticSeverity.Warning, finding.Severity);
     }
 
     [Theory]
@@ -66,7 +65,7 @@ public class CmtMetadataValidatorTests
 
         var findings = new CmtMetadataValidator().Validate(Package(table), metadata);
 
-        Assert.Equal(reported, findings.Any(r => r.Code == ValidationDiagnostics.CmtEntityNotInMetadata && r.Severity == ValidationSeverity.Error));
+        Assert.Equal(reported, findings.Any(r => r.Code == ValidationDiagnostics.CmtEntityNotInMetadata && r.Severity == DiagnosticSeverity.Error));
     }
 
     [Fact]
@@ -94,7 +93,7 @@ public class CmtMetadataValidatorTests
 
         var findings = new CmtMetadataValidator().Validate(package, Metadata(table));
 
-        Assert.Equal(reported, findings.Any(r => r.Code == ValidationDiagnostics.CmtFieldNotInMetadata && r.Severity == ValidationSeverity.Error && r.Message.Contains($"'talxis_contract.{field}'")));
+        Assert.Equal(reported, findings.Any(r => r.Code == ValidationDiagnostics.CmtFieldNotInMetadata && r.Severity == DiagnosticSeverity.Error && r.Message.Contains($"'talxis_contract.{field}'")));
     }
 
     [Theory]
@@ -164,7 +163,7 @@ public class CmtMetadataValidatorTests
     {
         var findings = ValidateField(new StringAttributeMetadata { LogicalName = "talxis_note" }, declared);
 
-        Assert.Equal(reported, findings.Any(r => r.Code == ValidationDiagnostics.CmtFieldTypeMismatch && r.Severity == ValidationSeverity.Error));
+        Assert.Equal(reported, findings.Any(r => r.Code == ValidationDiagnostics.CmtFieldTypeMismatch && r.Severity == DiagnosticSeverity.Error));
     }
 
     [Theory]
@@ -220,7 +219,7 @@ public class CmtMetadataValidatorTests
 
         var findings = new CmtMetadataValidator().Validate(package, metadata);
 
-        Assert.Equal(reported, findings.Any(r => r.Code == ValidationDiagnostics.CmtManyToManyNotInMetadata && r.Severity == ValidationSeverity.Error));
+        Assert.Equal(reported, findings.Any(r => r.Code == ValidationDiagnostics.CmtManyToManyNotInMetadata && r.Severity == DiagnosticSeverity.Error));
     }
 
     [Theory]
@@ -256,11 +255,11 @@ public class CmtMetadataValidatorTests
         {
             SchemaName = "talxis_contract_account_rel", Entity1LogicalName = "talxis_contract", Entity2LogicalName = "account", IntersectEntityName = "talxis_contract_account"
         });
-        var options = new CmtMetadataValidationOptions { IncompleteMetadataSeverity = ValidationSeverity.Warning };
+        var options = new CmtMetadataValidationOptions { IncompleteMetadataSeverity = DiagnosticSeverity.Warning };
 
         var finding = Assert.Single(new CmtMetadataValidator().Validate(package, metadata, options), r => r.Code == ValidationDiagnostics.CmtManyToManyNotInMetadata);
 
-        Assert.Equal(ValidationSeverity.Error, finding.Severity);
+        Assert.Equal(DiagnosticSeverity.Error, finding.Severity);
         Assert.Contains("belongs to table 'talxis_contract'", finding.Message);
         Assert.DoesNotContain("only partly in the metadata", finding.Message);
     }
@@ -279,11 +278,11 @@ public class CmtMetadataValidatorTests
             SchemaName = "ntg_talxis_pricelistheader_talxis_contract", Entity1LogicalName = "talxis_pricelistheader", Entity2LogicalName = "talxis_contract",
             IntersectEntityName = "ntg_talxis_contract_talxis_pricelistheader"
         });
-        var options = new CmtMetadataValidationOptions { IncompleteMetadataSeverity = ValidationSeverity.Warning };
+        var options = new CmtMetadataValidationOptions { IncompleteMetadataSeverity = DiagnosticSeverity.Warning };
 
         var finding = Assert.Single(new CmtMetadataValidator().Validate(package, metadata, options), r => r.Code == ValidationDiagnostics.CmtManyToManyNotInMetadata);
 
-        Assert.Equal(ValidationSeverity.Error, finding.Severity);
+        Assert.Equal(DiagnosticSeverity.Error, finding.Severity);
         Assert.Contains("'ntg_talxis_contract_talxis_pricelistheader'", finding.Message);
     }
 
@@ -305,7 +304,7 @@ public class CmtMetadataValidatorTests
             .Where(r => r.Code == ValidationDiagnostics.CmtPrimaryFieldMismatch).ToList();
 
         Assert.Equal(expected, findings.Count);
-        Assert.All(findings, r => Assert.Equal(ValidationSeverity.Warning, r.Severity));
+        Assert.All(findings, r => Assert.Equal(DiagnosticSeverity.Warning, r.Severity));
     }
 
     [Fact]
@@ -351,7 +350,7 @@ public class CmtMetadataValidatorTests
         var findings = new CmtMetadataValidator().Validate(package, metadata).Where(r => r.Code == ValidationDiagnostics.CmtLookupTargetNotAllowed).ToList();
 
         Assert.Equal(expected, findings.Count);
-        Assert.All(findings, r => Assert.Equal(ValidationSeverity.Warning, r.Severity));
+        Assert.All(findings, r => Assert.Equal(DiagnosticSeverity.Warning, r.Severity));
     }
 
     [Theory]
@@ -389,7 +388,7 @@ public class CmtMetadataValidatorTests
         }
 
         var finding = Assert.Single(findings);
-        Assert.Equal(ValidationSeverity.Warning, finding.Severity);
+        Assert.Equal(DiagnosticSeverity.Warning, finding.Severity);
         Assert.Contains(reported, finding.Message);
     }
 
@@ -406,7 +405,7 @@ public class CmtMetadataValidatorTests
 
         var findings = ValidateField(column, CmtFieldTypes.String);
 
-        Assert.Equal(reported, findings.Any(r => r.Code == ValidationDiagnostics.CmtFieldNotWritable && r.Severity == ValidationSeverity.Warning));
+        Assert.Equal(reported, findings.Any(r => r.Code == ValidationDiagnostics.CmtFieldNotWritable && r.Severity == DiagnosticSeverity.Warning));
     }
 
     [Theory]
@@ -418,7 +417,7 @@ public class CmtMetadataValidatorTests
     {
         var findings = ValidateOptionValue(LocalChoice(), CmtFieldTypes.OptionSetValue, value);
 
-        Assert.Equal(expected, findings.Count(r => r.Code == ValidationDiagnostics.CmtDataOptionValueUnknown && r.Severity == ValidationSeverity.Warning));
+        Assert.Equal(expected, findings.Count(r => r.Code == ValidationDiagnostics.CmtDataOptionValueUnknown && r.Severity == DiagnosticSeverity.Warning));
     }
 
     [Theory]
@@ -495,11 +494,11 @@ public class CmtMetadataValidatorTests
     }
 
     [Theory]
-    [InlineData("account", ValidationSeverity.Error, 0)]
-    [InlineData("systemuser", ValidationSeverity.Error, 0)]
-    [InlineData("talxis_region", ValidationSeverity.Error, 1)]
-    [InlineData("talxis_region", ValidationSeverity.Warning, 1)]
-    public void LookupToATableNotInTheMetadata_TakesTheIncompleteMetadataSeverity(string lookupEntity, ValidationSeverity severity, int expected)
+    [InlineData("account", DiagnosticSeverity.Error, 0)]
+    [InlineData("systemuser", DiagnosticSeverity.Error, 0)]
+    [InlineData("talxis_region", DiagnosticSeverity.Error, 1)]
+    [InlineData("talxis_region", DiagnosticSeverity.Warning, 1)]
+    public void LookupToATableNotInTheMetadata_TakesTheIncompleteMetadataSeverity(string lookupEntity, DiagnosticSeverity severity, int expected)
     {
         var package = Package("talxis_contract");
         package.Schema.FindEntity("talxis_contract")!.AddField("talxis_parentid", CmtFieldTypes.EntityReference);
@@ -585,7 +584,7 @@ public class CmtMetadataValidatorTests
         return new PicklistAttributeMetadata { LogicalName = "talxis_size", OptionSet = optionSet };
     }
 
-    private static IReadOnlyList<ValidationResult> ValidateOptionValue(AttributeMetadata column, string type, string value, Action<Workspace>? configure = null, bool renderLiquid = false)
+    private static IReadOnlyList<Diagnostic> ValidateOptionValue(AttributeMetadata column, string type, string value, Action<Workspace>? configure = null, bool renderLiquid = false)
     {
         var package = Package("talxis_contract");
         var entity = package.Schema.FindEntity("talxis_contract")!;
@@ -600,9 +599,9 @@ public class CmtMetadataValidatorTests
     }
 
     [Theory]
-    [InlineData(ValidationSeverity.Error)]
-    [InlineData(ValidationSeverity.Warning)]
-    public void FieldsMissingFromATableOnlyPartlyInTheMetadata_AreReportedOnceForTheTable(ValidationSeverity severity)
+    [InlineData(DiagnosticSeverity.Error)]
+    [InlineData(DiagnosticSeverity.Warning)]
+    public void FieldsMissingFromATableOnlyPartlyInTheMetadata_AreReportedOnceForTheTable(DiagnosticSeverity severity)
     {
         var package = Package("talxis_contract");
         var entity = package.Schema.FindEntity("talxis_contract")!;
@@ -636,11 +635,11 @@ public class CmtMetadataValidatorTests
         var package = Package("talxis_contract");
         package.Schema.FindEntity("talxis_contract")!.AddRelationship(new CmtSchemaRelationship { Name = "talxis_contract_account", IsManyToMany = true });
         var table = new EntityMetadata { LogicalName = "talxis_contract" };
-        var options = new CmtMetadataValidationOptions { IncompleteMetadataSeverity = ValidationSeverity.Warning };
+        var options = new CmtMetadataValidationOptions { IncompleteMetadataSeverity = DiagnosticSeverity.Warning };
 
         var finding = Assert.Single(new CmtMetadataValidator().Validate(package, Metadata(table), options), r => r.Code == ValidationDiagnostics.CmtManyToManyNotInMetadata);
 
-        Assert.Equal(ValidationSeverity.Warning, finding.Severity);
+        Assert.Equal(DiagnosticSeverity.Warning, finding.Severity);
     }
 
     [Fact]
@@ -656,7 +655,7 @@ public class CmtMetadataValidatorTests
 
         var finding = Assert.Single(new CmtMetadataValidator().Validate(package, metadata), r => r.Code == ValidationDiagnostics.CmtLookupTargetNotAllowed);
 
-        Assert.Equal(ValidationSeverity.Warning, finding.Severity);
+        Assert.Equal(DiagnosticSeverity.Warning, finding.Severity);
         Assert.Contains("'talxis_product'", finding.Message);
         Assert.Contains("the metadata only knows", finding.Message);
         Assert.Contains("only partly in the metadata", finding.Message);
@@ -742,7 +741,7 @@ public class CmtMetadataValidatorTests
 
         var findings = ValidateField(column, CmtFieldTypes.Money);
 
-        Assert.Equal(reported, findings.Any(r => r.Code == ValidationDiagnostics.CmtFieldNotWritable && r.Severity == ValidationSeverity.Warning));
+        Assert.Equal(reported, findings.Any(r => r.Code == ValidationDiagnostics.CmtFieldNotWritable && r.Severity == DiagnosticSeverity.Warning));
     }
 
     [Fact]
@@ -750,11 +749,11 @@ public class CmtMetadataValidatorTests
     {
         var package = Package("talxis_contract");
         package.Schema.FindEntity("talxis_contract")!.AddField("talxis_amount", CmtFieldTypes.Decimal);
-        var options = new CmtMetadataValidationOptions { IncompleteMetadataSeverity = ValidationSeverity.Warning };
+        var options = new CmtMetadataValidationOptions { IncompleteMetadataSeverity = DiagnosticSeverity.Warning };
 
         var finding = Assert.Single(new CmtMetadataValidator().Validate(package, Metadata(Table("talxis_contract")), options));
 
-        Assert.Equal(ValidationSeverity.Error, finding.Severity);
+        Assert.Equal(DiagnosticSeverity.Error, finding.Severity);
         Assert.DoesNotContain("only partly in the metadata", finding.Message);
     }
 
@@ -790,7 +789,7 @@ public class CmtMetadataValidatorTests
 
         var finding = Assert.Single(new CmtMetadataValidator().Validate(package, Metadata(Table("talxis_contract"))));
 
-        Assert.Equal(6, finding.Line);
+        Assert.Equal(6, finding.Location?.Line);
     }
 
     [Theory]
@@ -803,7 +802,7 @@ public class CmtMetadataValidatorTests
         Assert.Equal(reported, findings.Any(r => r.Code == ValidationDiagnostics.CmtFieldTypeMismatch && r.Message.Contains("'unknown'")));
     }
 
-    private static IReadOnlyList<ValidationResult> ValidateField(AttributeMetadata column, string declaredType)
+    private static IReadOnlyList<Diagnostic> ValidateField(AttributeMetadata column, string declaredType)
     {
         var package = Package("talxis_contract");
         package.Schema.FindEntity("talxis_contract")!.AddField(column.LogicalName, declaredType);

@@ -42,11 +42,11 @@ public sealed class SolutionManifestValidator
     /// </summary>
     /// <param name="workspace">Loaded workspace.</param>
     /// <returns>Findings, ordered per solution.</returns>
-    public IReadOnlyList<ValidationResult> Validate(Workspace workspace)
+    public IReadOnlyList<Diagnostic> Validate(Workspace workspace)
     {
         if (workspace == null) throw new ArgumentNullException(nameof(workspace));
 
-        var results = new List<ValidationResult>();
+        var results = new List<Diagnostic>();
         var loaded = BuildLoadedComponentIndex(workspace);
 
         // The loaded index is workspace-wide, so "on disk but undeclared" can only be decided when a
@@ -70,7 +70,7 @@ public sealed class SolutionManifestValidator
         return results;
     }
 
-    private static void ValidateStepAssemblyReferences(Workspace workspace, List<ValidationResult> results)
+    private static void ValidateStepAssemblyReferences(Workspace workspace, List<Diagnostic> results)
     {
         if (workspace.SdkMessageProcessingSteps.Count == 0) return;
 
@@ -88,16 +88,11 @@ public sealed class SolutionManifestValidator
             if (assemblyName.StartsWith("Microsoft.", StringComparison.OrdinalIgnoreCase)) continue;
             if (assemblies.Contains(assemblyName)) continue;
 
-            results.Add(DiagnosticFindings.At(
-                ValidationSeverity.Warning,
+            results.Add(Diagnostic.Warning(ValidationDiagnostics.StepAssemblyNotInSolution,
                 $"SdkMessageProcessingStep '{step.Name ?? step.SdkMessageProcessingStepId}' references plugin assembly " +
                 $"'{assemblyName}' that is not part of this source. If the assembly ships from another solution, " +
                 "make sure that solution is imported first; otherwise the step registration fails on import.",
-                step.Source) with
-            {
-                Stage = ValidationStage.SolutionManifest,
-                Code = ValidationDiagnostics.StepAssemblyNotInSolution
-            });
+                step.Source));
         }
     }
 
@@ -228,7 +223,7 @@ public sealed class SolutionManifestValidator
     private static void ValidateDeclaredComponentsExist(
         Solution solution,
         Dictionary<ComponentType, HashSet<string>> loaded,
-        List<ValidationResult> results)
+        List<Diagnostic> results)
     {
         foreach (var rootComponent in solution.RootComponents)
         {
@@ -240,22 +235,17 @@ public sealed class SolutionManifestValidator
 
             if (loaded.TryGetValue(rootComponent.Type, out var identifiers) && identifiers.Contains(identity)) continue;
 
-            results.Add(DiagnosticFindings.At(
-                ValidationSeverity.Error,
+            results.Add(Diagnostic.Error(ValidationDiagnostics.RootComponentFileAbsent,
                 $"Solution '{solution.UniqueName}' declares a {rootComponent.Type} root component '{identity}' " +
                 "that has no matching file in the solution. The packager fails, or the import succeeds with the component silently absent.",
-                solution.Source) with
-            {
-                Stage = ValidationStage.SolutionManifest,
-                Code = ValidationDiagnostics.RootComponentFileAbsent
-            });
+                solution.Source));
         }
     }
 
     private static void ValidateComponentsAreDeclared(
         Solution solution,
         Dictionary<ComponentType, HashSet<string>> loaded,
-        List<ValidationResult> results)
+        List<Diagnostic> results)
     {
         var declared = new Dictionary<ComponentType, HashSet<string>>();
         foreach (var rootComponent in solution.RootComponents)
@@ -283,15 +273,10 @@ public sealed class SolutionManifestValidator
                 if (inManifest != null && inManifest.Contains(identity)) continue;
                 if (IsScriptLibraryCandidate(type, identity)) continue;
 
-                results.Add(DiagnosticFindings.At(
-                    ValidationSeverity.Warning,
-                    $"{type} '{identity}' exists in the solution source but is not declared as a root component " +
+                results.Add(Diagnostic.Warning(ValidationDiagnostics.ComponentNotDeclaredAsRootComponent,
+                $"{type} '{identity}' exists in the solution source but is not declared as a root component " +
                     $"in solution '{solution.UniqueName}'. It will not be part of the exported solution.",
-                    solution.Source) with
-                {
-                    Stage = ValidationStage.SolutionManifest,
-                    Code = ValidationDiagnostics.ComponentNotDeclaredAsRootComponent
-                });
+                solution.Source));
             }
         }
     }
@@ -303,7 +288,7 @@ public sealed class SolutionManifestValidator
     /// such as a Code App's CanvasApp root component - one generated artifact (schema entry,
     /// .meta.xml, package folder) silently overwrites another's.
     /// </summary>
-    private static void ValidateNoDuplicateRootComponents(Solution solution, List<ValidationResult> results)
+    private static void ValidateNoDuplicateRootComponents(Solution solution, List<Diagnostic> results)
     {
         // Dataverse schema names are case-insensitive, so two declarations differing only by
         // casing still collide - the case-insensitive key keeps the first-seen casing, which is
@@ -329,16 +314,11 @@ public sealed class SolutionManifestValidator
             {
                 if (identityEntry.Value <= 1) continue;
 
-                results.Add(DiagnosticFindings.At(
-                    ValidationSeverity.Error,
-                    $"Solution '{solution.UniqueName}' declares {identityEntry.Value} {typeEntry.Key} root components with the same identity '{identityEntry.Key}'. " +
+                results.Add(Diagnostic.Error(ValidationDiagnostics.DuplicateRootComponent,
+                $"Solution '{solution.UniqueName}' declares {identityEntry.Value} {typeEntry.Key} root components with the same identity '{identityEntry.Key}'. " +
                     "On import they collapse into a single component, and build-time generated artifacts overwrite each other. " +
                     "Remove the duplicate declaration, or rename one of the components so identities stay unique.",
-                    solution.Source) with
-                {
-                    Stage = ValidationStage.SolutionManifest,
-                    Code = ValidationDiagnostics.DuplicateRootComponent
-                });
+                solution.Source));
             }
         }
     }

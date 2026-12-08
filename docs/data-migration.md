@@ -20,7 +20,7 @@ bool written = new CmtPackageXmlWriter().Save(package, @"C:\MyPackage");
 ```
 
 - `LoadDirectory` reads `data_schema.xml` and, when present, `data.xml` from a folder. `Load(schemaPath, dataPath)` takes the two files directly.
-- Problems found while reading are in `package.LoadErrors`.
+- Problems found while reading are in `package.Diagnostics`.
 - `Save` writes only what changed and keeps everything else in the files as it was. It returns `false` when nothing changed. `SaveSchema` and `SaveData` write one file to a path of your choice.
 - Attributes the model has no property for, such as the TALXIS importer's `guidswap`, are kept in `OtherAttributes` on each element and written back, also when a package is merged or written from scratch.
 
@@ -70,13 +70,13 @@ CmtSchemaBuilder.ResolveImportOrder(package.Schema, warnings);
 ## Validate
 
 ```csharp
-var findings = new List<ValidationResult>();
+var findings = new List<Diagnostic>();
 findings.AddRange(new CmtDataSchemaValidator().Validate(package.Schema));
 findings.AddRange(new CmtPackageValidator().Validate(package));
 ```
 
 - `CmtDataSchemaValidator` checks the schema on its own; `CmtPackageValidator` checks `data.xml` against it.
-- `WorkspaceValidator.ValidateDirectory` runs both for every package it finds under a workspace folder, together with the XSD check.
+- `SolutionValidator` and `WorkspaceValidator` run both for every package they find, together with the XSD check.
 - Each finding carries a stable `Code`. The codes and what they mean are defined in `ValidationDiagnostics`, except a filter that is not valid FetchXML, which keeps the query's `TXQ` code (see [query.md](query.md)).
 
 The rules follow what Microsoft CMT does on import.
@@ -85,7 +85,7 @@ The rules follow what Microsoft CMT does on import.
 
 ```csharp
 var metadata = new XmlWorkspaceReader().LoadMany(solutionSources);
-var options = new CmtMetadataValidationOptions { IncompleteMetadataSeverity = ValidationSeverity.Warning };
+var options = new CmtMetadataValidationOptions { IncompleteMetadataSeverity = DiagnosticSeverity.Warning };
 var findings = new CmtMetadataValidator().Validate(package, metadata, options);
 ```
 

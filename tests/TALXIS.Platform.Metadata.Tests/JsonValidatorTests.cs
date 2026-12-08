@@ -13,10 +13,10 @@ public class JsonValidatorTests
         {
             var result = new ValidationJsonValidator().ValidateFile(file).Single();
 
-            Assert.Equal(ValidationSeverity.Error, result.Severity);
-            Assert.Equal(file, result.FilePath);
-            Assert.True(result.Line > 0);
-            Assert.True(result.Column > 0);
+            Assert.Equal(DiagnosticSeverity.Error, result.Severity);
+            Assert.Equal(file, result.Location?.FilePath);
+            Assert.True(result.Location?.Line > 0);
+            Assert.True(result.Location?.Column > 0);
         });
     }
 
@@ -116,8 +116,8 @@ public class JsonValidatorTests
             Assert.Equal(2, results.Count);
             Assert.All(results, result =>
             {
-                Assert.Equal(ValidationSeverity.Error, result.Severity);
-                Assert.Equal(file, result.FilePath);
+                Assert.Equal(DiagnosticSeverity.Error, result.Severity);
+                Assert.Equal(file, result.Location?.FilePath);
                 Assert.Contains("Required properties are missing", result.Message);
             });
         });
@@ -129,7 +129,10 @@ public class JsonValidatorTests
         WithJsonFile("Workflows/flow.json", """
             {
               "properties": {
-                "connectionReferences": {}
+                "connectionReferences": {},
+                "definition": {
+                  "parameters": []
+                }
               }
             }
             """, file =>
@@ -137,11 +140,12 @@ public class JsonValidatorTests
             var results = new ValidationJsonValidator().ValidateFile(file);
 
             Assert.NotEmpty(results);
+            Assert.All(results, r => Assert.Equal(ValidationDiagnostics.JsonSchemaViolation, r.Code));
             Assert.Contains(results, r =>
-                r.Severity == ValidationSeverity.Error &&
-                r.FilePath == file &&
-                r.Line > 0 &&
-                r.Column > 0);
+                r.Severity == DiagnosticSeverity.Error &&
+                r.Location?.FilePath == file &&
+                r.Location?.Line > 0 &&
+                r.Location?.Column > 0);
         });
     }
 

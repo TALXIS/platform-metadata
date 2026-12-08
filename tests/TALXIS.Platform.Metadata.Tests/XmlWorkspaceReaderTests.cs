@@ -215,7 +215,7 @@ public class XmlWorkspaceReaderTests
     }
 
     [Fact]
-    public void Load_MalformedRibbonDiff_AddsLoadError()
+    public void Load_MalformedRibbonDiff_ReportsMalformedDocument()
     {
         var dir = Path.Combine(Path.GetTempPath(), $"reader-ribbon-error-{Guid.NewGuid():N}");
         try
@@ -227,9 +227,9 @@ public class XmlWorkspaceReaderTests
             var workspace = new XmlWorkspaceReader().Load(dir);
 
             Assert.Empty(workspace.Ribbons);
-            var error = Assert.Single(workspace.LoadErrors);
-            Assert.Equal(ribbonPath, error.FilePath);
-            Assert.Contains("Malformed XML", error.Message);
+            var error = Assert.Single(workspace.Diagnostics);
+            Assert.Equal(ribbonPath, error.Location?.FilePath);
+            Assert.Equal(ReadDiagnosticCodes.MalformedDocument, error.Code);
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }

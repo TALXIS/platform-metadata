@@ -15,7 +15,7 @@ public class SavedQueryValidatorTests
 
     private static string View(string fetchXmlContent) => "<savedqueries>\n  <savedquery>\n    <fetchxml>" + fetchXmlContent + "</fetchxml>\n  </savedquery>\n</savedqueries>";
 
-    private static IReadOnlyList<ValidationResult> Validate(string view) =>
+    private static IReadOnlyList<Diagnostic> Validate(string view) =>
         new SavedQueryValidator().ValidateXml(XDocument.Parse(view, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace), "view.xml");
 
     private static int ColumnOf(string view, string needle)
@@ -36,10 +36,10 @@ public class SavedQueryValidatorTests
         var finding = Assert.Single(Validate(view));
 
         Assert.Equal(FetchXmlDiagnosticCodes.UnknownOperator, finding.Code);
-        Assert.Equal(ValidationSeverity.Error, finding.Severity);
-        Assert.Equal("view.xml", finding.FilePath);
+        Assert.Equal(DiagnosticSeverity.Error, finding.Severity);
+        Assert.Equal("view.xml", finding.Location?.FilePath);
         var line = view.Substring(0, view.IndexOf("operator=", StringComparison.Ordinal)).Count(c => c == '\n') + 1;
-        Assert.True(line == finding.Line && ColumnOf(view, "operator=") == finding.Column, $"{encoding}: {finding.Line},{finding.Column}");
+        Assert.True(line == finding.Location?.Line && ColumnOf(view, "operator=") == finding.Location?.Column, $"{encoding}: {finding.Location?.Line},{finding.Location?.Column}");
     }
 
     [Theory]
@@ -54,7 +54,7 @@ public class SavedQueryValidatorTests
 
         Assert.Equal(FetchXmlDiagnosticCodes.UnknownOperator, finding.Code);
         var line = view.Substring(0, view.IndexOf("operator=", StringComparison.Ordinal)).Count(c => c == '\n') + 1;
-        Assert.True(line == finding.Line && ColumnOf(view, "operator=") == finding.Column, $"{layout}: {finding.Line},{finding.Column}");
+        Assert.True(line == finding.Location?.Line && ColumnOf(view, "operator=") == finding.Location?.Column, $"{layout}: {finding.Location?.Line},{finding.Location?.Column}");
     }
 
     [Theory]
@@ -69,9 +69,9 @@ public class SavedQueryValidatorTests
         var finding = Assert.Single(Validate(view));
 
         Assert.Equal(QueryDiagnosticCodes.InvalidSyntax, finding.Code);
-        Assert.Equal(ValidationSeverity.Error, finding.Severity);
-        Assert.Equal(3, finding.Line);
-        Assert.Equal(ColumnOf(view, at), finding.Column);
+        Assert.Equal(DiagnosticSeverity.Error, finding.Severity);
+        Assert.Equal(3, finding.Location?.Line);
+        Assert.Equal(ColumnOf(view, at), finding.Location?.Column);
     }
 
     // A stray character left by a hand edit, as found in real view files.
@@ -87,7 +87,7 @@ public class SavedQueryValidatorTests
         Assert.Equal(FetchXmlDiagnosticCodes.UnexpectedText, finding.Code);
         Assert.Contains("contains the text '='", finding.Message);
         var line = view.Substring(0, view.IndexOf("\n=", StringComparison.Ordinal)).Count(c => c == '\n') + 2;
-        Assert.True(line == finding.Line && finding.Column == 1, $"{encoding}: {finding.Line},{finding.Column}");
+        Assert.True(line == finding.Location?.Line && finding.Location?.Column == 1, $"{encoding}: {finding.Location?.Line},{finding.Location?.Column}");
     }
 
     [Fact]
@@ -112,8 +112,8 @@ public class SavedQueryValidatorTests
         // Under a second when each move is a lookup; minutes when each rescans the section from its start.
         Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(30), $"Took {stopwatch.Elapsed}.");
         Assert.Equal(Count, findings.Count);
-        Assert.All(findings, finding => Assert.Equal(3, finding.Line));
-        Assert.Equal(view.LastIndexOf("<filtr/>", StringComparison.Ordinal) - view.LastIndexOf('\n', view.LastIndexOf("<filtr/>", StringComparison.Ordinal)), findings[findings.Count - 1].Column);
+        Assert.All(findings, finding => Assert.Equal(3, finding.Location?.Line));
+        Assert.Equal(view.LastIndexOf("<filtr/>", StringComparison.Ordinal) - view.LastIndexOf('\n', view.LastIndexOf("<filtr/>", StringComparison.Ordinal)), findings[findings.Count - 1].Location!.Column);
     }
 
     [Fact]
@@ -125,7 +125,6 @@ public class SavedQueryValidatorTests
 
         var finding = Assert.Single(findings);
         Assert.Equal(QueryDiagnosticCodes.InvalidSyntax, finding.Code);
-        Assert.Equal(ValidationStage.Query, finding.Stage);
     }
 
     [Fact]
@@ -149,7 +148,7 @@ public class SavedQueryValidatorTests
         var finding = Assert.Single(Validate(view));
 
         Assert.Equal(FetchXmlDiagnosticCodes.UnknownOperator, finding.Code);
-        Assert.Equal(4, finding.Line);
+        Assert.Equal(4, finding.Location?.Line);
     }
 
     [Fact]
@@ -158,8 +157,8 @@ public class SavedQueryValidatorTests
         var finding = Assert.Single(Validate(View("<![CDATA[<fetch><entity name=\"a\">]]>")));
 
         Assert.Equal(QueryDiagnosticCodes.InvalidSyntax, finding.Code);
-        Assert.Equal(ValidationSeverity.Error, finding.Severity);
-        Assert.Equal(3, finding.Line);
+        Assert.Equal(DiagnosticSeverity.Error, finding.Severity);
+        Assert.Equal(3, finding.Location?.Line);
     }
 
     [Fact]
@@ -168,7 +167,7 @@ public class SavedQueryValidatorTests
         var finding = Assert.Single(Validate(View("<query />")));
 
         Assert.Equal(QueryDiagnosticCodes.InvalidSyntax, finding.Code);
-        Assert.Equal(3, finding.Line);
+        Assert.Equal(3, finding.Location?.Line);
     }
 
     [Theory]
@@ -206,8 +205,6 @@ public class SavedQueryValidatorTests
 
         var finding = Assert.Single(findings);
         Assert.Equal(FetchXmlDiagnosticCodes.UnknownOperator, finding.Code);
-        Assert.Equal(ValidationStage.Query, finding.Stage);
-        Assert.StartsWith("[Query] ", finding.Message);
     }
 
     [Fact]
@@ -215,8 +212,8 @@ public class SavedQueryValidatorTests
     {
         using var workspace = SavedQueryFetchXmlTests.TempWorkspace.WithFetchXml("<fetch />");
 
-        var results = new SolutionValidator().Validate(workspace.Path).Results;
+        var results = new SolutionValidator().Validate(workspace.Path).Diagnostics;
 
-        Assert.Contains(results, r => r.Code == FetchXmlDiagnosticCodes.MissingElement && r.Stage == ValidationStage.Query);
+        Assert.Contains(results, r => r.Code == FetchXmlDiagnosticCodes.MissingElement);
     }
 }

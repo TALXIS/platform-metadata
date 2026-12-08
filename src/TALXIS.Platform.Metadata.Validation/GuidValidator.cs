@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
-using TALXIS.Platform.Metadata;
+using TALXIS.Platform.Metadata.Serialization.Xml;
 
 namespace TALXIS.Platform.Metadata.Validation;
 
@@ -16,12 +16,6 @@ public sealed class GuidValidator
 
     // Filename suffix of a component's managed-layer counterpart ({id}_managed.xml).
     private const string ManagedLayerSuffix = "_managed";
-
-    // Never scanned for GUIDds
-    private static readonly HashSet<string> IgnoredDirectories = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "bin", "obj", ".vs", ".git", ".github", "node_modules", "packages", "TestResults"
-    };
 
     /// <summary>
     /// Identity rules for child elements: the element's text content carries
@@ -84,98 +78,88 @@ public sealed class GuidValidator
         return lookup;
     }
 
-    private struct GuidLocation
+    private readonly struct GuidLocation
     {
-        public string FilePath;
-        public string RelativePath;
-        public string ElementName;
-        public int Line;
-        public int Column;
+        public GuidLocation(string relativePath, string elementName, SourceLocation location)
+        {
+            RelativePath = relativePath;
+            ElementName = elementName;
+            Location = location;
+        }
+
+        public string RelativePath { get; }
+        public string ElementName { get; }
+        public SourceLocation Location { get; }
     }
 
     /// <summary>
-    /// Scans all XML files under <paramref name="workspacePath"/> for duplicate
-    /// component GUIDs and returns one <see cref="ValidationResult"/> per occurrence.
+    /// Reports identity GUIDs that more than one component uses, across every XML file under
+    /// <paramref name="workspacePath"/>. A file that cannot be read is reported and skipped.
     /// </summary>
-    public IReadOnlyList<ValidationResult> ValidateDirectory(string workspacePath)
+    public IReadOnlyList<Diagnostic> ValidateDirectory(string workspacePath)
     {
+        var results = new List<Diagnostic>();
         if (!Directory.Exists(workspacePath))
         {
-            return new[]
-            {
-                new ValidationResult(ValidationSeverity.Error,
-                    $"Directory not found: {workspacePath}", null, null, null)
-            };
+            results.Add(Diagnostic.Error(ReadDiagnosticCodes.PathNotFound, $"Directory not found: {workspacePath}", new SourceLocation(workspacePath)));
+            return results;
         }
 
-        var guidMap = new Dictionary<string, List<GuidLocation>>(StringComparer.OrdinalIgnoreCase);
-        var results = new List<ValidationResult>();
-
-        foreach (var filePath in Directory.EnumerateFiles(workspacePath, "*.xml", SearchOption.AllDirectories))
+        var scan = new Scan(workspacePath);
+        foreach (var file in SourceFiles.Enumerate(workspacePath, "*.xml"))
         {
-            var relativePath = filePath.Substring(workspacePath.Length)
-                .TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-
-            var segments = relativePath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            if (segments.Any(s => IgnoredDirectories.Contains(s)))
-                continue;
-
-            try
-            {
-                ScanFile(filePath, relativePath, guidMap);
-            }
-            catch (System.Xml.XmlException ex)
-            {
-                results.Add(new ValidationResult(
-                    ValidationSeverity.Warning, $"Malformed XML, skipped GUID scan: {ex.Message}", filePath, null, null));
-            }
-            catch (IOException ex)
-            {
-                results.Add(new ValidationResult(
-                    ValidationSeverity.Warning, $"Cannot read file, skipped GUID scan: {ex.Message}", filePath, null, null));
-            }
+            var document = SourceFiles.TryLoadXml(file, results);
+            if (document != null) scan.Add(file, document);
         }
 
-        foreach (var entry in guidMap)
-        {
-            var locations = entry.Value;
-            if (locations.Count < 2)
-                continue;
-
-            var guid = entry.Key;
-
-            for (int i = 0; i < locations.Count; i++)
-            {
-                var loc = locations[i];
-                var locComponent = GetComponentIdentity(loc.RelativePath);
-
-                var otherFiles = locations
-                    .Where((l, idx) => idx != i &&
-                        !string.Equals(GetComponentIdentity(l.RelativePath), locComponent, StringComparison.OrdinalIgnoreCase))
-                    .Select(l => l.RelativePath)
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .ToArray();
-
-                if (otherFiles.Length == 0)
-                    continue;
-
-                results.Add(new ValidationResult(
-                    ValidationSeverity.Error,
-                    $"Duplicate GUID {{{guid}}} in <{loc.ElementName}>. Also found in: {string.Join(", ", otherFiles)}",
-                    loc.FilePath,
-                    loc.Line > 0 ? loc.Line : null,
-                    loc.Column > 0 ? loc.Column : null));
-            }
-        }
-
+        scan.Report(results);
         return results;
     }
 
-    private static void ScanFile(string filePath, string relativePath, Dictionary<string, List<GuidLocation>> guidMap)
+    /// <summary>Collects identity GUIDs from documents that are already loaded, then reports the duplicates.</summary>
+    internal sealed class Scan
     {
-        var doc = XDocument.Load(filePath, LoadOptions.SetLineInfo);
-        if (doc.Root != null)
-            ScanElements(doc.Root, filePath, relativePath, guidMap);
+        private readonly string _root;
+        private readonly Dictionary<string, List<GuidLocation>> _guids = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <param name="root">The folder the file paths in messages are relative to.</param>
+        public Scan(string root) => _root = root;
+
+        public void Add(string filePath, XDocument document)
+        {
+            if (document.Root != null)
+                ScanElements(document.Root, filePath, SourceFiles.RelativePath(_root, filePath), _guids);
+        }
+
+        public void Report(ICollection<Diagnostic> results)
+        {
+            foreach (var entry in _guids)
+            {
+                var locations = entry.Value;
+                if (locations.Count < 2)
+                    continue;
+
+                for (int i = 0; i < locations.Count; i++)
+                {
+                    var loc = locations[i];
+                    var locComponent = GetComponentIdentity(loc.RelativePath);
+
+                    var otherFiles = locations
+                        .Where((l, idx) => idx != i &&
+                            !string.Equals(GetComponentIdentity(l.RelativePath), locComponent, StringComparison.OrdinalIgnoreCase))
+                        .Select(l => l.RelativePath)
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .ToArray();
+
+                    if (otherFiles.Length == 0)
+                        continue;
+
+                    results.Add(Diagnostic.Error(ValidationDiagnostics.DuplicateGuid,
+                        $"Duplicate GUID {{{entry.Key}}} in <{loc.ElementName}>. Also found in: {string.Join(", ", otherFiles)}",
+                        loc.Location));
+                }
+            }
+        }
     }
 
     private static void ScanElements(XElement element, string filePath, string relativePath, Dictionary<string, List<GuidLocation>> guidMap)
@@ -191,15 +175,7 @@ public sealed class GuidValidator
                     var normalized = NormalizeGuid(value);
                     if (normalized != null)
                     {
-                        var lineInfo = (IXmlLineInfo)element;
-                        AddGuid(guidMap, normalized, new GuidLocation
-                        {
-                            FilePath = filePath,
-                            RelativePath = relativePath,
-                            ElementName = $"@{attr.Name.LocalName}",
-                            Line = lineInfo.HasLineInfo() ? lineInfo.LineNumber : 0,
-                            Column = lineInfo.HasLineInfo() ? lineInfo.LinePosition : 0
-                        });
+                        AddGuid(guidMap, normalized, new GuidLocation(relativePath, $"@{attr.Name.LocalName}", SourceFiles.Locate(filePath, element)));
                     }
                 }
             }
@@ -218,15 +194,7 @@ public sealed class GuidValidator
                     var normalized = NormalizeGuid(value);
                     if (normalized != null)
                     {
-                        var lineInfo = (IXmlLineInfo)element;
-                        AddGuid(guidMap, normalized, new GuidLocation
-                        {
-                            FilePath = filePath,
-                            RelativePath = relativePath,
-                            ElementName = localName,
-                            Line = lineInfo.HasLineInfo() ? lineInfo.LineNumber : 0,
-                            Column = lineInfo.HasLineInfo() ? lineInfo.LinePosition : 0
-                        });
+                        AddGuid(guidMap, normalized, new GuidLocation(relativePath, localName, SourceFiles.Locate(filePath, element)));
                     }
                 }
             }

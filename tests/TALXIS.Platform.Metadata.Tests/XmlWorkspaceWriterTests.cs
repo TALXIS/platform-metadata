@@ -1446,7 +1446,7 @@ public class XmlWorkspaceWriterTests
             AssertCrlfWithBom(original);
 
             var workspace = new XmlWorkspaceReader().Load(path);
-            Assert.Empty(workspace.LoadErrors);
+            Assert.Empty(workspace.Diagnostics);
             new XmlWorkspaceWriter().Write(workspace, path);
 
             Assert.Equal(original, File.ReadAllBytes(Path.Combine(path, relativePath)));
