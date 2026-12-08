@@ -12,8 +12,8 @@ Two things vary between components, and only a small part of the repo may know a
   - *Legacy platform*: a fixed type code, and definitions in `customizations.xml`.
   - *Transitional*: a fixed type code, but its own files, such as canvas apps, environment variables and code
     components.
-  - *SCF*: a solution-aware table, whose type code each environment assigns, and whose records are laid out as its
-    `solutioncomponentconfiguration` says.
+  - *SolutionComponentFramework*: a solution-aware table, whose type code each environment assigns, and whose records
+    are laid out as its `solutioncomponentconfiguration` says.
 - **Format**: how a solution is serialized. Today that is the SolutionPackager folder. Later it can be a packed
   solution, Dataverse source control, or a live environment.
 
@@ -29,33 +29,34 @@ outside a format package is a leak to fix.
 ## Component types
 
 - **One public base type, generic over the component's model**, for every style. Readers, rules and workspace queries
-  are written against it, so a platform type and an SCF type are used the same way.
-- **The style is not public.** A type states it once, when it is created. Only an SCF style is open to extensions;
-  platform and transitional types come from Dataverse.
-- **Types are keyed by name.** SCF type codes differ between environments (`architecture.md`), and parts such as form
-  tabs have no code at all (#56). A type code is a fact about one environment.
-- **Solution metadata is the source of truth for SCF types.** A table with `IsSolutionAware`, and its
-  `solutioncomponentconfiguration` row (#157), declare the type and the layout of its records. Declarations come from the
-  effective metadata of #155: the solution, its dependencies and an optional environment baseline. Until that exists,
-  they come from every solution the workspace loads.
-- **Well-known SCF types are classes in this repo**, with typed models, chosen by how often they appear in real
-  solutions. Other declared SCF tables get one untyped type whose records are read by column name.
+  are written against it, so a platform type and a SolutionComponentFramework type are used the same way.
+- **The style is not public.** A type states it once, when it is created. Only the SolutionComponentFramework style is
+  open to extensions; platform and transitional types come from Dataverse.
+- **Types are keyed by name.** SolutionComponentFramework type codes differ between environments (`architecture.md`),
+  and parts such as form tabs have no code at all (#56). A type code is a fact about one environment.
+- **Solution metadata is the source of truth for SolutionComponentFramework types.** A table with `IsSolutionAware`, and
+  its `solutioncomponentconfiguration` row (#157), declare the type and the layout of its records. Declarations come
+  from the effective metadata of #155: the solution, its dependencies and an optional environment baseline. Until that
+  exists, they come from every solution the workspace loads.
+- **Well-known SolutionComponentFramework types are classes in this repo**, with typed models, chosen by how often they
+  appear in real solutions. Other declared SolutionComponentFramework tables get one untyped type whose records are read
+  by column name.
   - A class whose table no loaded metadata declares does nothing.
   - When a class and the metadata disagree, for example about a column, the metadata wins and the type reports it.
-- **The registry is per workspace.** It holds the types modelled in code, the SCF types the metadata declares, and
-  extensions' types.
+- **The registry is per workspace.** It holds the types modelled in code, the SolutionComponentFramework types the
+  metadata declares, and extensions' types.
   - The static `ComponentDefinitionRegistry` stays for compatibility. tools-cli reads `Name`, `TypeCode`, `Aliases`,
     `Identity`, `HasParent` and `RootComponent` from it.
   - Its SolutionPackager fields (`Directory`, `FilePattern`, `SerializedName`, `SerializedPath`) and `Layout/` describe
     a format, so they move into the SolutionPackager format's package.
-- **Core stays safe for the plug-in sandbox** (#149, #159): no code loading, no file access, and singletons rather
-  than static abstract members.
+- **Core stays safe for the plug-in sandbox** (#149, #159): no code loading, no file access, and singletons rather than
+  static abstract members.
 
 ## Code layout
 
-- One folder and namespace for each type modelled in code, named after the type in the plural: after the
-  `ComponentType` member for platform types (`SystemForms`, not `Forms`, which type 24 owns, #55), and after the table
-  for SCF types.
+- One folder and namespace for each type modelled in code, named after the type in the plural: after the `ComponentType`
+  member for platform types (`SystemForms`, not `Forms`, which type 24 owns, #55), and after the table for
+  SolutionComponentFramework types.
 - Child types and parts live in their parent's folder.
 - Each package uses the same folder names for its share of a type, so everything about flows is under `*/Workflows/`.
   Style and format code stays inside the format packages.
@@ -80,7 +81,8 @@ outside a format package is a leak to fix.
 
 ## Extensions
 
-- An extension is a class library that references core. It adds rules, and typed SCF types for its own tables.
+- An extension is a class library that references core. It adds rules, and typed SolutionComponentFramework types for
+  its own tables.
 - It registers explicitly, through one entry point that an assembly attribute names.
 - This repo's own rules use the same contract, so the contract is always enough.
 - Hosts find extensions their own way. The build SDK uses an MSBuild item passed to `ValidateSolution`; txc and a
@@ -94,16 +96,18 @@ outside a format package is a leak to fix.
 - #155, metamodel layering: the identity contract and effective metadata this relies on. Its slices land first.
 - Branch `claude/peaceful-curie-7d6m9b`: form, view and sitemap rules numbered TXM027–TXM037, which master has since
   taken. They wait for open question 1.
-- #56, #49, #46: types without codes, and the CLI reading behaviour from the model. A registry keyed by name covers them.
+- #56, #49, #46: types without codes, and the CLI reading behaviour from the model. A registry keyed by name covers
+  them.
 - #64: a language server needs ranges, where diagnostics have only a start position today.
 - tools-cli#99: per-type commands, a possible use of the extension contract.
 
 ## Open questions
 
-1. **Do built-in rule codes show their component type?** Either one prefix per type, as `FLOW` does, or one `TX`
-   family with a range per type, as `TXQ` has, which is closer to #47.
+1. **Do built-in rule codes show their component type?** Either one prefix per type, as `FLOW` does, or one `TX` family
+   with a range per type, as `TXQ` has, which is closer to #47.
 2. **The style list.** Is "transitional" the right name and boundary, and which types belong to it?
-3. **SCF declarations that no loaded solution has**, before #155: should they come from a referenced package or an
-   environment?
+3. **SolutionComponentFramework declarations that no loaded solution has**, before #155: should they come from a
+   referenced package or an environment?
 4. **A severity override that is not MSBuild-only**, for txc and a language server, such as `.editorconfig`.
-5. **What extensions may add besides rules and SCF types**, for example readers for new formats, or per-type commands.
+5. **What extensions may add besides rules and SolutionComponentFramework types**, for example readers for new formats,
+   or per-type commands.
