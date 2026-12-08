@@ -183,6 +183,19 @@ public class FetchXmlSyntaxValidatorTests
     }
 
     [Fact]
+    public void Validate_MisplacedChildAfterAnotherMistake_IsReportedAfterIt()
+    {
+        const string Query = """<fetch><entity name="a"><attribute /><filtr /></entity></fetch>""";
+        var expected = new[] { FetchXmlDiagnosticCodes.MissingXmlAttribute, FetchXmlDiagnosticCodes.UnexpectedElement };
+
+        // Read with positions, and built in memory without them: the order is the document's either way.
+        Assert.Equal(expected, FetchXmlSyntaxValidator.Validate(FetchXmlDocument.Parse(Query)).Select(problem => problem.Code));
+        var withoutPositions = FetchXmlDocument.FromElement(XElement.Parse(Query));
+        Assert.Equal(expected, FetchXmlSyntaxValidator.Validate(withoutPositions).Select(problem => problem.Code));
+        Assert.All(FetchXmlSyntaxValidator.Validate(withoutPositions), problem => Assert.Null(problem.Location));
+    }
+
+    [Fact]
     public void Validate_SeveralMistakes_AreAllReportedInDocumentOrder()
     {
         var document = FetchXmlDocument.Parse("""

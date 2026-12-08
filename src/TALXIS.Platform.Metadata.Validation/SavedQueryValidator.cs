@@ -30,7 +30,8 @@ public sealed class SavedQueryValidator
         {
             // Most workspace files are not views: read only the root element's name before loading the whole file.
             if (!string.Equals(RootElementName(filePath), SavedQueriesElement, StringComparison.Ordinal)) return Array.Empty<ValidationResult>();
-            return ValidateXml(XDocument.Load(filePath, LoadOptions.SetLineInfo), filePath);
+            // Whitespace between CDATA sections is part of the stored query; without PreserveWhitespace it is dropped.
+            return ValidateXml(XDocument.Load(filePath, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace), filePath);
         }
         catch (XmlException)
         {
@@ -40,7 +41,10 @@ public sealed class SavedQueryValidator
     }
 
     /// <summary>Validates an in-memory document. Documents whose root is not &lt;savedqueries&gt; are skipped.</summary>
-    /// <param name="document">The document, loaded with <see cref="LoadOptions.SetLineInfo"/> for positions.</param>
+    /// <param name="document">
+    /// The document, loaded with <see cref="LoadOptions.SetLineInfo"/> for positions and <see cref="LoadOptions.PreserveWhitespace"/>
+    /// so that whitespace between a query's CDATA sections is kept.
+    /// </param>
     /// <param name="sourcePath">File path reported on findings.</param>
     public IReadOnlyList<ValidationResult> ValidateXml(XDocument document, string? sourcePath = null)
     {

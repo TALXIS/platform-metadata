@@ -23,27 +23,50 @@ public static class FetchXmlSyntaxValidator
         // The root is <fetch>: FetchXmlDocument reports any other root when reading. Only elements the vocabulary allows
         // are pushed, so every element taken from the stack has a definition. An explicit stack, not recursion:
         // FromElement reads documents of any depth.
+        // A child that is not allowed is reported when the walk reaches it, not when its parent is checked, so problems
+        // come in document order even without positions.
         var problems = new List<Diagnostic>();
-        var pending = new Stack<FetchXmlElement>();
-        pending.Push(document.Root);
+        var pending = new Stack<Step>();
+        pending.Push(new Step(document.Root, null));
         while (pending.Count > 0)
         {
-            var element = pending.Pop();
+            var step = pending.Pop();
+            if (step.Problem != null)
+            {
+                problems.Add(step.Problem);
+                continue;
+            }
+
+            var element = step.Element!;
             var definition = Definitions.FindElement(element.Name)!;
             CheckXmlAttributes(element, definition, problems);
             CheckText(element, definition, problems);
 
-            var allowed = AllowedChildren(element, definition, problems);
-            for (var i = allowed.Count - 1; i >= 0; i--)
-                pending.Push(allowed[i]);
+            var children = ChildSteps(element, definition, problems);
+            for (var i = children.Count - 1; i >= 0; i--)
+                pending.Push(children[i]);
         }
 
         return problems;
     }
 
-    private static List<FetchXmlElement> AllowedChildren(FetchXmlElement element, Definitions.ElementDefinition definition, List<Diagnostic> problems)
+    /// <summary>An element still to check, or the problem of a child that is not allowed where it is.</summary>
+    private sealed class Step
     {
-        var allowed = new List<FetchXmlElement>(element.Children.Count);
+        public Step(FetchXmlElement? element, Diagnostic? problem)
+        {
+            Element = element;
+            Problem = problem;
+        }
+
+        public FetchXmlElement? Element { get; }
+
+        public Diagnostic? Problem { get; }
+    }
+
+    private static List<Step> ChildSteps(FetchXmlElement element, Definitions.ElementDefinition definition, List<Diagnostic> problems)
+    {
+        var steps = new List<Step>(element.Children.Count);
         var entities = 0;
         foreach (var child in element.Children)
         {
@@ -53,19 +76,19 @@ public static class FetchXmlSyntaxValidator
                     ? $"<{element.Name}> has no child elements."
                     : $"<{element.Name}> contains only {Join(definition.ChildNames.Select(name => $"<{name}>"))}.";
                 var known = Definitions.FindElement(child.Name) == null ? "is not a FetchXML element" : $"is not allowed in <{element.Name}>";
-                problems.Add(Error(FetchXmlDiagnosticCodes.UnexpectedElement, $"<{child.Name}> {known}. {expected}", child.Location));
+                steps.Add(new Step(null, Error(FetchXmlDiagnosticCodes.UnexpectedElement, $"<{child.Name}> {known}. {expected}", child.Location)));
                 continue;
             }
 
             if (element.Name == Definitions.RootElement && child.Name == Definitions.QueryElement && ++entities > 1)
             {
-                problems.Add(Error(FetchXmlDiagnosticCodes.UnexpectedElement,
+                steps.Add(new Step(null, Error(FetchXmlDiagnosticCodes.UnexpectedElement,
                     $"<{Definitions.RootElement}> has more than one <{Definitions.QueryElement}>. A query has exactly one; join other tables with <link-entity>.",
-                    child.Location));
+                    child.Location)));
                 continue;
             }
 
-            allowed.Add(child);
+            steps.Add(new Step(child, null));
         }
 
         if (element.Name == Definitions.RootElement && entities == 0)
@@ -75,7 +98,7 @@ public static class FetchXmlSyntaxValidator
                 element.Location));
         }
 
-        return allowed;
+        return steps;
     }
 
     private static void CheckXmlAttributes(FetchXmlElement element, Definitions.ElementDefinition definition, List<Diagnostic> problems)

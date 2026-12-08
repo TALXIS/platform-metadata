@@ -16,7 +16,7 @@ public class SavedQueryValidatorTests
     private static string View(string fetchXmlContent) => "<savedqueries>\n  <savedquery>\n    <fetchxml>" + fetchXmlContent + "</fetchxml>\n  </savedquery>\n</savedqueries>";
 
     private static IReadOnlyList<ValidationResult> Validate(string view) =>
-        new SavedQueryValidator().ValidateXml(XDocument.Parse(view, LoadOptions.SetLineInfo), "view.xml");
+        new SavedQueryValidator().ValidateXml(XDocument.Parse(view, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace), "view.xml");
 
     private static int ColumnOf(string view, string needle)
     {
@@ -89,6 +89,46 @@ public class SavedQueryValidatorTests
         Assert.Contains("contains the text '='", finding.Message);
         var line = view.Substring(0, view.IndexOf("\n=", StringComparison.Ordinal)).Count(c => c == '\n') + 2;
         Assert.True(line == finding.Line && finding.Column == 1, $"{encoding}: {finding.Line},{finding.Column}");
+    }
+
+    [Fact]
+    public void WhitespaceBetweenCDataSections_IsPartOfTheQuery()
+    {
+        using var workspace = SavedQueryFetchXmlTests.TempWorkspace.WithFetchXml("""<![CDATA[<fetch><entity]]> <![CDATA[name="a" /></fetch>]]>""");
+
+        Assert.Empty(new SavedQueryValidator().ValidateFile(workspace.View));
+    }
+
+    [Fact]
+    public void ManyMistakesInOneCDataSection_AreAllMovedToTheirColumnQuickly()
+    {
+        const int Count = 100_000;
+        var query = "<fetch><entity name=\"a\">" + string.Concat(Enumerable.Repeat("<filtr/>", Count)) + "</entity></fetch>";
+        var view = View("<![CDATA[" + query + "]]>");
+
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        var findings = Validate(view);
+        stopwatch.Stop();
+
+        // Under a second when each move is a lookup; minutes when each rescans the section from its start.
+        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(30), $"Took {stopwatch.Elapsed}.");
+        Assert.Equal(Count, findings.Count);
+        Assert.All(findings, finding => Assert.Equal(3, finding.Line));
+        Assert.Equal(view.LastIndexOf("<filtr/>", StringComparison.Ordinal) - view.LastIndexOf('\n', view.LastIndexOf("<filtr/>", StringComparison.Ordinal)), findings[findings.Count - 1].Column);
+    }
+
+    [Fact]
+    public void SecondElementInFetchXml_IsReportedOnceByTheQueryCheck()
+    {
+        using var workspace = SavedQueryFetchXmlTests.TempWorkspace.WithFetchXml("""<fetch><entity name="a" /></fetch><fetch><entity name="b" /></fetch>""");
+
+        var findings = new WorkspaceValidator().ValidateDirectory(workspace.Path).Results
+            .Where(r => r.FilePath != null && Path.GetFullPath(r.FilePath) == Path.GetFullPath(workspace.View))
+            .ToList();
+
+        var finding = Assert.Single(findings);
+        Assert.Equal(QueryDiagnosticCodes.InvalidSyntax, finding.Code);
+        Assert.Equal(ValidationStage.Query, finding.Stage);
     }
 
     [Fact]
