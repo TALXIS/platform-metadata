@@ -13,7 +13,6 @@ public sealed class OptionSetMetadata : MetadataBase, ILocalizedMetadata
     public IReadOnlyList<OptionMetadata> Options => _options;
 
     public void AddOption(OptionMetadata option) => _options.Add(option);
-    public void RemoveOption(int value) => _options.RemoveAll(o => o.Value == value);
 }
 
 public sealed class OptionMetadata

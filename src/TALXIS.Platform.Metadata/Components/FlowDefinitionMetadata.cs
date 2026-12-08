@@ -83,13 +83,6 @@ public sealed class FlowDefinitionMetadata : MetadataBase
         }
     }
 
-    /// <summary>
-    /// Finds the first node with the supplied JSON path.
-    /// </summary>
-    /// <param name="jsonPath">JSON path to find.</param>
-    /// <returns>The matching node, or <see langword="null"/> when none is found.</returns>
-    public FlowNodeMetadata? FindNodeByPath(string jsonPath) =>
-        EnumerateNodes().FirstOrDefault(n => string.Equals(n.JsonPath, jsonPath, StringComparison.Ordinal));
 }
 
 /// <summary>

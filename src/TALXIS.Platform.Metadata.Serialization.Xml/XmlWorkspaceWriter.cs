@@ -163,25 +163,6 @@ public sealed class XmlWorkspaceWriter
         }
     }
 
-    /// <summary>
-    /// Writes only the Solution.xml manifest of one solution to the output path,
-    /// patching the original document when the workspace holds one.
-    /// </summary>
-    /// <param name="workspace">Workspace holding the solution and its roundtrip documents.</param>
-    /// <param name="solutionUniqueName">Unique name of the solution to write.</param>
-    /// <param name="outputPath">Root directory of the target SolutionPackager project.</param>
-    public void WriteSolutionManifest(Workspace workspace, string solutionUniqueName, string outputPath)
-    {
-        if (workspace == null) throw new ArgumentNullException(nameof(workspace));
-        if (string.IsNullOrWhiteSpace(solutionUniqueName)) throw new ArgumentException("Solution unique name is required.", nameof(solutionUniqueName));
-        if (outputPath == null) throw new ArgumentNullException(nameof(outputPath));
-
-        var solution = workspace.FindSolution(solutionUniqueName)
-            ?? throw new InvalidOperationException($"Solution '{solutionUniqueName}' is not loaded in the workspace.");
-
-        WriteSolutionManifest(solution, outputPath, workspace);
-    }
-
     private void WriteSolutionManifest(Solution solution, string outputPath, Workspace workspace)
     {
         var otherDir = Path.Combine(outputPath, "Other");

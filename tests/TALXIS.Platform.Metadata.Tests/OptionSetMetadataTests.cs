@@ -42,31 +42,6 @@ public class OptionSetMetadataTests
     }
 
     [Fact]
-    public void RemoveOption_ByValue_RemovesCorrectOption()
-    {
-        var optionSet = new OptionSetMetadata { Name = "status" };
-        optionSet.AddOption(new OptionMetadata { Value = 1 });
-        optionSet.AddOption(new OptionMetadata { Value = 2 });
-        optionSet.AddOption(new OptionMetadata { Value = 3 });
-
-        optionSet.RemoveOption(2);
-
-        Assert.Equal(2, optionSet.Options.Count);
-        Assert.DoesNotContain(optionSet.Options, o => o.Value == 2);
-    }
-
-    [Fact]
-    public void RemoveOption_NonExistentValue_DoesNothing()
-    {
-        var optionSet = new OptionSetMetadata { Name = "status" };
-        optionSet.AddOption(new OptionMetadata { Value = 1 });
-
-        optionSet.RemoveOption(999);
-
-        Assert.Single(optionSet.Options);
-    }
-
-    [Fact]
     public void Options_AreReadable()
     {
         var optionSet = new OptionSetMetadata { Name = "category" };

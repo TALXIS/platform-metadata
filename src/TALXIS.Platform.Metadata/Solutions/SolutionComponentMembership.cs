@@ -22,16 +22,6 @@ public sealed class SolutionComponentMembership
     public required ComponentIdentity Identity { get; set; }
 
     /// <summary>
-    /// Gets or sets the root component behavior declared by the solution, when this is a root component.
-    /// </summary>
-    public RootComponentBehavior? RootComponentBehavior { get; set; }
-
-    /// <summary>
-    /// Gets or sets the optional root solution component identifier.
-    /// </summary>
-    public Guid? RootSolutionComponentId { get; set; }
-
-    /// <summary>
     /// Gets or sets the source project root that supplied this membership.
     /// </summary>
     public string? SourceRootPath { get; set; }

@@ -190,16 +190,6 @@ public class WorkspaceValidatorTests
     }
 
     [Fact]
-    public void ValidateRelationships_ReportsOnlyRelationshipStage()
-    {
-        var report = new WorkspaceValidator().ValidateRelationships(SamplePath);
-
-        Assert.Contains(report.Results, r => r.Message.Contains("[Relationship]"));
-        Assert.DoesNotContain(report.Results, r => r.Message.Contains("[Schema]"));
-        Assert.DoesNotContain(report.Results, r => r.Message.Contains("[Solution]"));
-    }
-
-    [Fact]
     public void ValidateDirectory_ComponentDataLayoutOutsideSolutionRoots_ReportsNoSchemaWarning()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"ws-test-scf-outside-{Guid.NewGuid():N}");
@@ -281,19 +271,6 @@ public class WorkspaceValidatorTests
         {
             if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
         }
-    }
-
-    [Fact]
-    public void ValidateRelationships_ExplicitRoots_ReportsMissingRootAndRelationshipFindings()
-    {
-        var missingRoot = Path.Combine(Path.GetTempPath(), $"ws-test-missing-{Guid.NewGuid():N}");
-
-        var report = new WorkspaceValidator().ValidateRelationships(new[] { SamplePath, missingRoot });
-
-        Assert.Contains(report.Results, r =>
-            r.Severity == ValidationSeverity.Error && r.Message.Contains("Directory not found") && r.Message.Contains(missingRoot));
-        Assert.Contains(report.Results, r => r.Message.Contains("[Relationship]"));
-        Assert.DoesNotContain(report.Results, r => r.Message.Contains("[Schema]"));
     }
 
     [Fact]

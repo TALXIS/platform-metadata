@@ -39,16 +39,6 @@ public sealed class AppModuleMetadata : MetadataBase, IDisplayNamedMetadata, IVe
     public int? NavigationType { get; set; }
 
     /// <summary>
-    /// Gets or sets the state code.
-    /// </summary>
-    public int? StateCode { get; set; }
-
-    /// <summary>
-    /// Gets or sets the status code.
-    /// </summary>
-    public int? StatusCode { get; set; }
-
-    /// <summary>
     /// Gets or sets the mergeable app-module body.
     /// </summary>
     public MergeableNode? Body { get; set; }

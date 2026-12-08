@@ -80,60 +80,6 @@ public sealed class WorkspaceValidator
     }
 
     /// <summary>
-    /// Runs only the workspace-scoped relationship rules: every solution's relationships are
-    /// checked against the entities and columns of the whole workspace, since a relationship and
-    /// the entity it references may ship in different solutions. Meant for a single pre-build
-    /// pass over a multi-solution workspace; per-solution rules stay in <see cref="SolutionValidator"/>.
-    /// </summary>
-    /// <param name="workspacePath">Path to the workspace root containing one or more unpacked solutions.</param>
-    public WorkspaceValidationReport ValidateRelationships(string workspacePath)
-    {
-        var results = new List<ValidationResult>();
-
-        if (!Directory.Exists(workspacePath))
-        {
-            results.Add(new ValidationResult(ValidationSeverity.Error,
-                $"Directory not found: {workspacePath}", null, null, null) { Stage = ValidationStage.Workspace });
-
-            return BuildReport(results, null);
-        }
-
-        var solutionRoots = DiscoverSolutionRoots(workspacePath);
-        if (solutionRoots.Count == 0)
-            solutionRoots = new[] { workspacePath };
-
-        return ValidateRelationships(solutionRoots);
-    }
-
-    /// <summary>
-    /// Runs the workspace-scoped relationship rules over an explicit set of unpacked solution
-    /// roots. Used when the caller already knows which solutions form the deployment unit
-    /// (e.g. a PD package validating its referenced solutions) instead of discovering them
-    /// from a directory tree.
-    /// </summary>
-    /// <param name="solutionRoots">Unpacked solution root directories (each containing Other/Solution.xml).</param>
-    public WorkspaceValidationReport ValidateRelationships(IReadOnlyList<string> solutionRoots)
-    {
-        if (solutionRoots == null) throw new ArgumentNullException(nameof(solutionRoots));
-
-        var results = new List<ValidationResult>();
-
-        foreach (var root in solutionRoots.Where(r => !Directory.Exists(r)))
-        {
-            results.Add(new ValidationResult(ValidationSeverity.Error,
-                $"Directory not found: {root}", null, null, null) { Stage = ValidationStage.Workspace });
-        }
-
-        var loaded = new List<(string Root, Workspace? Workspace)>();
-        foreach (var root in solutionRoots.Where(Directory.Exists))
-            loaded.Add((root, SolutionValidator.TryLoad(root, results)));
-
-        CollectRelationshipFindings(loaded, results);
-
-        return BuildReport(results, null);
-    }
-
-    /// <summary>
     /// CMT data schema rules over every XML file in the workspace. CMT packages live next to
     /// solutions (in PD package projects), so this runs workspace-wide rather than per solution
     /// root; the validator itself skips files that are not CMT data schemas.

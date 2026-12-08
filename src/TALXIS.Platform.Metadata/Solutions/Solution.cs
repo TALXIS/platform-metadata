@@ -88,15 +88,4 @@ public sealed class Solution : MetadataBase, ILocalizedMetadata
                 || (id.HasValue && c.Id == id)));
     }
 
-    /// <summary>
-    /// Finds the first root component matching the supplied type and schema name.
-    /// </summary>
-    /// <param name="type">Dataverse component type.</param>
-    /// <param name="schemaName">Schema name used for name-based matching.</param>
-    /// <returns>The matching root component, or <see langword="null"/> when none is present.</returns>
-    public RootComponent? FindRootComponent(ComponentType type, string? schemaName)
-    {
-        return _rootComponents.FirstOrDefault(c => c.Type == type
-            && string.Equals(c.SchemaName, schemaName, StringComparison.OrdinalIgnoreCase));
-    }
 }

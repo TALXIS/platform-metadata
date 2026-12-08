@@ -39,8 +39,6 @@ public sealed class AppModuleMerger : IComponentMerger
             FormFactor = topApp.FormFactor ?? baseApp.FormFactor,
             ClientType = topApp.ClientType ?? baseApp.ClientType,
             NavigationType = topApp.NavigationType ?? baseApp.NavigationType,
-            StateCode = topApp.StateCode ?? baseApp.StateCode,
-            StatusCode = topApp.StatusCode ?? baseApp.StatusCode,
             Body = current
         };
 

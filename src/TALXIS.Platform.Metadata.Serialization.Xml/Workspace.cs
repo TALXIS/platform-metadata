@@ -244,7 +244,6 @@ public sealed class Workspace
             {
                 SolutionUniqueName = solution.UniqueName,
                 Identity = new ComponentIdentity(rootComponent.Type, objectId!),
-                RootComponentBehavior = rootComponent.BehaviorOption,
                 SourceRootPath = sourceRootPath,
                 SourceDocumentKey = GetSolutionDocumentKey(solution.UniqueName)
             });
@@ -452,12 +451,6 @@ public sealed class Workspace
     /// </summary>
     public bool RemoveAppModule(string uniqueName) =>
         RemoveByKey(_appModules, a => a.UniqueName, uniqueName, a => $"AppModule:{a.UniqueName}");
-
-    /// <summary>
-    /// Removes a site map by unique name.
-    /// </summary>
-    public bool RemoveSiteMap(string uniqueName) =>
-        RemoveByKey(_siteMaps, s => s.UniqueName, uniqueName, s => $"SiteMap:{s.UniqueName}");
 
     /// <summary>
     /// Removes a web resource by ID.

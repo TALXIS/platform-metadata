@@ -493,7 +493,6 @@ public class ExpandedReaderTests
             Assert.Contains(@switch.Children, c => c.Name == "Case_action" && c.BranchName == "CaseA");
             Assert.Contains(@switch.Children, c => c.Name == "Default_action" && c.BranchName == "default");
             Assert.Contains(@switch.Children.SelectMany(c => c.ExpressionReferences), r => r.Kind == "triggerOutputs");
-            Assert.NotNull(flow.FindNodeByPath("properties.definition.actions.Switch.default.actions.Default_action"));
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }

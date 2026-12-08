@@ -57,11 +57,6 @@ public sealed class ComponentLayer
     public Guid? SolutionId { get; set; }
 
     /// <summary>
-    /// Gets or sets the optional supporting solution identifier when available from Dataverse.
-    /// </summary>
-    public Guid? SupportingSolutionId { get; set; }
-
-    /// <summary>
     /// Gets or sets the optional Dataverse overwrite time used to order live layers.
     /// </summary>
     public DateTimeOffset? OverwriteTime { get; set; }

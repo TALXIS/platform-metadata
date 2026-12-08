@@ -22,7 +22,7 @@ public sealed class OneToManyRelationshipMetadata : RelationshipMetadata
     public required string ReferencingAttribute { get; set; }
     public CascadeType CascadeDelete { get; set; } = CascadeType.RemoveLink;
     public CascadeType CascadeAssign { get; set; } = CascadeType.NoCascade;
-    public CascadeType CascadeMerge { get; set; } = CascadeType.NoCascade;
+
     public CascadeType CascadeReparent { get; set; } = CascadeType.NoCascade;
     public CascadeType CascadeShare { get; set; } = CascadeType.NoCascade;
     public CascadeType CascadeUnshare { get; set; } = CascadeType.NoCascade;

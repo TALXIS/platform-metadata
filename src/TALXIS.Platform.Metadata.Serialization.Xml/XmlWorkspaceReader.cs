@@ -45,7 +45,6 @@ public sealed class XmlWorkspaceReader
         LoadAppModules(workspace, workspacePath);
         LoadSiteMaps(workspace, workspacePath);
         LoadRibbons(workspace, workspacePath);
-        LoadRoundtripPassthroughFiles(workspace, workspacePath);
         LoadGenericComponents(workspace, workspacePath);
 
         if (registerSolutionSource)
@@ -1167,16 +1166,6 @@ public sealed class XmlWorkspaceReader
         workspace.OriginalDocuments[$"SiteMap:{uniqueName}"] = doc;
     }
 
-    private static void LoadRoundtripPassthroughFiles(Workspace workspace, string rootPath)
-    {
-        var customizationsFile = Path.Combine(rootPath, "Other", "Customizations.xml");
-        if (File.Exists(customizationsFile))
-        {
-            LoadGenericComponentFile(workspace, customizationsFile, GetRelativePath(rootPath, customizationsFile));
-        }
-
-    }
-
     private static void LoadRibbons(Workspace workspace, string rootPath)
     {
         var entitiesDir = Path.Combine(rootPath, "Entities");
@@ -1260,7 +1249,7 @@ public sealed class XmlWorkspaceReader
     /// </summary>
     private static readonly HashSet<string> DedicatedOtherFiles = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Solution.xml", "Relationships.xml", "Customizations.xml", "SiteMap.xml"
+        "Solution.xml", "Relationships.xml", "SiteMap.xml", "SiteMap_managed.xml"
     };
 
     /// <summary>
