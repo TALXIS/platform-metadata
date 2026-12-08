@@ -88,12 +88,12 @@ public sealed class SolutionManifestValidator
             if (assemblyName.StartsWith("Microsoft.", StringComparison.OrdinalIgnoreCase)) continue;
             if (assemblies.Contains(assemblyName)) continue;
 
-            results.Add(new ValidationResult(
+            results.Add(DiagnosticFindings.At(
                 ValidationSeverity.Warning,
                 $"SdkMessageProcessingStep '{step.Name ?? step.SdkMessageProcessingStepId}' references plugin assembly " +
                 $"'{assemblyName}' that is not part of this source. If the assembly ships from another solution, " +
                 "make sure that solution is imported first; otherwise the step registration fails on import.",
-                step.Source?.FilePath, step.Source?.Line, step.Source?.Column)
+                step.Source) with
             {
                 Stage = ValidationStage.SolutionManifest,
                 Code = ValidationDiagnostics.StepAssemblyNotInSolution
@@ -240,11 +240,11 @@ public sealed class SolutionManifestValidator
 
             if (loaded.TryGetValue(rootComponent.Type, out var identifiers) && identifiers.Contains(identity)) continue;
 
-            results.Add(new ValidationResult(
+            results.Add(DiagnosticFindings.At(
                 ValidationSeverity.Error,
                 $"Solution '{solution.UniqueName}' declares a {rootComponent.Type} root component '{identity}' " +
                 "that has no matching file in the solution. The packager fails, or the import succeeds with the component silently absent.",
-                solution.Source?.FilePath, solution.Source?.Line, solution.Source?.Column)
+                solution.Source) with
             {
                 Stage = ValidationStage.SolutionManifest,
                 Code = ValidationDiagnostics.RootComponentFileAbsent
@@ -283,11 +283,11 @@ public sealed class SolutionManifestValidator
                 if (inManifest != null && inManifest.Contains(identity)) continue;
                 if (IsScriptLibraryCandidate(type, identity)) continue;
 
-                results.Add(new ValidationResult(
+                results.Add(DiagnosticFindings.At(
                     ValidationSeverity.Warning,
                     $"{type} '{identity}' exists in the solution source but is not declared as a root component " +
                     $"in solution '{solution.UniqueName}'. It will not be part of the exported solution.",
-                    solution.Source?.FilePath, solution.Source?.Line, solution.Source?.Column)
+                    solution.Source) with
                 {
                     Stage = ValidationStage.SolutionManifest,
                     Code = ValidationDiagnostics.ComponentNotDeclaredAsRootComponent
@@ -329,12 +329,12 @@ public sealed class SolutionManifestValidator
             {
                 if (identityEntry.Value <= 1) continue;
 
-                results.Add(new ValidationResult(
+                results.Add(DiagnosticFindings.At(
                     ValidationSeverity.Error,
                     $"Solution '{solution.UniqueName}' declares {identityEntry.Value} {typeEntry.Key} root components with the same identity '{identityEntry.Key}'. " +
                     "On import they collapse into a single component, and build-time generated artifacts overwrite each other. " +
                     "Remove the duplicate declaration, or rename one of the components so identities stay unique.",
-                    solution.Source?.FilePath, solution.Source?.Line, solution.Source?.Column)
+                    solution.Source) with
                 {
                     Stage = ValidationStage.SolutionManifest,
                     Code = ValidationDiagnostics.DuplicateRootComponent

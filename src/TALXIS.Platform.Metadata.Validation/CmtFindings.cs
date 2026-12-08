@@ -9,12 +9,8 @@ internal static class CmtFindings
     public static ValidationResult Warning(MetadataBase element, string code, string message) =>
         Finding(ValidationSeverity.Warning, element, code, message);
 
-    public static ValidationResult Finding(ValidationSeverity severity, MetadataBase element, string code, string message)
-    {
-        var source = element.Source;
-        var path = string.IsNullOrEmpty(source?.FilePath) ? null : source!.FilePath;
-        return new ValidationResult(severity, message, path, source?.Line, source?.Column) { Code = code };
-    }
+    public static ValidationResult Finding(ValidationSeverity severity, MetadataBase element, string code, string message) =>
+        DiagnosticFindings.At(severity, message, element.Source) with { Code = code };
 
     /// <summary>The name in <paramref name="names"/> that equals <paramref name="name"/> only when letter case is ignored, or <c>null</c>.</summary>
     public static string? CaseMatch(IEnumerable<string> names, string name) =>

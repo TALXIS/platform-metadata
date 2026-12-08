@@ -12,7 +12,8 @@ TALXIS.Platform.Metadata                   core model: EntityMetadata, Attribute
                                            IEntityMetadataProvider
 TALXIS.Platform.Metadata.Query (package)
 ├── namespace ….Query                      language-neutral: the TXQ codes every query language shares
-└── namespace ….Query.FetchXml             FetchXML: FetchXmlDocument reads text or an XElement into read-only views
+└── namespace ….Query.FetchXml             FetchXML: FetchXmlDocument reads text or an XElement into read-only views;
+                                           FetchXmlSyntaxValidator checks that they use only FetchXML
 ```
 
 - **Reuse the core model.** Query code uses the core's table, column, relationship, position and diagnostic types,
@@ -33,25 +34,53 @@ TALXIS.Platform.Metadata.Query (package)
 keeping its line information. Either way the result is:
 
 - a **kind**: WellFormed, Templated (well-formed, with placeholders such as quick find's `{0}`), Malformed or Empty;
-- read-only **views** of the elements and attributes as written, each with the file, line and column where it starts;
+- read-only **views** of the elements and XML attributes as written, each with the file, line and column where it starts;
 - every problem as a **diagnostic**. Reading never throws on bad input.
 
-Positions point into the file the query came from: pass the file path, and for text read out of a larger file,
-the line and column where the text starts. Positions mark where an element or attribute starts; they are not ranges.
+Positions are lines and columns of the text or element read, with the file path passed in options. Positions mark where
+an element or XML attribute starts; they are not ranges. Where a query sits inside a larger file, such as a CDATA section
+of a view, is the file format's business: `TALXIS.Platform.Metadata.Serialization.Xml` reads what a saved query's
+`<fetchxml>` holds and maps positions in it back to the file.
 
 Reading is safe for untrusted text. Document type definitions are refused, so entities never expand and nothing
 outside the text is loaded. Text longer than one million characters or nested more than 256 levels deep is not read,
 because loading XML takes time that grows with the square of its depth. Both limits are options.
 
-The views describe XML, not FetchXML: whether an element, attribute, operator or value is valid FetchXML is checked
+The views describe XML, not FetchXML: whether an element, XML attribute, operator or value is valid FetchXML is checked
 separately.
+
+## Checking FetchXML
+
+`FetchXmlSyntaxValidator.Validate` checks a read document against the FetchXML vocabulary and reports every problem
+with a code from `FetchXmlDiagnosticCodes`:
+
+- each element is a FetchXML element in a place it is allowed, and `<fetch>` has exactly one `<entity>`;
+- each XML attribute is defined for its element, and the XML attributes an element needs are there: `name` on
+  `<entity>`, `<link-entity>` and `<attribute>`; `operator` and the column or aggregate it tests (`attribute`, `column`
+  or `alias`) on `<condition>`; the column or aggregate it sorts by (`attribute` or `alias`) on `<order>`;
+- values are one of the allowed choices (`link-type`, filter `type`, aggregates, date grouping, booleans as `true`,
+  `false`, `1` or `0`), whole numbers (`count`, `page`, `top`, `aggregatelimit`), or a condition operator;
+- only `<value>` contains text; a finding about other text points at its first character and quotes it.
+
+The vocabulary is the FetchXML reference on Microsoft Learn plus the XML attributes Dataverse writes into saved views
+(such as `build`, `addedby` and `uiname`), so queries Dataverse accepts or exports pass. Names and values are case-sensitive,
+as in XML. Values with placeholders such as `{0}` are not checked. Table and column names need metadata and are
+checked later (TXQ300–399). The operator names live in the vocabulary until the operator catalogue takes them over.
+
+Workspace validation runs both steps on every saved query (`SavedQueryValidator`, stage `Query`), in any of the forms a
+view file holds the query in: nested markup, CDATA sections or escaped text. A `<fetchxml>` holds one FetchXML document,
+so text or a second element next to a nested `<fetch>` is TXQ001. Findings point at the line and column in the view
+file, mapped through each CDATA section on its own; in escaped text a column is off by the characters the escapes
+before it add. `SavedQuery.xsd` accepts any content in `<fetchxml>`: this check is the only one that reads it, so each
+mistake is reported once. A CMT data schema's filter gets the same checks with the same codes, as warnings, because CMT
+uses the filter only when exporting data.
 
 ## Diagnostics
 
 Problems are reported with the core `Diagnostic`: a stable code, a severity (Error or Warning), a message and an
 optional `SourceLocation`. At design time the location points into a solution file; at run time, for a query stored in
 a record, it points into the query text and the file path is empty. Workspace validation reports them as
-`ValidationResult`s; the CMT filter check is the first to do so.
+`ValidationResult`s with the diagnostic's code.
 
 - **Callers decide from the code, never the message.** Codes use the `TXQ` prefix (`TXR` belongs to platform-runtime
   and `TXM` to `TALXIS.Platform.Metadata.Validation`) and keep their meaning forever.
@@ -65,7 +94,7 @@ a record, it points into the query text and the file path is empty. Workspace va
 | Codes | Problems |
 |---|---|
 | TXQ001–019 | reading a query: syntax, empty, limits, unsupported constructs (shared) |
-| TXQ020–099 | a language's vocabulary, for FetchXML its elements, attributes, enum values and operator names |
+| TXQ020–099 | a language's vocabulary; FetchXML uses TXQ020–026 (`FetchXmlDiagnosticCodes`) |
 | TXQ100–149 | binding FetchXML to the query model |
 | TXQ150–199 | semantic checks |
 | TXQ200–299 | profile checks: what a given engine supports |
@@ -85,6 +114,10 @@ behave the same everywhere it runs. The build enforces it:
 
 ## Conventions
 
+- **"Attribute" means two things in FetchXML.** Code and docs say **XML attribute** for markup such as `name="account"`
+  (`FetchXmlAttribute`, `FetchXmlElement.Attributes`, the `…XmlAttribute` codes) and **column** for a Dataverse
+  attribute, as the core model's `AttributeMetadata` is. FetchXML's own names keep the old word: the `<attribute>`
+  element selects a column, and the `attribute` XML attribute of `<condition>` and `<order>` names one.
 - Invalid input produces a result or a diagnostic, not an exception. Exceptions are for programming errors such as a
   null argument.
 - Types are sealed and read-only unless they are options; enums only ever gain values.

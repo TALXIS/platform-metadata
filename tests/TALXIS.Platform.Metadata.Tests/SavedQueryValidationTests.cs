@@ -14,10 +14,10 @@ public class SavedQueryValidationTests
         { "unknown operator", "operator=\"eq\"", "operator=\"equals\"" },
         { "misspelled element", "<filter type=\"and\">\n            <condition attribute=\"statecode\" operator=\"eq\" value=\"0\" />\n          </filter>", "<filtr type=\"and\">\n            <condition attribute=\"statecode\" operator=\"eq\" value=\"0\" />\n          </filtr>" },
         { "invalid filter type", "<filter type=\"and\">", "<filter type=\"xor\">" },
-        { "undeclared attribute", "<entity name=\"lab_warehouseitem\">", "<entity nmae=\"x\" name=\"lab_warehouseitem\">" },
+        { "undeclared XML attribute", "<entity name=\"lab_warehouseitem\">", "<entity nmae=\"x\" name=\"lab_warehouseitem\">" },
         { "invalid boolean", "descending=\"false\"", "descending=\"maybe\"" },
         { "unclosed element", "      </fetch>\n", "" },
-        { "attribute without name", "<attribute name=\"lab_name\" />", "<attribute />" },
+        { "<attribute> element without name", "<attribute name=\"lab_name\" />", "<attribute />" },
     };
 
     [Fact]
@@ -43,7 +43,7 @@ public class SavedQueryValidationTests
 
     internal static void AssertNoFindings(string workspacePath) => Assert.Empty(FindingsOnView(workspacePath));
 
-    private static List<ValidationResult> FindingsOnView(string workspacePath)
+    internal static List<ValidationResult> FindingsOnView(string workspacePath)
     {
         var viewPath = Path.GetFullPath(Path.Combine(workspacePath, SavedQueryFetchXmlTests.ViewPath));
         return new WorkspaceValidator().ValidateDirectory(workspacePath).Results

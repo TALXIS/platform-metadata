@@ -139,4 +139,24 @@
             <xs:pattern value="^(100|[0-9]{1,2})%$" />
         </xs:restriction>
     </xs:simpleType>
+
+    <xs:complexType name="SerializedInteger">
+        <xs:simpleContent>
+            <xs:extension base="xs:nonNegativeInteger">
+                <xs:attribute name="formattedvalue" type="xs:string" />
+            </xs:extension>
+        </xs:simpleContent>
+    </xs:complexType>
+    <xs:complexType name="SerializedTrueFalse01Type">
+        <xs:simpleContent>
+            <xs:extension base="TrueFalse01Type">
+                <xs:attribute name="name" type="xs:string" />
+            </xs:extension>
+        </xs:simpleContent>
+    </xs:complexType>
+    <xs:complexType name="ColorsType">
+        <xs:sequence>
+            <xs:element name="Color" type="FieldXmlFieldUIType" minOccurs="0" maxOccurs="unbounded" />
+        </xs:sequence>
+    </xs:complexType>
 </xs:schema>

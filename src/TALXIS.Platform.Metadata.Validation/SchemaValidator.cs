@@ -39,13 +39,7 @@ public sealed class SchemaValidator
     /// </summary>
     internal IReadOnlyList<ValidationResult> ValidateFile(string filePath, Func<XElement, bool>? skipUndeclaredRoot)
     {
-        if (!File.Exists(filePath))
-        {
-            return new[]
-            {
-                new ValidationResult(ValidationSeverity.Error, $"File not found: {filePath}", filePath, null, null)
-            };
-        }
+        if (!File.Exists(filePath)) return WorkspaceFiles.NotFound(filePath);
 
         try
         {

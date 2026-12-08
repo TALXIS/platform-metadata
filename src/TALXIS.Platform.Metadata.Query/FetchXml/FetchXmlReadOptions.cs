@@ -9,15 +9,6 @@ public sealed class FetchXmlReadOptions
     /// <summary>The file the FetchXML came from, used in every <see cref="SourceLocation"/>. Empty when it did not come from a file.</summary>
     public string FilePath { get; set; } = string.Empty;
 
-    /// <summary>
-    /// For <see cref="FetchXmlDocument.Parse"/>: the 1-based line in <see cref="FilePath"/> where the text starts, so
-    /// positions point into the file, for example when the FetchXML is a CDATA section inside a saved query. Defaults to 1.
-    /// </summary>
-    public int StartLine { get; set; } = 1;
-
-    /// <summary>For <see cref="FetchXmlDocument.Parse"/>: the 1-based column on <see cref="StartLine"/> where the text starts. Defaults to 1.</summary>
-    public int StartColumn { get; set; } = 1;
-
     /// <summary>For <see cref="FetchXmlDocument.Parse"/>: longer text is not read and is reported as <see cref="QueryDiagnosticCodes.LimitExceeded"/>.</summary>
     public int MaxLength { get; set; } = DefaultMaxLength;
 

@@ -13,10 +13,11 @@
                         <xs:element name="IsCustomizable" type="SerializedTrueFalse01Type" minOccurs="0" maxOccurs="1" />
                         <xs:element name="CanBeDeleted" type="TrueFalse01Type" minOccurs="0" maxOccurs="1" />
                         <xs:element name="isquickfindquery" type="SerializedTrueFalse01Type" minOccurs="0" maxOccurs="1" />
+                        <!-- The query is checked by SavedQueryValidator (TXQ codes), not by this schema, including how many elements it holds. -->
                         <xs:element name="fetchxml" minOccurs="0" maxOccurs="1">
-                            <xs:complexType>
+                            <xs:complexType mixed="true">
                                 <xs:sequence>
-                                    <xs:element name="fetch" type="FetchType" minOccurs="0" maxOccurs="1" />
+                                    <xs:any processContents="skip" minOccurs="0" maxOccurs="unbounded" />
                                 </xs:sequence>
                             </xs:complexType>
                         </xs:element>
@@ -118,7 +119,7 @@
                                                         </xs:simpleContent>
                                                     </xs:complexType>
                                                 </xs:element>
-                                                <xs:element ref="filter" minOccurs="0" maxOccurs="unbounded" />
+                                                <xs:element name="filter" type="ColumnSetFilterType" minOccurs="0" maxOccurs="unbounded" />
                                             </xs:choice>
                                             <xs:attribute name="version" type="xs:string" />
                                             <xs:attribute name="distinct" type="xs:boolean" />
@@ -152,5 +153,45 @@
                 </xs:complexType>
             </xs:element>
         </xs:sequence>
+    </xs:complexType>
+
+    <!-- The filter of the legacy <columnsetxml>. Operators are not listed: FetchXML's live in the query vocabulary. -->
+    <xs:complexType name="ColumnSetFilterType">
+        <xs:choice minOccurs="0" maxOccurs="unbounded">
+            <xs:element name="condition" type="ColumnSetConditionType" />
+            <xs:element name="filter" type="ColumnSetFilterType" />
+        </xs:choice>
+        <xs:attribute name="type" default="and">
+            <xs:simpleType>
+                <xs:restriction base="xs:NMTOKEN">
+                    <xs:enumeration value="and" />
+                    <xs:enumeration value="or" />
+                </xs:restriction>
+            </xs:simpleType>
+        </xs:attribute>
+        <xs:attribute name="isquickfindfields" type="xs:boolean" />
+    </xs:complexType>
+    <xs:complexType name="ColumnSetConditionType">
+        <xs:sequence>
+            <xs:element name="value" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                    <xs:simpleContent>
+                        <xs:extension base="xs:string">
+                            <xs:attribute name="uiname" type="xs:string" />
+                            <xs:attribute name="uitype" type="xs:string" />
+                        </xs:extension>
+                    </xs:simpleContent>
+                </xs:complexType>
+            </xs:element>
+        </xs:sequence>
+        <xs:attribute name="column" type="xs:string" />
+        <xs:attribute name="attribute" type="xs:string" />
+        <xs:attribute name="entityname" type="xs:string" />
+        <xs:attribute name="operator" type="xs:string" use="required" />
+        <xs:attribute name="value" type="xs:string" />
+        <xs:attribute name="alias" type="xs:string" />
+        <xs:attribute name="uiname" type="xs:string" />
+        <xs:attribute name="uitype" type="xs:string" />
+        <xs:attribute name="uihidden" type="TrueFalse01Type" />
     </xs:complexType>
 </xs:schema>

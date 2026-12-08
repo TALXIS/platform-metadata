@@ -49,8 +49,7 @@ public sealed class JsonValidator
     /// </summary>
     public IReadOnlyList<ValidationResult> ValidateFile(string filePath)
     {
-        if (!File.Exists(filePath))
-            return new[] { new ValidationResult(ValidationSeverity.Error, $"File not found: {filePath}", filePath, null, null) };
+        if (!File.Exists(filePath)) return WorkspaceFiles.NotFound(filePath);
 
         var schemas = _useRouting ? ResolveSchemas(filePath) : _explicitSchemas;
         if (schemas.Count == 0)

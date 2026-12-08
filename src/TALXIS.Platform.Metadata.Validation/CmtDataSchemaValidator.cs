@@ -16,13 +16,7 @@ public sealed class CmtDataSchemaValidator
     /// <param name="filePath">Path to the XML file.</param>
     public IReadOnlyList<ValidationResult> ValidateFile(string filePath)
     {
-        if (!File.Exists(filePath))
-        {
-            return new[]
-            {
-                new ValidationResult(ValidationSeverity.Error, $"File not found: {filePath}", filePath, null, null)
-            };
-        }
+        if (!File.Exists(filePath)) return WorkspaceFiles.NotFound(filePath);
 
         try
         {
@@ -211,13 +205,25 @@ public sealed class CmtDataSchemaValidator
     {
         if (entity.FetchXmlFilter == null) return;
 
+        // The filter's position inside data_schema.xml is not kept, so findings point at the entity. They keep the query's
+        // TXQ code and are warnings: CMT uses the filter only when exporting data, not when importing it.
         var filter = FetchXmlDocument.Parse(entity.FetchXmlFilter);
-        if (filter.Root != null) return;
+        if (filter.Root == null)
+        {
+            foreach (var diagnostic in filter.Diagnostics)
+            {
+                results.Add(CmtFindings.Warning(entity, diagnostic.Code,
+                    $"CMT data_schema.xml entity '{entity.Name}' has a filter that is not FetchXML: {diagnostic.Message} The CMT GUI cannot open the schema; fix or remove the filter."));
+            }
 
-        // The filter's position inside data_schema.xml is not kept, so the finding points at the entity.
-        var problem = string.Join(" ", filter.Diagnostics.Select(diagnostic => diagnostic.Message));
-        results.Add(CmtFindings.Warning(entity, ValidationDiagnostics.CmtFilterNotFetchXml,
-            $"CMT data_schema.xml entity '{entity.Name}' has a filter that is not FetchXML. {problem} The CMT GUI cannot open the schema; fix or remove the filter."));
+            return;
+        }
+
+        foreach (var diagnostic in FetchXmlSyntaxValidator.Validate(filter))
+        {
+            results.Add(CmtFindings.Warning(entity, diagnostic.Code,
+                $"CMT data_schema.xml entity '{entity.Name}' has a filter that is not valid FetchXML: {diagnostic.Message} Exporting data with the filter fails; fix or remove it."));
+        }
     }
 
     private static void ValidateDuplicateFields(CmtSchemaEntity entity, List<ValidationResult> results)

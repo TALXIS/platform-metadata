@@ -3,6 +3,7 @@ TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlAttribute
 TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlAttribute.Location.get -> TALXIS.Platform.Metadata.SourceLocation?
 TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlAttribute.Name.get -> string!
 TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlAttribute.Value.get -> string!
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDiagnosticCodes
 TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocument
 TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocument.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Diagnostic!>!
 TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocument.Kind.get -> TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocumentKind
@@ -28,11 +29,15 @@ TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.MaxDepth.get -> int
 TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.MaxDepth.set -> void
 TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.MaxLength.get -> int
 TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.MaxLength.set -> void
-TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.StartColumn.get -> int
-TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.StartColumn.set -> void
-TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.StartLine.get -> int
-TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.StartLine.set -> void
+TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlSyntaxValidator
 TALXIS.Platform.Metadata.Query.QueryDiagnosticCodes
+const TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDiagnosticCodes.InvalidXmlAttributeValue = "TXQ023" -> string!
+const TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDiagnosticCodes.MissingElement = "TXQ026" -> string!
+const TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDiagnosticCodes.MissingXmlAttribute = "TXQ022" -> string!
+const TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDiagnosticCodes.UnexpectedElement = "TXQ020" -> string!
+const TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDiagnosticCodes.UnexpectedText = "TXQ025" -> string!
+const TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDiagnosticCodes.UnknownOperator = "TXQ024" -> string!
+const TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDiagnosticCodes.UnknownXmlAttribute = "TXQ021" -> string!
 const TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.DefaultMaxDepth = 256 -> int
 const TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.DefaultMaxLength = 1000000 -> int
 const TALXIS.Platform.Metadata.Query.QueryDiagnosticCodes.Empty = "TXQ002" -> string!
@@ -41,3 +46,4 @@ const TALXIS.Platform.Metadata.Query.QueryDiagnosticCodes.LimitExceeded = "TXQ00
 const TALXIS.Platform.Metadata.Query.QueryDiagnosticCodes.NotSupported = "TXQ004" -> string!
 static TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocument.FromElement(System.Xml.Linq.XElement! element, TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions? options = null) -> TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocument!
 static TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocument.Parse(string? text, TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions? options = null) -> TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocument!
+static TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlSyntaxValidator.Validate(TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDocument! document) -> System.Collections.Generic.IReadOnlyList<TALXIS.Platform.Metadata.Diagnostic!>!

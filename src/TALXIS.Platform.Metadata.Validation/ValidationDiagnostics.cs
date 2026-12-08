@@ -66,8 +66,7 @@ public static class ValidationDiagnostics
     /// <summary>The CMT data.xml timestamp is present but not a parseable date-time.</summary>
     public const string CmtDataTimestampInvalid = "TXM019";
 
-    /// <summary>A CMT schema entity filter is not well-formed FetchXML with a &lt;fetch&gt; root.</summary>
-    public const string CmtFilterNotFetchXml = "TXM020";
+    // TXM020 is not used: a CMT filter that is not FetchXML is reported with the query's TXQ code.
 
     /// <summary>A CMT data.xml lookup value has no lookupentity or lookupentityname, or a lookupentity outside the field's lookupType.</summary>
     public const string CmtDataLookupIncomplete = "TXM021";

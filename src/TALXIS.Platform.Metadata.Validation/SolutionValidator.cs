@@ -5,7 +5,7 @@ namespace TALXIS.Platform.Metadata.Validation;
 
 /// <summary>
 /// Validates a single solution root with every rule that needs no cross-solution knowledge:
-/// XSD and JSON schema checks, duplicate GUID detection, model load, flow and solution manifest
+/// XSD and JSON schema checks, saved query FetchXML checks, duplicate GUID detection, model load, flow and solution manifest
 /// rules. Relationship rules are workspace-scoped (a relationship and the entity it references
 /// may ship in different solutions), so they live in <see cref="WorkspaceValidator"/>.
 /// <see cref="WorkspaceValidator"/> composes this validator over each solution it discovers;
@@ -15,6 +15,7 @@ public sealed class SolutionValidator
 {
     private readonly SchemaValidator _schemaValidator;
     private readonly JsonValidator _jsonValidator;
+    private readonly SavedQueryValidator _savedQueryValidator = new();
 
     /// <summary>
     /// Creates a validator with freshly compiled embedded schema sets.
@@ -93,36 +94,39 @@ public sealed class SolutionValidator
     }
 
     /// <summary>
-    /// File-level checks for one solution root: XSD schemas, JSON schemas, duplicate GUIDs.
+    /// File-level checks for one solution root: XSD schemas, saved query FetchXML, JSON schemas, duplicate GUIDs.
     /// </summary>
     internal void CollectFileFindings(string solutionRootPath, List<ValidationResult> results)
     {
-        CollectSchemaAndJsonFindings(solutionRootPath, results);
+        CollectFileContentFindings(solutionRootPath, results);
         results.AddRange(WithStage(new GuidValidator().ValidateDirectory(solutionRootPath), ValidationStage.DuplicateGuid));
     }
 
     /// <summary>
-    /// XSD and JSON checks of one solution root. Solution component data files are skipped.
+    /// XSD, saved query FetchXML and JSON checks of one solution root. Solution component data files are skipped by the XSD check.
     /// </summary>
-    internal void CollectSchemaAndJsonFindings(string solutionRootPath, List<ValidationResult> results) =>
-        CollectSchemaAndJsonFindings(solutionRootPath, results, includeFile: null, isSolutionRoot: true);
+    internal void CollectFileContentFindings(string solutionRootPath, List<ValidationResult> results) =>
+        CollectFileContentFindings(solutionRootPath, results, includeFile: null, isSolutionRoot: true);
 
     /// <summary>
-    /// XSD and JSON checks of the files under <paramref name="directory"/> that belong to no solution and match
+    /// XSD, saved query FetchXML and JSON checks of the files under <paramref name="directory"/> that belong to no solution and match
     /// <paramref name="includeFile"/>. Outside a solution no layout marks a file as solution component data.
     /// </summary>
-    internal void CollectSchemaAndJsonFindingsOutsideSolutions(string directory, List<ValidationResult> results, Func<string, bool> includeFile) =>
-        CollectSchemaAndJsonFindings(directory, results, includeFile, isSolutionRoot: false);
+    internal void CollectFileContentFindingsOutsideSolutions(string directory, List<ValidationResult> results, Func<string, bool> includeFile) =>
+        CollectFileContentFindings(directory, results, includeFile, isSolutionRoot: false);
 
-    private void CollectSchemaAndJsonFindings(string directory, List<ValidationResult> results, Func<string, bool>? includeFile, bool isSolutionRoot)
+    private void CollectFileContentFindings(string directory, List<ValidationResult> results, Func<string, bool>? includeFile, bool isSolutionRoot)
     {
-        ValidateFiles(directory, "*.xml", ValidationStage.Schema,
+        // A web resource's payload is the resource's own content, not solution XML: neither check applies.
+        ValidateFiles(directory, "*.xml",
             file => WorkspaceFiles.IsWebResourcePayload(file)
                 ? Array.Empty<ValidationResult>()
-                : _schemaValidator.ValidateFile(file, isSolutionRoot ? root => WorkspaceFiles.IsComponentDataFile(directory, file, root) : null),
-            results, includeFile);
+                : WithStage(_schemaValidator.ValidateFile(file, isSolutionRoot ? root => WorkspaceFiles.IsComponentDataFile(directory, file, root) : null), ValidationStage.Schema)
+                    .Concat(WithStage(_savedQueryValidator.ValidateFile(file), ValidationStage.Query))
+                    .ToList(),
+            ValidationStage.Schema, results, includeFile);
 
-        ValidateFiles(directory, "*.json", ValidationStage.Json, _jsonValidator.ValidateFile, results, includeFile);
+        ValidateFiles(directory, "*.json", file => WithStage(_jsonValidator.ValidateFile(file), ValidationStage.Json).ToList(), ValidationStage.Json, results, includeFile);
     }
 
     /// <summary>
@@ -141,8 +145,8 @@ public sealed class SolutionValidator
                 loadError.Column) { Stage = ValidationStage.ModelLoad });
         }
 
-        foreach (var diagnostic in workspace.FlowDefinitions.SelectMany(f => f.Diagnostics))
-            results.Add(ToValidationResult(diagnostic));
+        foreach (var flowDiagnostic in workspace.FlowDefinitions.SelectMany(f => f.Diagnostics))
+            results.Add(DiagnosticFindings.ToResult(flowDiagnostic.Diagnostic) with { Stage = ValidationStage.Flow });
 
         results.AddRange(new SolutionManifestValidator().Validate(workspace));
     }
@@ -163,11 +167,15 @@ public sealed class SolutionValidator
         }
     }
 
+    /// <summary>
+    /// Runs <paramref name="validate"/>, which sets the stage of its findings, on each matching file. A file that cannot be
+    /// read is reported in <paramref name="readStage"/>, the stage of the first check that reads it.
+    /// </summary>
     private static void ValidateFiles(
         string directory,
         string pattern,
-        ValidationStage stage,
         Func<string, IReadOnlyList<ValidationResult>> validate,
+        ValidationStage readStage,
         List<ValidationResult> results,
         Func<string, bool>? includeFile)
     {
@@ -177,39 +185,20 @@ public sealed class SolutionValidator
 
             try
             {
-                results.AddRange(WithStage(validate(file), stage));
+                results.AddRange(validate(file));
             }
             catch (IOException ex)
             {
                 results.Add(new ValidationResult(ValidationSeverity.Warning,
-                    $"Cannot read file: {ex.Message}", file, null, null) { Stage = stage });
+                    $"Cannot read file: {ex.Message}", file, null, null) { Stage = readStage });
             }
             catch (UnauthorizedAccessException ex)
             {
                 results.Add(new ValidationResult(ValidationSeverity.Warning,
-                    $"Access denied: {ex.Message}", file, null, null) { Stage = stage });
+                    $"Access denied: {ex.Message}", file, null, null) { Stage = readStage });
             }
         }
     }
 
     internal static IEnumerable<ValidationResult> WithStage(IEnumerable<ValidationResult> results, ValidationStage stage) => results.Select(r => r with { Stage = stage });
-
-    /// <summary>
-    /// Reports a flow problem in the <see cref="ValidationStage.Flow"/> stage with a <c>Flow FLOWnnn: </c> message prefix.
-    /// The result keeps <see cref="ValidationDiagnostics.Unclassified"/> as its code, as flow results always have.
-    /// </summary>
-    internal static ValidationResult ToValidationResult(FlowDiagnostic flowDiagnostic)
-    {
-        var diagnostic = flowDiagnostic.Diagnostic;
-        return new ValidationResult(
-            ToValidationSeverity(diagnostic.Severity),
-            $"Flow {diagnostic.Code}: {diagnostic.Message}",
-            diagnostic.Location?.FilePath,
-            diagnostic.Location?.Line,
-            diagnostic.Location?.Column) { Stage = ValidationStage.Flow };
-    }
-
-    /// <summary>Maps by meaning, not by number. A severity added later reports as a warning.</summary>
-    internal static ValidationSeverity ToValidationSeverity(DiagnosticSeverity severity) =>
-        severity == DiagnosticSeverity.Error ? ValidationSeverity.Error : ValidationSeverity.Warning;
 }
