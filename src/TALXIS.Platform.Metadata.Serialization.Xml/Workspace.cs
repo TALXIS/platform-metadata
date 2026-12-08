@@ -157,16 +157,16 @@ public sealed class Workspace
     /// </summary>
     public IReadOnlyList<GenericComponentMetadata> GenericComponents => _genericComponents;
 
-    private readonly List<WorkspaceLoadError> _loadErrors = new();
+    private readonly List<Diagnostic> _diagnostics = new();
 
     /// <summary>
-    /// Errors encountered during workspace loading (malformed XML, missing required elements, etc.).
-    /// Callers should check this after Load() to report problems to the user.
+    /// Problems found while reading the workspace files: a file that is not well-formed XML or valid JSON, or a flow
+    /// definition the reader could only partly read. Codes come from <see cref="SerializationDiagnosticCodes"/> and
+    /// <see cref="FlowDiagnosticCodes"/>. Check them after loading; the model holds what could be read.
     /// </summary>
-    public IReadOnlyList<WorkspaceLoadError> LoadErrors => _loadErrors;
+    public IReadOnlyList<Diagnostic> Diagnostics => _diagnostics;
 
-    internal void AddLoadError(string filePath, string message, int? line = null, int? column = null) =>
-        _loadErrors.Add(new WorkspaceLoadError(filePath, message, line, column));
+    internal void AddDiagnostic(Diagnostic diagnostic) => _diagnostics.Add(diagnostic);
 
     /// <summary>
     /// Original XML documents stored by the reader for roundtrip-safe writing.
@@ -551,9 +551,9 @@ public sealed class Workspace
         }
     }
 
-    internal void CopyLoadErrorsFrom(Workspace source)
+    internal void CopyDiagnosticsFrom(Workspace source)
     {
-        _loadErrors.AddRange(source.LoadErrors);
+        _diagnostics.AddRange(source.Diagnostics);
     }
 
     private static bool IsRelationshipParticipant(RelationshipMetadata relationship, string logicalName)
@@ -615,53 +615,5 @@ public sealed class Workspace
             throw new InvalidOperationException($"A {componentType} with key '{key}' already exists in the workspace.");
 
         items.Add(item);
-    }
-}
-
-/// <summary>
-/// An error encountered while loading a workspace file.
-/// </summary>
-public sealed class WorkspaceLoadError
-{
-    /// <summary>
-    /// Gets the file that could not be loaded successfully.
-    /// </summary>
-    public string FilePath { get; }
-
-    /// <summary>
-    /// Gets the load error message.
-    /// </summary>
-    public string Message { get; }
-
-    /// <summary>
-    /// Gets the 1-based line number when the loader could determine one.
-    /// </summary>
-    public int? Line { get; }
-
-    /// <summary>
-    /// Gets the 1-based column number when the loader could determine one.
-    /// </summary>
-    public int? Column { get; }
-
-    /// <summary>
-    /// Creates a load error.
-    /// </summary>
-    public WorkspaceLoadError(string filePath, string message, int? line = null, int? column = null)
-    {
-        FilePath = filePath;
-        Message = message;
-        Line = line;
-        Column = column;
-    }
-
-    /// <summary>
-    /// Returns a compiler-style message including file and optional line/column.
-    /// </summary>
-    public override string ToString()
-    {
-        if (Line.HasValue && Column.HasValue)
-            return $"{FilePath}({Line},{Column}): {Message}";
-
-        return $"{FilePath}: {Message}";
     }
 }

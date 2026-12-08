@@ -35,8 +35,9 @@ public sealed class Diagnostic
     public string Message { get; }
 
     /// <summary>
-    /// Where the problem is: a 1-based line and column, in a file at design time, or in the text itself (empty file
-    /// path) for input that did not come from a file, such as a query stored in a record. Null when unknown.
+    /// Where the problem is: a position or a whole file at design time, or a position in the text itself (empty file
+    /// path) for input that did not come from a file, such as a query stored in a record. Null when the problem is not
+    /// in one file, such as a directory that does not exist.
     /// </summary>
     public SourceLocation? Location { get; }
 
@@ -45,9 +46,12 @@ public sealed class Diagnostic
     {
         var text = Code + " " + Severity + ": " + Message;
         if (Location == null) return text;
+        if (Location.Line == null) return Location.FilePath + ": " + text;
 
-        var position = "(" + Location.Line.ToString(CultureInfo.InvariantCulture) + "," + Location.Column.ToString(CultureInfo.InvariantCulture) + ")";
-        return Location.FilePath + position + ": " + text;
+        var position = Location.Column == null
+            ? Location.Line.Value.ToString(CultureInfo.InvariantCulture)
+            : Location.Line.Value.ToString(CultureInfo.InvariantCulture) + "," + Location.Column.Value.ToString(CultureInfo.InvariantCulture);
+        return Location.FilePath + "(" + position + "): " + text;
     }
 }
 

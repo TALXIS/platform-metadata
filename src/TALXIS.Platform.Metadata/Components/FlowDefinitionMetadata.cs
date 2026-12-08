@@ -8,7 +8,6 @@ public sealed class FlowDefinitionMetadata : MetadataBase
     private readonly List<FlowConnectionReferenceMetadata> _connectionReferences = new();
     private readonly List<FlowNodeMetadata> _triggers = new();
     private readonly List<FlowNodeMetadata> _actions = new();
-    private readonly List<FlowDiagnostic> _diagnostics = new();
 
     /// <summary>
     /// Gets or sets the flow display name, when available.
@@ -56,16 +55,9 @@ public sealed class FlowDefinitionMetadata : MetadataBase
     /// </summary>
     public IReadOnlyList<FlowNodeMetadata> Actions => _actions;
 
-    /// <summary>
-    /// Gets the problems found while projecting the flow JSON. Each holds a core <see cref="Diagnostic"/> with a code
-    /// from <see cref="FlowDiagnosticCodes"/>, and the JSON path and node or reference name it is about.
-    /// </summary>
-    public IReadOnlyList<FlowDiagnostic> Diagnostics => _diagnostics;
-
     internal void AddConnectionReference(FlowConnectionReferenceMetadata connectionReference) => _connectionReferences.Add(connectionReference);
     internal void AddTrigger(FlowNodeMetadata trigger) => _triggers.Add(trigger);
     internal void AddAction(FlowNodeMetadata action) => _actions.Add(action);
-    internal void AddDiagnostic(FlowDiagnostic diagnostic) => _diagnostics.Add(diagnostic);
 
     /// <summary>
     /// Enumerates triggers, top-level actions, and nested action descendants.
@@ -263,31 +255,4 @@ public sealed class FlowExpressionReference : MetadataBase
     /// Gets or sets the JSON path of the expression.
     /// </summary>
     public string? JsonPath { get; set; }
-}
-
-/// <summary>
-/// A problem found while projecting a parseable flow JSON document: a core <see cref="Diagnostic"/> plus where in the
-/// flow JSON it is.
-/// </summary>
-public sealed class FlowDiagnostic
-{
-    /// <summary>Creates a flow diagnostic.</summary>
-    /// <param name="diagnostic">The problem: code, severity, message and location in the file.</param>
-    /// <param name="jsonPath">The JSON path of the token the problem is about, when known.</param>
-    /// <param name="relatedName">The trigger, action, connection reference or switch case the problem is about, when known.</param>
-    public FlowDiagnostic(Diagnostic diagnostic, string? jsonPath = null, string? relatedName = null)
-    {
-        Diagnostic = diagnostic ?? throw new ArgumentNullException(nameof(diagnostic));
-        JsonPath = jsonPath;
-        RelatedName = relatedName;
-    }
-
-    /// <summary>The problem: code, severity, message and location in the file.</summary>
-    public Diagnostic Diagnostic { get; }
-
-    /// <summary>The JSON path of the token the problem is about, such as <c>properties.definition.actions.Compose</c>, when known.</summary>
-    public string? JsonPath { get; }
-
-    /// <summary>The trigger, action, connection reference or switch case the problem is about, when known.</summary>
-    public string? RelatedName { get; }
 }

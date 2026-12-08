@@ -1,8 +1,9 @@
-namespace TALXIS.Platform.Metadata.Components;
+namespace TALXIS.Platform.Metadata.Serialization.Xml;
 
 /// <summary>
 /// The <c>FLOW</c> codes of problems found while reading a Power Automate flow definition JSON file, reported in
-/// <see cref="FlowDefinitionMetadata.Diagnostics"/>. A code keeps its meaning forever.
+/// <see cref="Workspace.Diagnostics"/>. A flow JSON file that is not valid JSON is
+/// <see cref="SerializationDiagnosticCodes.InvalidJson"/>. A code keeps its meaning forever.
 /// </summary>
 public static class FlowDiagnosticCodes
 {

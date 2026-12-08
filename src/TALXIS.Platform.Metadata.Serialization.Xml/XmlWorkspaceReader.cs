@@ -84,7 +84,7 @@ public sealed class XmlWorkspaceReader
                 throw new InvalidOperationException($"Workspace source '{source.Path}' must contain exactly one solution manifest.");
 
             workspace.CopyOriginalDocumentsFrom(sourceWorkspace);
-            workspace.CopyLoadErrorsFrom(sourceWorkspace);
+            workspace.CopyDiagnosticsFrom(sourceWorkspace);
             workspace.MergeComponentsFrom(sourceWorkspace, preferSource: true);
 
             foreach (var solution in sourceWorkspace.Solutions)
@@ -1194,7 +1194,7 @@ public sealed class XmlWorkspaceReader
                 }
                 catch (System.Xml.XmlException ex)
                 {
-                    workspace.AddLoadError(ribbonDiffFile, $"Malformed XML: {ex.Message}");
+                    workspace.AddDiagnostic(ReadDiagnostics.MalformedXml(ribbonDiffFile, ex));
                     continue;
                 }
 
@@ -1311,7 +1311,7 @@ public sealed class XmlWorkspaceReader
         }
         catch (System.Xml.XmlException ex)
         {
-            workspace.AddLoadError(file, $"Malformed XML: {ex.Message}");
+            workspace.AddDiagnostic(ReadDiagnostics.MalformedXml(file, ex));
             return;
         }
 
@@ -1373,7 +1373,7 @@ public sealed class XmlWorkspaceReader
             try { doc = LoadDocument(file); }
             catch (System.Xml.XmlException ex)
             {
-                workspace.AddLoadError(file, $"Malformed XML: {ex.Message}");
+                workspace.AddDiagnostic(ReadDiagnostics.MalformedXml(file, ex));
                 continue;
             }
             var root = doc.Root;
