@@ -60,7 +60,7 @@ internal static class FetchXmlViewBuilder
         if (builder == null || builder.Length == 0) return null;
         var text = builder.ToString();
         // Only XML whitespace (space, tab, CR, LF) is indentation; a non-breaking space between elements is content.
-        return element.HasElements && IsXmlWhiteSpace(text) ? null : text;
+        return element.HasElements && XmlWhiteSpace.IsAll(text) ? null : text;
     }
 
     /// <summary>
@@ -77,7 +77,7 @@ internal static class FetchXmlViewBuilder
 
             var value = part.Value;
             var index = 0;
-            while (index < value.Length && IsXmlWhiteSpace(value[index])) index++;
+            while (index < value.Length && XmlWhiteSpace.Is(value[index])) index++;
             if (index == value.Length) continue;
 
             if (part is not IXmlLineInfo info || !info.HasLineInfo()) return null;
@@ -106,19 +106,4 @@ internal static class FetchXmlViewBuilder
         return false;
     }
 
-    private static bool IsXmlWhiteSpace(string value)
-    {
-        foreach (var c in value)
-            if (!IsXmlWhiteSpace(c)) return false;
-        return true;
-    }
-
-    private static bool IsXmlWhiteSpace(char c) => c is ' ' or '\t' or '\r' or '\n';
-
-    internal static bool IsWhiteSpace(string value)
-    {
-        foreach (var c in value)
-            if (!char.IsWhiteSpace(c)) return false;
-        return true;
-    }
 }

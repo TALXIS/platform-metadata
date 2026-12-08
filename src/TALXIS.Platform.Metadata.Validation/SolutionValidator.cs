@@ -117,17 +117,16 @@ public sealed class SolutionValidator
 
     private void CollectFileContentFindings(string directory, List<ValidationResult> results, Func<string, bool>? includeFile, bool isSolutionRoot)
     {
-        ValidateFiles(directory, "*.xml", ValidationStage.Schema,
+        // A web resource's payload is the resource's own content, not solution XML: neither check applies.
+        ValidateFiles(directory, "*.xml",
             file => WorkspaceFiles.IsWebResourcePayload(file)
                 ? Array.Empty<ValidationResult>()
-                : _schemaValidator.ValidateFile(file, isSolutionRoot ? root => WorkspaceFiles.IsComponentDataFile(directory, file, root) : null),
-            results, includeFile);
+                : WithStage(_schemaValidator.ValidateFile(file, isSolutionRoot ? root => WorkspaceFiles.IsComponentDataFile(directory, file, root) : null), ValidationStage.Schema)
+                    .Concat(WithStage(_savedQueryValidator.ValidateFile(file), ValidationStage.Query))
+                    .ToList(),
+            ValidationStage.Schema, results, includeFile);
 
-        ValidateFiles(directory, "*.xml", ValidationStage.Query,
-            file => WorkspaceFiles.IsWebResourcePayload(file) ? Array.Empty<ValidationResult>() : _savedQueryValidator.ValidateFile(file),
-            results, includeFile);
-
-        ValidateFiles(directory, "*.json", ValidationStage.Json, _jsonValidator.ValidateFile, results, includeFile);
+        ValidateFiles(directory, "*.json", file => WithStage(_jsonValidator.ValidateFile(file), ValidationStage.Json).ToList(), ValidationStage.Json, results, includeFile);
     }
 
     /// <summary>
@@ -168,11 +167,15 @@ public sealed class SolutionValidator
         }
     }
 
+    /// <summary>
+    /// Runs <paramref name="validate"/>, which sets the stage of its findings, on each matching file. A file that cannot be
+    /// read is reported in <paramref name="readStage"/>, the stage of the first check that reads it.
+    /// </summary>
     private static void ValidateFiles(
         string directory,
         string pattern,
-        ValidationStage stage,
         Func<string, IReadOnlyList<ValidationResult>> validate,
+        ValidationStage readStage,
         List<ValidationResult> results,
         Func<string, bool>? includeFile)
     {
@@ -182,17 +185,17 @@ public sealed class SolutionValidator
 
             try
             {
-                results.AddRange(WithStage(validate(file), stage));
+                results.AddRange(validate(file));
             }
             catch (IOException ex)
             {
                 results.Add(new ValidationResult(ValidationSeverity.Warning,
-                    $"Cannot read file: {ex.Message}", file, null, null) { Stage = stage });
+                    $"Cannot read file: {ex.Message}", file, null, null) { Stage = readStage });
             }
             catch (UnauthorizedAccessException ex)
             {
                 results.Add(new ValidationResult(ValidationSeverity.Warning,
-                    $"Access denied: {ex.Message}", file, null, null) { Stage = stage });
+                    $"Access denied: {ex.Message}", file, null, null) { Stage = readStage });
             }
         }
     }

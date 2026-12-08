@@ -37,7 +37,6 @@ public class SavedQueryValidatorTests
 
         Assert.Equal(FetchXmlDiagnosticCodes.UnknownOperator, finding.Code);
         Assert.Equal(ValidationSeverity.Error, finding.Severity);
-        Assert.Equal(ValidationStage.Query, finding.Stage);
         Assert.Equal("view.xml", finding.FilePath);
         var line = view.Substring(0, view.IndexOf("operator=", StringComparison.Ordinal)).Count(c => c == '\n') + 1;
         Assert.True(line == finding.Line && ColumnOf(view, "operator=") == finding.Column, $"{encoding}: {finding.Line},{finding.Column}");
@@ -122,9 +121,7 @@ public class SavedQueryValidatorTests
     {
         using var workspace = SavedQueryFetchXmlTests.TempWorkspace.WithFetchXml("""<fetch><entity name="a" /></fetch><fetch><entity name="b" /></fetch>""");
 
-        var findings = new WorkspaceValidator().ValidateDirectory(workspace.Path).Results
-            .Where(r => r.FilePath != null && Path.GetFullPath(r.FilePath) == Path.GetFullPath(workspace.View))
-            .ToList();
+        var findings = SavedQueryValidationTests.FindingsOnView(workspace.Path);
 
         var finding = Assert.Single(findings);
         Assert.Equal(QueryDiagnosticCodes.InvalidSyntax, finding.Code);
@@ -198,9 +195,7 @@ public class SavedQueryValidatorTests
         using var workspace = SavedQueryFetchXmlTests.TempWorkspace.WithFetchXml(
             """<fetch><entity name="lab_warehouseitem"><filter><condition attribute="statecode" operator="equals" value="0" /></filter></entity></fetch>""");
 
-        var findings = new WorkspaceValidator().ValidateDirectory(workspace.Path).Results
-            .Where(r => r.FilePath != null && Path.GetFullPath(r.FilePath) == Path.GetFullPath(workspace.View))
-            .ToList();
+        var findings = SavedQueryValidationTests.FindingsOnView(workspace.Path);
 
         var finding = Assert.Single(findings);
         Assert.Equal(FetchXmlDiagnosticCodes.UnknownOperator, finding.Code);
@@ -247,7 +242,7 @@ public class SavedQueryValidatorTests
     [MemberData(nameof(MistakesFetchXsdReported))]
     public void MistakeFetchXsdReported_IsStillReported(string fetchXml)
     {
-        Assert.NotEmpty(new SchemaValidator().ValidateXml(XDocument.Parse(fetchXml, LoadOptions.SetLineInfo)).Where(r => r.Severity == ValidationSeverity.Error));
+        Assert.Contains(new SchemaValidator().ValidateXml(XDocument.Parse(fetchXml, LoadOptions.SetLineInfo)), r => r.Severity == ValidationSeverity.Error);
 
         Assert.NotEmpty(Validate(View(fetchXml)));
     }

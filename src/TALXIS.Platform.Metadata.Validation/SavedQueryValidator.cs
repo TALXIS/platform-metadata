@@ -12,24 +12,18 @@ namespace TALXIS.Platform.Metadata.Validation;
 /// </summary>
 public sealed class SavedQueryValidator
 {
-    private const string SavedQueriesElement = "savedqueries";
+    private static readonly XName SavedQueries = XName.Get("savedqueries");
 
     /// <summary>Validates a file on disk; files that are not saved queries are skipped.</summary>
     /// <param name="filePath">Path to the XML file.</param>
     public IReadOnlyList<ValidationResult> ValidateFile(string filePath)
     {
-        if (!File.Exists(filePath))
-        {
-            return new[]
-            {
-                new ValidationResult(ValidationSeverity.Error, $"File not found: {filePath}", filePath, null, null)
-            };
-        }
+        if (!File.Exists(filePath)) return WorkspaceFiles.NotFound(filePath);
 
         try
         {
             // Most workspace files are not views: read only the root element's name before loading the whole file.
-            if (!string.Equals(RootElementName(filePath), SavedQueriesElement, StringComparison.Ordinal)) return Array.Empty<ValidationResult>();
+            if (RootName(filePath) != SavedQueries) return Array.Empty<ValidationResult>();
             // Whitespace between CDATA sections is part of the stored query; without PreserveWhitespace it is dropped.
             return ValidateXml(XDocument.Load(filePath, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace), filePath);
         }
@@ -49,11 +43,11 @@ public sealed class SavedQueryValidator
     public IReadOnlyList<ValidationResult> ValidateXml(XDocument document, string? sourcePath = null)
     {
         if (document == null) throw new ArgumentNullException(nameof(document));
-        if (document.Root?.Name != XName.Get(SavedQueriesElement)) return Array.Empty<ValidationResult>();
+        if (document.Root?.Name != SavedQueries) return Array.Empty<ValidationResult>();
 
         var results = new List<ValidationResult>();
         foreach (var fetchXml in document.Root.Elements("savedquery").Elements("fetchxml"))
-            results.AddRange(Check(fetchXml, sourcePath ?? string.Empty).Select(problem => DiagnosticFindings.ToResult(problem, ValidationStage.Query)));
+            results.AddRange(Check(fetchXml, sourcePath ?? string.Empty).Select(DiagnosticFindings.ToResult));
 
         return results;
     }
@@ -78,11 +72,10 @@ public sealed class SavedQueryValidator
         }
 
         var pieces = fetchXml.Nodes().OfType<XText>().ToList(); // XCData derives from XText
-        var text = string.Concat(pieces.Select(piece => piece.Value));
-        if (text.Trim().Length == 0) return Array.Empty<Diagnostic>();
-
         // Read as one text, then each position is moved to the CDATA section or text node it falls in.
-        var parsed = FetchXmlDocument.Parse(text, options);
+        var parsed = FetchXmlDocument.Parse(string.Concat(pieces.Select(piece => piece.Value)), options);
+        if (parsed.Kind == FetchXmlDocumentKind.Empty) return Array.Empty<Diagnostic>();
+
         var positions = new EmbeddedTextPositions(pieces);
         return parsed.Diagnostics.Concat(FetchXmlSyntaxValidator.Validate(parsed)).Select(positions.Relocate).ToList();
     }
@@ -94,7 +87,7 @@ public sealed class SavedQueryValidator
         {
             string what;
             if (node is XElement other && other != query) what = $"a second element, <{other.Name}>,";
-            else if (node is XText text && (text is XCData || !IsXmlWhiteSpace(text.Value))) what = "text";
+            else if (node is XText text && (text is XCData || !text.Value.All(XmlConvert.IsWhitespaceChar))) what = "text";
             else continue;
 
             IXmlLineInfo info = node;
@@ -107,12 +100,10 @@ public sealed class SavedQueryValidator
         }
     }
 
-    private static bool IsXmlWhiteSpace(string value) => value.All(c => c is ' ' or '\t' or '\r' or '\n');
-
-    private static string? RootElementName(string filePath)
+    private static XName? RootName(string filePath)
     {
         var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null };
         using var reader = XmlReader.Create(filePath, settings);
-        return reader.MoveToContent() == XmlNodeType.Element ? reader.LocalName : null;
+        return reader.MoveToContent() == XmlNodeType.Element ? XName.Get(reader.LocalName, reader.NamespaceURI) : null;
     }
 }

@@ -4,10 +4,10 @@ namespace TALXIS.Platform.Metadata.Validation;
 internal static class DiagnosticFindings
 {
     /// <summary>
-    /// A finding in <paramref name="stage"/> that keeps the diagnostic's code, message and location. An empty file path,
-    /// which a diagnostic of text read outside a file has, becomes null.
+    /// A finding that keeps the diagnostic's code, message and location. An empty file path, which a diagnostic of text
+    /// read outside a file has, becomes null. The caller that runs the check sets the stage.
     /// </summary>
-    public static ValidationResult ToResult(Diagnostic diagnostic, ValidationStage stage)
+    public static ValidationResult ToResult(Diagnostic diagnostic)
     {
         var location = diagnostic.Location;
         return new ValidationResult(
@@ -15,7 +15,7 @@ internal static class DiagnosticFindings
             diagnostic.Message,
             string.IsNullOrEmpty(location?.FilePath) ? null : location!.FilePath,
             location?.Line,
-            location?.Column) { Code = diagnostic.Code, Stage = stage };
+            location?.Column) { Code = diagnostic.Code };
     }
 
     /// <summary>Maps by meaning, not by number. A severity added later reports as a warning.</summary>

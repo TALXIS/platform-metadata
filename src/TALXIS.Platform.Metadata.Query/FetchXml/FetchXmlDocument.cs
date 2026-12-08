@@ -15,8 +15,6 @@ namespace TALXIS.Platform.Metadata.Query.FetchXml;
 /// </remarks>
 public sealed class FetchXmlDocument
 {
-    private const string FetchElementName = "fetch";
-
     private FetchXmlDocument(FetchXmlDocumentKind kind, FetchXmlElement? root, IReadOnlyList<Diagnostic> diagnostics)
     {
         Kind = kind;
@@ -36,7 +34,7 @@ public sealed class FetchXmlDocument
     /// <summary>
     /// Reads FetchXML text, such as a saved query's <c>&lt;fetchxml&gt;</c> or a rule stored in a column.
     /// </summary>
-    /// <param name="text">The FetchXML. Null, empty or whitespace gives <see cref="FetchXmlDocumentKind.Empty"/>.</param>
+    /// <param name="text">The FetchXML. Null, empty or only XML whitespace gives <see cref="FetchXmlDocumentKind.Empty"/>.</param>
     /// <param name="options">The file path, where in that file the text starts, and the size and depth limits. Optional.</param>
     public static FetchXmlDocument Parse(string? text, FetchXmlReadOptions? options = null)
     {
@@ -44,7 +42,7 @@ public sealed class FetchXmlDocument
         var positions = new SourcePositionMap(options.FilePath, options.StartLine, options.StartColumn);
 
         // Text over the limit goes straight to the loader, which refuses it without scanning it.
-        if (text == null || (text.Length <= options.MaxLength && FetchXmlViewBuilder.IsWhiteSpace(text)))
+        if (text == null || (text.Length <= options.MaxLength && XmlWhiteSpace.IsAll(text)))
             return Failed(FetchXmlDocumentKind.Empty, new Diagnostic(QueryDiagnosticCodes.Empty, DiagnosticSeverity.Error, "The FetchXML is empty.", positions.Start));
 
         var document = FetchXmlTextLoader.Load(text, options, positions, out var problem);
@@ -66,9 +64,9 @@ public sealed class FetchXmlDocument
 
     private static FetchXmlDocument FromRoot(XElement root, SourcePositionMap positions)
     {
-        if (root.Name != XName.Get(FetchElementName))
+        if (root.Name != XName.Get(FetchXmlVocabulary.RootElement))
             return Failed(FetchXmlDocumentKind.Malformed, new Diagnostic(QueryDiagnosticCodes.InvalidSyntax, DiagnosticSeverity.Error,
-                $"The FetchXML's root element is <{root.Name}>, not <{FetchElementName}>.", positions.ElementStart(root)));
+                $"The FetchXML's root element is <{root.Name}>, not <{FetchXmlVocabulary.RootElement}>.", positions.ElementStart(root)));
 
         var view = FetchXmlViewBuilder.Build(root, positions, out var templated);
         return new FetchXmlDocument(templated ? FetchXmlDocumentKind.Templated : FetchXmlDocumentKind.WellFormed, view, Array.Empty<Diagnostic>());

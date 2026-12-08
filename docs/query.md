@@ -58,7 +58,7 @@ with a code from `FetchXmlDiagnosticCodes`:
   or `alias`) on `<condition>`; the column or aggregate it sorts by (`attribute` or `alias`) on `<order>`;
 - values are one of the allowed choices (`link-type`, filter `type`, aggregates, date grouping, booleans as `true`,
   `false`, `1` or `0`), whole numbers (`count`, `page`, `top`, `aggregatelimit`), or a condition operator;
-- only `<value>` contains text.
+- only `<value>` contains text; a finding about other text points at its first character and quotes it.
 
 The vocabulary is the FetchXML reference on Microsoft Learn plus the XML attributes Dataverse writes into saved views
 (such as `build`, `addedby` and `uiname`), so queries Dataverse accepts or exports pass. Names and values are case-sensitive,
@@ -69,10 +69,9 @@ Workspace validation runs both steps on every saved query (`SavedQueryValidator`
 view file holds the query in: nested markup, CDATA sections or escaped text. A `<fetchxml>` holds one FetchXML document,
 so text or a second element next to a nested `<fetch>` is TXQ001. Findings point at the line and column in the view
 file, mapped through each CDATA section on its own; in escaped text a column is off by the characters the escapes
-before it add. `SavedQuery.xsd` no longer checks
-`<fetchxml>`, so a mistake is reported once, and queries using FetchXML the old `Fetch.xsd` lacked (`valueof`,
-`link-type="any"`, `datasource`, …) pass. A CMT data schema's filter gets the same check, as warnings, because CMT uses
-the filter only when exporting data.
+before it add. `SavedQuery.xsd` accepts any content in `<fetchxml>`: this check is the only one that reads it, so each
+mistake is reported once. A CMT data schema's filter gets the same checks with the same codes, as warnings, because CMT
+uses the filter only when exporting data.
 
 ## Diagnostics
 
@@ -93,7 +92,7 @@ a record, it points into the query text and the file path is empty. Workspace va
 | Codes | Problems |
 |---|---|
 | TXQ001–019 | reading a query: syntax, empty, limits, unsupported constructs (shared) |
-| TXQ020–099 | a language's vocabulary; FetchXML uses TXQ020–026: unexpected element, unknown XML attribute, missing XML attribute, invalid XML attribute value, unknown operator, unexpected text, missing element |
+| TXQ020–099 | a language's vocabulary; FetchXML uses TXQ020–026 (`FetchXmlDiagnosticCodes`) |
 | TXQ100–149 | binding FetchXML to the query model |
 | TXQ150–199 | semantic checks |
 | TXQ200–299 | profile checks: what a given engine supports |

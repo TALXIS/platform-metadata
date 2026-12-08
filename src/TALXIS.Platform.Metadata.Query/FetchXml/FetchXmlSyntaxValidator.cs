@@ -135,12 +135,12 @@ public static class FetchXmlSyntaxValidator
         if (definition.Kind == Definitions.ValueKind.Text || FetchXmlViewBuilder.HasPlaceholder(xmlAttribute.Value)) return;
 
         // Typed XML values ignore surrounding whitespace.
-        var value = xmlAttribute.Value.Trim(XmlWhiteSpace);
+        var value = XmlWhiteSpace.Trim(xmlAttribute.Value);
         var location = xmlAttribute.Location ?? element.Location;
         switch (definition.Kind)
         {
             case Definitions.ValueKind.Operator:
-                if (!FetchXmlVocabulary.IsOperator(value))
+                if (!Definitions.IsOperator(value))
                     problems.Add(Error(FetchXmlDiagnosticCodes.UnknownOperator, $"'{xmlAttribute.Value}' is not a FetchXML condition operator.", location));
                 break;
             case Definitions.ValueKind.Choice:
@@ -160,7 +160,7 @@ public static class FetchXmlSyntaxValidator
     private static void CheckText(FetchXmlElement element, Definitions.ElementDefinition definition, List<Diagnostic> problems)
     {
         if (definition.AllowsText || element.Text == null) return;
-        var text = element.Text.Trim(XmlWhiteSpace);
+        var text = XmlWhiteSpace.Trim(element.Text);
         if (text.Length == 0) return;
 
         // The text is quoted because it is often a stray character, hard to spot in a long line.
@@ -172,11 +172,10 @@ public static class FetchXmlSyntaxValidator
     private static string Shorten(string text)
     {
         const int MaxLength = 40;
-        var oneLine = string.Join(" ", text.Split(XmlWhiteSpace, StringSplitOptions.RemoveEmptyEntries));
+        var oneLine = XmlWhiteSpace.Collapse(text);
         return oneLine.Length <= MaxLength ? oneLine : oneLine.Substring(0, MaxLength) + "...";
     }
 
-    private static readonly char[] XmlWhiteSpace = { ' ', '\t', '\r', '\n' };
 
     // xs:integer: an optional sign and at least one digit, of any length.
     private static bool IsInteger(string value)

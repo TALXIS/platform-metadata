@@ -77,7 +77,7 @@ findings.AddRange(new CmtPackageValidator().Validate(package));
 
 - `CmtDataSchemaValidator` checks the schema on its own; `CmtPackageValidator` checks `data.xml` against it.
 - `WorkspaceValidator.ValidateDirectory` runs both for every package it finds under a workspace folder, together with the XSD check.
-- Each finding carries a stable `Code`. The codes and what they mean are defined in `ValidationDiagnostics`.
+- Each finding carries a stable `Code`. The codes and what they mean are defined in `ValidationDiagnostics`, except a filter that is not valid FetchXML, which keeps the query's `TXQ` code (see [query.md](query.md)).
 
 The rules follow what Microsoft CMT does on import.
 

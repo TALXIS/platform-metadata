@@ -43,7 +43,7 @@ public class SavedQueryValidationTests
 
     internal static void AssertNoFindings(string workspacePath) => Assert.Empty(FindingsOnView(workspacePath));
 
-    private static List<ValidationResult> FindingsOnView(string workspacePath)
+    internal static List<ValidationResult> FindingsOnView(string workspacePath)
     {
         var viewPath = Path.GetFullPath(Path.Combine(workspacePath, SavedQueryFetchXmlTests.ViewPath));
         return new WorkspaceValidator().ValidateDirectory(workspacePath).Results
