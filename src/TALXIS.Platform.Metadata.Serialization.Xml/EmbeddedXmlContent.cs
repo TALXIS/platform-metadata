@@ -19,11 +19,16 @@ internal static class EmbeddedXmlContent
     public static string Read(XElement host)
     {
         var content = ContentNodes(host.Nodes());
-        if (host.Elements().Any())
-            return string.Concat(content.Select(Serialize));
-
-        return string.Concat(content.OfType<XText>().Select(text => text.Value)); // XCData derives from XText
+        return host.Elements().Any() ? string.Concat(content.Select(Serialize)) : Inspect(content).Text;
     }
+
+    /// <summary>
+    /// What <paramref name="host"/> holds, for checking it: the nested root element and anything stray next to it, or the
+    /// character content with its positions in the file. The same content <see cref="Read"/> returns as a string.
+    /// </summary>
+    public static EmbeddedXmlDocument Inspect(XElement host) => Inspect(ContentNodes(host.Nodes()));
+
+    private static EmbeddedXmlDocument Inspect(List<XNode> content) => new(content);
 
     /// <summary>
     /// Stores <paramref name="value"/> in <paramref name="host"/>, leaving the element untouched when the value is unchanged.
@@ -45,7 +50,7 @@ internal static class EmbeddedXmlContent
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(value))
+        if (value.All(XmlConvert.IsWhitespaceChar))
         {
             host.RemoveNodes();
             return;
@@ -92,7 +97,7 @@ internal static class EmbeddedXmlContent
         foreach (var node in content) node.Remove();
     }
 
-    /// <summary>The nodes without the leading and trailing whitespace-only text that only indents nested markup.</summary>
+    /// <summary>The nodes without the leading and trailing text of only XML whitespace, which only indents the content.</summary>
     private static List<XNode> ContentNodes(IEnumerable<XNode> nodes)
     {
         var list = nodes.ToList();
@@ -103,8 +108,7 @@ internal static class EmbeddedXmlContent
         return list.GetRange(start, end - start);
     }
 
-    private static bool IsWhitespaceText(XNode node) =>
-        node is XText text && node is not XCData && string.IsNullOrWhiteSpace(text.Value);
+    private static bool IsWhitespaceText(XNode node) => node is XText && !EmbeddedXmlDocument.IsContentText(node);
 
     /// <summary>
     /// Parses a value that must be an XML document (exactly one root element, no text outside it, DTDs prohibited) and
@@ -137,7 +141,7 @@ internal static class EmbeddedXmlContent
         var roots = content.OfType<XElement>().Count();
         if (roots != 1)
             throw new ArgumentException($"The value has {roots} root elements; exactly one is required.", nameof(value));
-        if (content.OfType<XText>().Any(text => text is XCData || !string.IsNullOrWhiteSpace(text.Value)))
+        if (content.Any(EmbeddedXmlDocument.IsContentText))
             throw new ArgumentException("The value has text outside its root element.", nameof(value));
 
         return content;

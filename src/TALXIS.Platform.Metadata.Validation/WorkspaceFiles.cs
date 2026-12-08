@@ -72,6 +72,10 @@ internal static class WorkspaceFiles
         return relativePath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
     }
 
+    /// <summary>The one finding a validator gives for a file that does not exist.</summary>
+    internal static IReadOnlyList<ValidationResult> NotFound(string filePath) =>
+        new[] { new ValidationResult(ValidationSeverity.Error, $"File not found: {filePath}", filePath, null, null) };
+
     internal static bool IsWebResourcePayload(string filePath)
     {
         if (filePath.EndsWith(".data.xml", StringComparison.OrdinalIgnoreCase)) return false;

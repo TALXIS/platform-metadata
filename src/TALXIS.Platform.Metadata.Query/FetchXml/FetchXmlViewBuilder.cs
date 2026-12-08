@@ -1,4 +1,5 @@
 using System.Text;
+using System.Xml;
 using System.Xml.Linq;
 
 namespace TALXIS.Platform.Metadata.Query.FetchXml;
@@ -32,7 +33,10 @@ internal static class FetchXmlViewBuilder
             var text = OwnText(element);
             templated |= text != null && HasPlaceholder(text);
 
-            var view = new FetchXmlElement(element.Name.ToString(), positions.ElementStart(element), attributes.ToArray(), text, next.Value);
+            var view = new FetchXmlElement(element.Name.ToString(), positions.ElementStart(element), attributes.ToArray(), text, next.Value)
+            {
+                TextLocation = text == null ? null : TextStart(element, positions)
+            };
             rootView ??= view;
 
             // Pushed in reverse so children are built, and so added to their parent, in document order.
@@ -55,11 +59,43 @@ internal static class FetchXmlViewBuilder
 
         if (builder == null || builder.Length == 0) return null;
         var text = builder.ToString();
-        return element.HasElements && IsWhiteSpace(text) ? null : text;
+        // Only XML whitespace (space, tab, CR, LF) is indentation; a non-breaking space between elements is content.
+        return element.HasElements && XmlWhiteSpace.IsAll(text) ? null : text;
+    }
+
+    /// <summary>
+    /// Where the element's first character of text other than XML whitespace is, or where its text starts when it is all
+    /// whitespace. Exact in CDATA and plain text; after an entity or character reference the column is approximate.
+    /// </summary>
+    private static SourceLocation? TextStart(XElement element, SourcePositionMap positions)
+    {
+        XText? first = null;
+        foreach (var node in element.Nodes())
+        {
+            if (node is not XText part) continue;
+            first ??= part;
+
+            var value = part.Value;
+            var index = 0;
+            while (index < value.Length && XmlWhiteSpace.Is(value[index])) index++;
+            if (index == value.Length) continue;
+
+            if (part is not IXmlLineInfo info || !info.HasLineInfo()) return null;
+            int line = info.LineNumber, column = info.LinePosition;
+            for (var i = 0; i < index; i++)
+            {
+                // CRLF and a lone CR were normalised to LF when the XML was read.
+                if (value[i] == '\n') { line++; column = 1; }
+                else column++;
+            }
+            return positions.Map(line, column);
+        }
+
+        return first == null ? null : positions.Of(first);
     }
 
     /// <summary>True when the value holds a placeholder such as <c>{0}</c>, which quick-find views use for the search text.</summary>
-    private static bool HasPlaceholder(string value)
+    internal static bool HasPlaceholder(string value)
     {
         for (var open = value.IndexOf('{'); open >= 0; open = value.IndexOf('{', open + 1))
         {
@@ -70,10 +106,4 @@ internal static class FetchXmlViewBuilder
         return false;
     }
 
-    internal static bool IsWhiteSpace(string value)
-    {
-        foreach (var c in value)
-            if (!char.IsWhiteSpace(c)) return false;
-        return true;
-    }
 }

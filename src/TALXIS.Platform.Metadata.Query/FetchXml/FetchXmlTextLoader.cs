@@ -72,7 +72,7 @@ internal static class FetchXmlTextLoader
         while (i < text.Length)
         {
             var c = text[i];
-            if (c == '\uFEFF' || c == ' ' || c == '\t' || c == '\r' || c == '\n') { i++; continue; }
+            if (c == '\uFEFF' || XmlWhiteSpace.Is(c)) { i++; continue; }
 
             if (string.CompareOrdinal(text, i, "<?", 0, 2) == 0)
             {

@@ -48,8 +48,8 @@ See [docs/roadmap.md](docs/roadmap.md) and [docs/runtime-architecture.md](docs/r
 | `TALXIS.Platform.Metadata` | Core in-memory metadata model for entities, attributes, relationships, forms, views, apps, roles, workflows, solution manifests, component definitions, and solution layers. |
 | `TALXIS.Platform.Metadata.Serialization.Xml` | Roundtrip-safe reader/writer for unpacked SolutionPackager XML workspaces, including Power Automate flow JSON and generic component passthrough. |
 | `TALXIS.Platform.Metadata.DataMigration` | Configuration Migration tool (CMT) package model: roundtrip-safe reader/writer for `data_schema.xml` and `data.xml`, schema building from a workspace, package merge and import order. Tooling only; the runtime does not load it. |
-| `TALXIS.Platform.Metadata.Query` | Works with stored queries without running them: reads FetchXML into read-only views with file positions, reporting problems as diagnostics with language-neutral `TXQ` codes instead of throwing ([docs](docs/query.md)). |
-| `TALXIS.Platform.Metadata.Validation` | Workspace validation: XSD validation, JSON validation, duplicate GUID checks, typed model loading, and load diagnostics with file/line/column locations where available. |
+| `TALXIS.Platform.Metadata.Query` | Works with stored queries without running them: reads FetchXML into read-only views with file positions and checks that it uses only FetchXML, reporting problems as diagnostics with language-neutral `TXQ` codes instead of throwing ([docs](docs/query.md)). |
+| `TALXIS.Platform.Metadata.Validation` | Workspace validation: XSD validation, JSON validation, saved query FetchXML checks, duplicate GUID checks, typed model loading, and load diagnostics with file/line/column locations where available. |
 
 The packages target `netstandard2.0`. The core model and `TALXIS.Platform.Metadata.Query` also target `net462` for the Dataverse plug-in sandbox, and `TALXIS.Platform.Metadata.Packaging` targets `net10.0`.
 
@@ -272,7 +272,7 @@ Implemented:
 - Single- and multi-solution workspace loading.
 - Source-owned snapshots and solution/component membership tracking.
 - Explicit single-solution export from multi-solution workspaces.
-- XSD, JSON, duplicate GUID, and model-load validation.
+- XSD, JSON, saved query FetchXML, duplicate GUID, and model-load validation.
 - Configuration Migration package model, roundtrip-safe reader/writer, schema building from metadata, and validation against metadata.
 
 Tracked follow-up work:

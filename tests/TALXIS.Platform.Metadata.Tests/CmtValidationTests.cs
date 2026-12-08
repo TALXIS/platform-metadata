@@ -1,5 +1,7 @@
 using System.Xml.Linq;
 using TALXIS.Platform.Metadata.DataMigration;
+using TALXIS.Platform.Metadata.Query;
+using TALXIS.Platform.Metadata.Query.FetchXml;
 using TALXIS.Platform.Metadata.Validation;
 
 namespace TALXIS.Platform.Metadata.Tests;
@@ -60,9 +62,9 @@ public class CmtValidationTests
         { "root dateMode invalid", (s, d) => s.Root!.SetAttributeValue("dateMode", "bogus"), ValidationDiagnostics.CmtDateModeInvalid, ValidationSeverity.Error },
         { "field dateMode invalid", (s, d) => Field(s, "cmtl_child", "cmtl_datetime").SetAttributeValue("dateMode", "Relative"), ValidationDiagnostics.CmtDateModeInvalid, ValidationSeverity.Error },
         { "timestamp invalid", (s, d) => d.Root!.SetAttributeValue("timestamp", "notadate"), ValidationDiagnostics.CmtDataTimestampInvalid, ValidationSeverity.Error },
-        { "filter not well-formed", (s, d) => Entity(s, "cmtl_child").Element("filter")!.Value = "<fetch>", ValidationDiagnostics.CmtFilterNotFetchXml, ValidationSeverity.Warning },
-        { "filter without a fetch root", (s, d) => Entity(s, "cmtl_child").Element("filter")!.Value = "<query />", ValidationDiagnostics.CmtFilterNotFetchXml, ValidationSeverity.Warning },
-        { "filter with a DTD", (s, d) => Entity(s, "cmtl_child").Element("filter")!.Value = "<!DOCTYPE fetch><fetch />", ValidationDiagnostics.CmtFilterNotFetchXml, ValidationSeverity.Warning },
+        { "filter not well-formed", (s, d) => Entity(s, "cmtl_child").Element("filter")!.Value = "<fetch>", QueryDiagnosticCodes.InvalidSyntax, ValidationSeverity.Warning },
+        { "filter without a fetch root", (s, d) => Entity(s, "cmtl_child").Element("filter")!.Value = "<query />", QueryDiagnosticCodes.InvalidSyntax, ValidationSeverity.Warning },
+        { "filter with a DTD", (s, d) => Entity(s, "cmtl_child").Element("filter")!.Value = "<!DOCTYPE fetch><fetch />", QueryDiagnosticCodes.NotSupported, ValidationSeverity.Warning },
         { "lookupentity missing", (s, d) => Value(d, "cmtl_child", "cmtl_parentid").Attribute("lookupentity")!.Remove(), ValidationDiagnostics.CmtDataLookupIncomplete, ValidationSeverity.Warning },
         { "lookupentityname missing", (s, d) => Value(d, "cmtl_child", "cmtl_customerid").Attribute("lookupentityname")!.Remove(), ValidationDiagnostics.CmtDataLookupIncomplete, ValidationSeverity.Warning },
         { "lookupentity names the wrong table", (s, d) => Value(d, "cmtl_child", "cmtl_parentid").SetAttributeValue("lookupentity", "cmtl_child"), ValidationDiagnostics.CmtDataLookupIncomplete, ValidationSeverity.Warning },
@@ -168,6 +170,20 @@ public class CmtValidationTests
         Assert.Empty(validator.ValidateXml(XDocument.Parse("<ImportExportXml><entities /></ImportExportXml>")));
         Assert.Contains(validator.ValidateXml(XDocument.Parse("<entities><entity name=\"a\"><fields /></entity></entities>"), "data_schema.xml"),
             r => r.Code == ValidationDiagnostics.CmtEntityMissingUpdateCompare && r.FilePath == "data_schema.xml");
+    }
+
+    [Fact]
+    public void Filter_ThatIsNotValidFetchXml_IsAWarningWithTheQueryCode()
+    {
+        var schema = new XElement("entities", new XElement("entity", new XAttribute("name", "a"),
+            new XElement("fields", new XElement("field", new XAttribute("name", "aid"), new XAttribute("type", "guid"), new XAttribute("primaryKey", "true"))),
+            new XElement("filter", """<fetch><entity name="a"><filter><condition attribute="statecode" operator="equals" value="0" /></filter></entity></fetch>""")));
+
+        var finding = Assert.Single(new CmtDataSchemaValidator().ValidateXml(new XDocument(schema), "data_schema.xml"),
+            r => r.Code == FetchXmlDiagnosticCodes.UnknownOperator);
+
+        Assert.Equal(ValidationSeverity.Warning, finding.Severity);
+        Assert.Contains("entity 'a'", finding.Message);
     }
 
     [Theory]

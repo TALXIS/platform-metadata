@@ -11,12 +11,10 @@ namespace TALXIS.Platform.Metadata.Query.FetchXml;
 /// Reading is safe for untrusted text: document type definitions are refused, nothing outside the text is ever loaded,
 /// and input over <see cref="FetchXmlReadOptions.MaxLength"/> or nested deeper than <see cref="FetchXmlReadOptions.MaxDepth"/>
 /// is not read, so time and stack use stay bounded. The views describe the XML as written; whether its elements,
-/// attributes and values are valid FetchXML is checked separately.
+/// XML attributes and values are valid FetchXML is checked separately.
 /// </remarks>
 public sealed class FetchXmlDocument
 {
-    private const string FetchElementName = "fetch";
-
     private FetchXmlDocument(FetchXmlDocumentKind kind, FetchXmlElement? root, IReadOnlyList<Diagnostic> diagnostics)
     {
         Kind = kind;
@@ -36,15 +34,15 @@ public sealed class FetchXmlDocument
     /// <summary>
     /// Reads FetchXML text, such as a saved query's <c>&lt;fetchxml&gt;</c> or a rule stored in a column.
     /// </summary>
-    /// <param name="text">The FetchXML. Null, empty or whitespace gives <see cref="FetchXmlDocumentKind.Empty"/>.</param>
-    /// <param name="options">The file path, where in that file the text starts, and the size and depth limits. Optional.</param>
+    /// <param name="text">The FetchXML. Null, empty or only XML whitespace gives <see cref="FetchXmlDocumentKind.Empty"/>.</param>
+    /// <param name="options">The file path and the size and depth limits. Optional.</param>
     public static FetchXmlDocument Parse(string? text, FetchXmlReadOptions? options = null)
     {
         options ??= new FetchXmlReadOptions();
-        var positions = new SourcePositionMap(options.FilePath, options.StartLine, options.StartColumn);
+        var positions = new SourcePositionMap(options.FilePath);
 
         // Text over the limit goes straight to the loader, which refuses it without scanning it.
-        if (text == null || (text.Length <= options.MaxLength && FetchXmlViewBuilder.IsWhiteSpace(text)))
+        if (text == null || (text.Length <= options.MaxLength && XmlWhiteSpace.IsAll(text)))
             return Failed(FetchXmlDocumentKind.Empty, new Diagnostic(QueryDiagnosticCodes.Empty, DiagnosticSeverity.Error, "The FetchXML is empty.", positions.Start));
 
         var document = FetchXmlTextLoader.Load(text, options, positions, out var problem);
@@ -61,14 +59,14 @@ public sealed class FetchXmlDocument
     public static FetchXmlDocument FromElement(XElement element, FetchXmlReadOptions? options = null)
     {
         if (element == null) throw new ArgumentNullException(nameof(element));
-        return FromRoot(element, new SourcePositionMap(options?.FilePath, 1, 1));
+        return FromRoot(element, new SourcePositionMap(options?.FilePath));
     }
 
     private static FetchXmlDocument FromRoot(XElement root, SourcePositionMap positions)
     {
-        if (root.Name != XName.Get(FetchElementName))
+        if (root.Name != XName.Get(FetchXmlVocabulary.RootElement))
             return Failed(FetchXmlDocumentKind.Malformed, new Diagnostic(QueryDiagnosticCodes.InvalidSyntax, DiagnosticSeverity.Error,
-                $"The FetchXML's root element is <{root.Name}>, not <{FetchElementName}>.", positions.ElementStart(root)));
+                $"The FetchXML's root element is <{root.Name}>, not <{FetchXmlVocabulary.RootElement}>.", positions.ElementStart(root)));
 
         var view = FetchXmlViewBuilder.Build(root, positions, out var templated);
         return new FetchXmlDocument(templated ? FetchXmlDocumentKind.Templated : FetchXmlDocumentKind.WellFormed, view, Array.Empty<Diagnostic>());
