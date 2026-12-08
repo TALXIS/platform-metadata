@@ -14,23 +14,11 @@ Microsoft's SolutionPackager has 35+ dedicated processor classes built up over 1
 - **Only ~5 components have special serialization** - Entity (subfolders for forms/views), AppModule (navigation subfolder), PluginAssembly/WebResource (binary + .data.xml), Template (sub-elements as files). Everything else is "extract element → write file."
 - **SCF and GenericComponent already prove the simplified model works** - one handler with dynamic config, not a class per type.
 
-So instead of a processor-per-type hierarchy, we use a **data-driven component registry**:
-
-```csharp
-record ComponentDefinition(
-    int TypeCode,
-    string Name,
-    string XmlElementName,       // "Entities", "Roles", "Workflows", "SCF"
-    string Directory,            // "Entities", "Roles", "Workflows"
-    string FilePattern,          // "$(PrimaryName)/Entity.xml", "$(PrimaryName).xml"
-    IdentityStrategy Identity,   // GUID, Name, or Composite
-    bool SupportsMerge = false,  // only Entity, SiteMap, AppModule, AppModuleSiteMap
-    bool IsFileBacked = false,   // binary + .data.xml (WebResource, Plugin, Report)
-    bool HasSubfolders = false   // Entity (forms/views/visualizations), AppModule
-);
-```
-
-A registry of ~95 definitions replaces the entire processor class hierarchy. The 5 special cases get an `IComponentSerializer` override. Everything else uses the default serializer.
+So instead of a processor-per-type hierarchy, the model has one abstraction for every component type: a
+`SolutionComponentType` with a name, how its components are keyed and, for a child type, its parent. The workspace
+holds components by type, so validators, writers and summaries need no code per type. A format package, such as
+`Serialization.Xml` for SolutionPackager folders, knows how each type is laid out, and only the few special cases get
+code of their own. See [Component types](component-types.md).
 
 ## Two Component Architectures
 
@@ -53,11 +41,11 @@ The platform has two distinct component systems (see [blog post](https://blog.ne
 - Less readable in source control (GUIDs, encoded properties)
 - SmartDiff is built into the framework and applies automatically to all SCF types
 
-Both are first-class in our model. The `ComponentDefinition` registry handles both - platform types are pre-registered with known schemas, SCF types are discovered at runtime.
+Both are first-class in our model. Platform types are built in (`SolutionComponentTypes`); SCF types are to be registered in the workspace's registry from the solution metadata that declares them ([Component types](component-types.md)).
 
 ### Schema validation of solution component instances
 
-Records of solution-aware tables and SCF components are exported in the layout their table's `filescope` sets: one file per record (Individual), `<entity set>/<key>/<logical name>.xml`, or one file per table (Global), `Assets/<entity set>.xml`. Child components nest the same shape inside their parent's folder. The root element and children are the table and its columns, so their schema is the table definition, which an embedded XSD cannot express, and `SolutionValidator` skips them (`WorkspaceFiles.IsComponentDataFile`). Any other XML file whose root no XSD declares gets a `TXM037` warning instead of a schema error, so a new Microsoft component type does not fail validation. `Assets/solutioncomponentconfigurations.xml` is validated by `SolutionComponentConfiguration.xsd`.
+Records of solution-aware tables and SCF components are exported in the layout their table's `filescope` sets: one file per record (Individual), `<entity set>/<key>/<logical name>.xml`, or one file per table (Global), `Assets/<entity set>.xml`. Child components nest the same shape inside their parent's folder. The root element and children are the table and its columns, so their schema is the table definition, which an embedded XSD cannot express, and `SolutionValidator` skips them. Any other XML file whose root no XSD declares gets a `TXM037` warning instead of a schema error, so a new Microsoft component type does not fail validation. `Assets/solutioncomponentconfigurations.xml` is validated by `SolutionComponentConfiguration.xsd`.
 
 Not covered yet:
 - **Record contents.** Records are not checked against their table definition. The definition and its configuration usually ship in a separate solution from the records: the records' solution then has no root components and no `Assets` folder.
@@ -83,25 +71,21 @@ System                      ← Microsoft out-of-box
 - **Forms, sitemaps, model-driven apps: merge** - layers are combined, not replaced
 - **Managed properties** control what downstream layers can customize
 
-Our model represents layers explicitly:
-
-```csharp
-var component = workspace.GetComponent(ComponentType.Entity, "udpp_warehouse");
-component.Layers       // [System, ManagedSolution1, Active]
-component.ActiveState  // resolved/merged result
-```
+Our model represents layers explicitly. `SolutionLayerManager` keeps a stack of layers per component, keyed by the
+component's type name and key (`ComponentIdentity`). A stack resolves top-wins, unless a merger is registered for its
+type (forms, site maps, apps and ribbons), in which case its layers are merged.
 
 ## Components as Objects
 
 Each component is a C# object, not a raw XML node. The object enforces constraints and tracks state:
 
 ```csharp
-var workspace = Workspace.Load("src/Solutions.DataModel");
+var workspace = new XmlWorkspaceReader().Load("src/Solutions.DataModel");
 
-var entity = workspace.Entities["udpp_warehouse"];
-entity.AddAttribute(new StringAttribute("udpp_name") { MaxLength = 200 });
+var entity = workspace.Find(SolutionComponentTypes.Entity, "udpp_warehouse");
+entity!.AddAttribute(new StringAttributeMetadata { LogicalName = "udpp_name", MaxLength = 200 });
 
-workspace.Save(); // only writes changed files, zero diff on untouched files
+new XmlWorkspaceWriter().Write(workspace, "src/Solutions.DataModel"); // untouched files stay byte-for-byte the same
 ```
 
 ### Roundtrip-safe serialization
@@ -113,9 +97,9 @@ The model preserves XML elements and attributes it doesn't understand:
 
 Implementation: model classes wrap the original `XElement`. Known properties read/write through it. Unknown nodes pass through untouched.
 
-## Workspace Context
+## Workspace Context (planned)
 
-The model doesn't touch the filesystem directly. I/O goes through `IWorkspaceContext`:
+The core model doesn't touch the filesystem; the format packages read and write files today. A planned `IWorkspaceContext` would carry their I/O:
 
 | Implementation | Use case |
 |---|---|
@@ -124,44 +108,17 @@ The model doesn't touch the filesystem directly. I/O goes through `IWorkspaceCon
 | `InMemoryContext` | Language server, tests - no disk |
 | `ApiContext` | Live environment metadata (future) |
 
-## Namespace Structure
+## Packages
 
-```
-TALXIS.Platform.Metadata
-├── ComponentType (enum - all ~95 type codes)
-├── ComponentDefinition, ComponentDefinitionRegistry
-├── IdentityStrategy (enum - GUID, Name, Composite)
-├── Label, LocalizedLabel
-└── enums: OwnershipType, AttributeType, RelationshipType, ...
-
-TALXIS.Platform.Metadata.Components
-├── EntityMetadata, AttributeMetadata (typed subclasses)
-├── RelationshipMetadata, OptionSetMetadata
-├── FormMetadata, ViewMetadata
-├── PluginAssemblyMetadata, SecurityRoleMetadata
-└── ScfComponentMetadata (generic for SCF types)
-
-TALXIS.Platform.Metadata.Solutions
-├── Solution, Publisher
-├── SolutionComponent, ComponentLayer
-├── LayerStack (resolution logic)
-└── ComponentState, ComponentOperation (enums)
-
-TALXIS.Platform.Metadata.Serialization
-├── SolutionPackagerReader  - disk → model
-├── SolutionPackagerWriter  - model → disk (roundtrip-safe)
-└── IComponentSerializer    - override for the 5 special cases
-
-TALXIS.Platform.Metadata.Validation
-├── SchemaValidator         - XSD-based
-├── StructuralValidator     - cross-file consistency
-└── Schemas/                - embedded XSD resources (23 schemas)
-
-TALXIS.Platform.Metadata.Workspace
-├── IWorkspaceContext
-├── FileSystemContext, TransactionalContext, InMemoryContext
-└── WorkspaceBuilder (fluent API for creating components)
-```
+| Package | Holds |
+|---|---|
+| `TALXIS.Platform.Metadata` | Component types, the workspace, component models (`Components`), solutions and layering (`Solutions`), merging, diagnostics |
+| `TALXIS.Platform.Metadata.Dataverse` | Dataverse facts: type codes, aliases and flags (`DataverseComponentTypes`), system columns |
+| `TALXIS.Platform.Metadata.Serialization.Xml` | The SolutionPackager folder format: `XmlWorkspaceReader`, `XmlWorkspaceWriter`, export normalization |
+| `TALXIS.Platform.Metadata.Validation` | XSD schemas and the solution, workspace, relationship, view, GUID and CMT validators |
+| `TALXIS.Platform.Metadata.DataMigration` | Configuration Migration packages: model, reader, writer, schema building |
+| `TALXIS.Platform.Metadata.Query` | FetchXML parsing and validation |
+| `TALXIS.Platform.Metadata.Packaging` | Running SolutionPackager |
 
 ## Target Framework
 

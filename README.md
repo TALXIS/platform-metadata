@@ -45,7 +45,8 @@ See [docs/roadmap.md](docs/roadmap.md) and [docs/runtime-architecture.md](docs/r
 
 | Package | Purpose |
 | --- | --- |
-| `TALXIS.Platform.Metadata` | Core in-memory metadata model for entities, attributes, relationships, forms, views, apps, roles, workflows, solution manifests, component definitions, and solution layers. |
+| `TALXIS.Platform.Metadata` | Core in-memory metadata model for entities, attributes, relationships, forms, views, apps, roles, workflows, solution manifests, component types, and solution layers. |
+| `TALXIS.Platform.Metadata.Dataverse` | Dataverse facts about the model: component type codes, aliases and flags, and the system columns every table has. |
 | `TALXIS.Platform.Metadata.Serialization.Xml` | Roundtrip-safe reader/writer for unpacked SolutionPackager XML workspaces, including Power Automate flow JSON and generic component passthrough. |
 | `TALXIS.Platform.Metadata.DataMigration` | Configuration Migration tool (CMT) package model: roundtrip-safe reader/writer for `data_schema.xml` and `data.xml`, schema building from a workspace, package merge and import order. Tooling only; the runtime does not load it. |
 | `TALXIS.Platform.Metadata.Query` | Works with stored queries without running them: reads FetchXML into read-only views with file positions and checks that it uses only FetchXML, reporting problems as diagnostics with language-neutral `TXQ` codes instead of throwing ([docs](docs/query.md)). |
@@ -55,6 +56,7 @@ The packages target `netstandard2.0`. The core model and `TALXIS.Platform.Metada
 
 ```bash
 dotnet add package TALXIS.Platform.Metadata
+dotnet add package TALXIS.Platform.Metadata.Dataverse
 dotnet add package TALXIS.Platform.Metadata.Serialization.Xml
 dotnet add package TALXIS.Platform.Metadata.Validation
 dotnet add package TALXIS.Platform.Metadata.DataMigration
@@ -86,7 +88,7 @@ The model separates concepts that Dataverse treats differently:
 - **Solution component memberships** - which solution contains or root-owns a component.
 - **Source snapshots** - source-owned payloads loaded from individual solution projects for diagnostics and write-back.
 - **Layers** - Dataverse-style component layer stacks used for effective-state calculation.
-- **Component definitions** - per-type behavior such as identity, merge behavior, overwrite behavior, and dependency metadata.
+- **Component types** - each type's name, key and parent; the workspace holds components by type ([docs](docs/component-types.md)).
 
 ### Serialization
 
@@ -116,7 +118,7 @@ The model separates concepts that Dataverse treats differently:
 
 ### Workspace
 
-`Workspace` is the in-memory representation of one or more unpacked solution projects. It contains typed component collections such as `Entities`, `Forms`, `Views`, `Workflows`, `FlowDefinitions`, and `GenericComponents`.
+`Workspace` is the in-memory representation of one or more unpacked solution projects. It holds components by component type: `GetComponents`, `Find`, `Add` and `Remove` take a type such as `SolutionComponentTypes.Entity` or `SolutionComponentTypes.SystemForm`. `Workspace.Types` lists the types it knows.
 
 It also contains solution-layer state needed for ALM scenarios:
 
@@ -165,13 +167,14 @@ Every problem is a `Diagnostic` with a stable `Code`. Its `Location` gives the f
 ## Load and write one solution project
 
 ```csharp
+using TALXIS.Platform.Metadata;
 using TALXIS.Platform.Metadata.Serialization.Xml;
 
 var reader = new XmlWorkspaceReader();
 var workspace = reader.Load("src/Solutions/Core");
 
 Console.WriteLine($"Solutions: {workspace.Solutions.Count}");
-Console.WriteLine($"Entities: {workspace.Entities.Count}");
+Console.WriteLine($"Tables: {workspace.GetComponents(SolutionComponentTypes.Entity).Count}");
 
 var writer = new XmlWorkspaceWriter();
 writer.Write(workspace, "artifacts/Core");
@@ -194,7 +197,7 @@ var workspace = reader.LoadMany(new[]
     new SolutionWorkspaceSource("src/Solutions/UnmanagedCustomizations", importOrder: 100)
 });
 
-var accountStack = workspace.Layers.FindStack(ComponentType.Entity, "account");
+var accountStack = workspace.Layers.FindStack(new ComponentIdentity(SolutionComponentTypes.Entity.Name, "account"));
 var effectiveAccount = accountStack == null ? null : workspace.Layers.Resolve(accountStack);
 
 Console.WriteLine($"Loaded solutions: {workspace.Solutions.Count}");
@@ -224,6 +227,7 @@ using TALXIS.Platform.Metadata.Components;
 using TALXIS.Platform.Metadata.Solutions;
 
 var layers = new SolutionLayerManager();
+var account = new ComponentIdentity(SolutionComponentTypes.Entity.Name, "account");
 
 var managed = new Solution { UniqueName = "Base", IsManaged = true };
 layers.ImportManagedLayer(
@@ -232,8 +236,7 @@ layers.ImportManagedLayer(
     new[]
     {
         new LayerComponentDescriptor(
-            ComponentType.Entity,
-            "account",
+            account,
             new EntityMetadata { LogicalName = "account" })
     });
 
@@ -244,12 +247,11 @@ layers.ImportActiveLayerSnapshot(
     new[]
     {
         new LayerComponentDescriptor(
-            ComponentType.Entity,
-            "account",
+            account,
             new EntityMetadata { LogicalName = "account", IsAuditEnabled = true })
     });
 
-var stack = layers.FindStack(ComponentType.Entity, "account");
+var stack = layers.FindStack(account);
 var effective = stack == null ? null : layers.Resolve(stack);
 ```
 
@@ -268,7 +270,7 @@ Use `ImportManagedLayer(...)` for managed solution imports and `ImportActiveLaye
 Implemented:
 
 - Typed metadata model for common Dataverse solution components.
-- Solution manifest, publisher, root component, component definition, and layer models.
+- Solution manifest, publisher, root component, component type, and layer models.
 - Single- and multi-solution workspace loading.
 - Source-owned snapshots and solution/component membership tracking.
 - Explicit single-solution export from multi-solution workspaces.

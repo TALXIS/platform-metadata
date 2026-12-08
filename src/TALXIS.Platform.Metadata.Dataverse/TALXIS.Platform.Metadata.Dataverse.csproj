@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>TALXIS.Platform.Metadata.Dataverse</RootNamespace>
     <PackageId>TALXIS.Platform.Metadata.Dataverse</PackageId>
-    <Description>What Dataverse knows about the TALXIS.Platform.Metadata model: its component type codes and their import behaviour, and the system columns every table has.</Description>
+    <Description>What Dataverse knows about the TALXIS.Platform.Metadata model: its component type codes, aliases and flags, and the system columns every table has.</Description>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,6 +1,7 @@
 # Component types
 
-Status: **proposal**, for review. The rules below decide where component-specific knowledge lives, so checks for every
+Status: **in progress**. The core of it is built: component types, the registry and the workspace API below. The
+rules below decide where component-specific knowledge lives, so checks for every
 component type can be added one at a time, by this repo and by others, and so the metamodel can be materialized for a
 runtime other than Dataverse (`runtime-architecture.md`). Details belong in the code's XML documentation and in
 `PublicAPI.*.txt`, not here.
@@ -63,25 +64,33 @@ Three things vary below the model, and only a small part of the repo may know ab
 | The package for a format, such as `Serialization.Xml` | its runtime's | yes |
 | Everything else: validation, packaging, merging, query, data migration, txc, the build SDK, extensions | no | no |
 
-A type code, style, path, file name or folder layout outside a binding or a format package is a leak to fix. The
-`ComponentType` enum and `ComponentDefinitionRegistry` hold Dataverse facts. They stay public for compatibility, since
-tools-cli reads `Name`, `TypeCode`, `Aliases`, `Identity`, `HasParent`, `RootComponent`, `IsCustomizable` and
-`CanBeDeleted`, but new code outside the Dataverse parts does not depend on them. Behind that API, `ComponentDefinition`
-is split along the same lines:
+A type code, style, path, file name or folder layout outside a binding or a format package is a leak to fix.
+`ComponentDefinition` and its registry are gone, split along these lines:
 
-- its SolutionPackager fields (`Directory`, `FilePattern`, `SerializedName`, `SerializedPath`) and `Layout/` move into
-  the SolutionPackager format's package;
-- its Dataverse import behaviour (`AllowOverwriteCustomizations`, `UseForceUpdateAlways`, `CanBeDeleted`, ...) moves
-  into the Dataverse binding;
-- what is left is the runtime-neutral definition.
+- the Dataverse facts about a type (its code, aliases, parent, whether it is customizable or can be deleted) are in the
+  Dataverse binding, `TALXIS.Platform.Metadata.Dataverse`, as `DataverseComponentTypes`, next to
+  `DataverseSystemColumns`;
+- the SolutionPackager folder layout is internal to `Serialization.Xml`;
+- the runtime-neutral definition is the component type in core.
+
+Known leaks, left for follow-ups:
+
+- The `ComponentType` enum is still in core, because the solution manifest model (`RootComponent.Type`,
+  `AppModuleMetadata`) holds type codes. It moves to the binding once the manifest model holds type names.
+- `SolutionManifestValidator` in `Validation` maps type codes to type names itself.
 
 ## Core
 
-- **One public base type for component types, generic over the component's model.** Readers, rules and workspace
+- **One public base type for component types, generic over the component's model**: `SolutionComponentType` and
+  `SolutionComponentType<T>`, with a name, an optional parent and how a component's key is read. The built-in types are
+  in `SolutionComponentTypes`, named as Dataverse names them, and written in code. Readers, rules and workspace
   queries are written against it. It stays small; what only some types have, such as merging, is a separate interface.
-- **The workspace returns components by type**, instead of a list property per type.
-- **The registry is per workspace.** It holds the built-in types, the types the loaded metadata declares, and
-  extensions' types.
+- **The workspace returns components by type**, instead of a list property per type: `GetComponents`, `Find`, `Add`
+  and `Remove`, which also removes the components that belong to the removed one.
+- **A component is identified by its type's name and its key** (`ComponentIdentity`). Keys compare ignoring case and,
+  for GUIDs, formatting. Layering, merging and source tracking use this identity, and a merger is chosen by type.
+- **The registry is per workspace** (`Workspace.Types`). It holds the built-in types, and will hold the types the loaded
+  metadata declares and extensions' types.
 - **Core stays portable**: `netstandard2.0` and `net462` for the plug-in sandbox (#149, #159), AOT and WASM compatible
   (`runtime-architecture.md`). No code loading, no file access, no reflection-based discovery, and singletons rather
   than static abstract members.
@@ -96,7 +105,7 @@ is split along the same lines:
 
 ## Diagnostics
 
-- **One model.** A component problem is a core `Diagnostic` with the component's type, its identity (from #155) and,
+- **One model.** A component problem is a core `Diagnostic` with the component's type, its identity and,
   optionally, a path inside it. Per-type wrappers such as `FlowDiagnostic` go away. The workspace keeps all of them in
   one list.
 - **The code reaches every consumer.** Readers and validators report the same `Diagnostic`; there is no separate
@@ -126,7 +135,7 @@ is split along the same lines:
 
 ## Related work
 
-- #155, metamodel layering: the identity contract and effective metadata this relies on. Its slices land first.
+- #155, metamodel layering: the effective metadata this relies on. It takes its component identity from here.
 - `runtime-architecture.md`: the runtime this keeps the model ready for, its planned sources, and its constraints.
 - Branch `claude/peaceful-curie-7d6m9b`: form, view and sitemap rules numbered TXM027–TXM037, which master has since
   taken. They wait for open question 1.
@@ -140,10 +149,8 @@ is split along the same lines:
 1. **Do built-in rule codes show their component type?** Either one prefix per type, as `FLOW` does, or one `TX` family
    with a range per type, as `TXQ` has, which is closer to #47.
 2. **The Dataverse styles.** Is "transitional" the right name and boundary, and which types belong to it?
-3. **Built-in definitions as data.** Should built-in types' definitions be written in the same form as declared ones,
-   so one reader handles both, or stay in code next to their classes?
-4. **Where the Dataverse binding lives**: in `Serialization.Xml` while SolutionPackager is the only Dataverse format, or
-   in its own package from the start.
+3. ~~Built-in definitions as data.~~ Decided: in code, in `SolutionComponentTypes`. Declared types are data.
+4. ~~Where the Dataverse binding lives.~~ Decided: its own package, `TALXIS.Platform.Metadata.Dataverse`.
 5. **Declarations that no loaded solution has**, before #155: should they come from a referenced package or an
    environment?
 6. **A severity override that is not MSBuild-only**, for txc and a language server, such as `.editorconfig`.
