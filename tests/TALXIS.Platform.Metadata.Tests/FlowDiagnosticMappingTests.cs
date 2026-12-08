@@ -61,7 +61,7 @@ public class FlowDiagnosticMappingTests
     [InlineData(DiagnosticSeverity.Warning, ValidationSeverity.Warning)]
     public void DiagnosticSeverity_MapsToValidationSeverity(DiagnosticSeverity severity, ValidationSeverity expected)
     {
-        Assert.Equal(expected, SolutionValidator.ToValidationSeverity(severity));
+        Assert.Equal(expected, DiagnosticFindings.ToValidationSeverity(severity));
     }
 
     [Fact]

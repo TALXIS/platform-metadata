@@ -207,14 +207,10 @@ public sealed class SolutionValidator
     {
         var diagnostic = flowDiagnostic.Diagnostic;
         return new ValidationResult(
-            ToValidationSeverity(diagnostic.Severity),
+            DiagnosticFindings.ToValidationSeverity(diagnostic.Severity),
             $"Flow {diagnostic.Code}: {diagnostic.Message}",
             diagnostic.Location?.FilePath,
             diagnostic.Location?.Line,
             diagnostic.Location?.Column) { Stage = ValidationStage.Flow };
     }
-
-    /// <summary>Maps by meaning, not by number. A severity added later reports as a warning.</summary>
-    internal static ValidationSeverity ToValidationSeverity(DiagnosticSeverity severity) =>
-        severity == DiagnosticSeverity.Error ? ValidationSeverity.Error : ValidationSeverity.Warning;
 }

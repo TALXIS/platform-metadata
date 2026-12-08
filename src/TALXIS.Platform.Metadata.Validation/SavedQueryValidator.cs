@@ -49,7 +49,7 @@ public sealed class SavedQueryValidator
 
         var results = new List<ValidationResult>();
         foreach (var fetchXml in document.Root.Elements("savedquery").Elements("fetchxml"))
-            results.AddRange(Check(fetchXml, sourcePath ?? string.Empty).Select(QueryFindings.ToResult));
+            results.AddRange(Check(fetchXml, sourcePath ?? string.Empty).Select(problem => DiagnosticFindings.ToResult(problem, ValidationStage.Query)));
 
         return results;
     }
