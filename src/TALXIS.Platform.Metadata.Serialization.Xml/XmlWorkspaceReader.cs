@@ -698,28 +698,11 @@ public sealed class XmlWorkspaceReader
     {
         foreach (var entity in workspace.GetComponents(SolutionComponentTypes.Entity))
         {
-            if (IsRelationshipParticipant(relationship, entity.LogicalName))
+            if (relationship.Involves(entity.LogicalName))
             {
                 entity.AddRelationship(relationship);
             }
         }
-    }
-
-    private static bool IsRelationshipParticipant(RelationshipMetadata relationship, string logicalName)
-    {
-        if (relationship is OneToManyRelationshipMetadata oneToMany)
-        {
-            return string.Equals(oneToMany.ReferencedEntity, logicalName, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(oneToMany.ReferencingEntity, logicalName, StringComparison.OrdinalIgnoreCase);
-        }
-
-        if (relationship is ManyToManyRelationshipMetadata manyToMany)
-        {
-            return string.Equals(manyToMany.Entity1LogicalName, logicalName, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(manyToMany.Entity2LogicalName, logicalName, StringComparison.OrdinalIgnoreCase);
-        }
-
-        return false;
     }
 
     private static CascadeType ParseCascade(string? value, CascadeType defaultValue)

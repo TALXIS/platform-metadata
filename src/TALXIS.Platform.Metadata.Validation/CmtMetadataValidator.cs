@@ -19,9 +19,6 @@ public sealed class CmtMetadataValidator
         "activitymimeattachment", "duplicaterule", "duplicaterulecondition", "post", "postcomment", "postfollow", "postlike", "postregarding", "complexcontrol"
     };
 
-    // The importers set the audit users themselves, so their closed API flags don't mean the values are lost; CmtSchemaBuilder's Full selection keeps them.
-    private static readonly HashSet<string> AuditUsers = new(StringComparer.OrdinalIgnoreCase) { "createdby", "modifiedby" };
-
     private static readonly (string Suffix, Func<AttributeMetadata, bool> IsBase)[] HelperSuffixes =
     {
         ("_state", c => c.SourceType == AttributeSourceType.Rollup),
@@ -102,21 +99,21 @@ public sealed class CmtMetadataValidator
     // Missing values on either side are not a mismatch: CmtDataSchemaValidator reports an empty primary field, and the metadata may not say.
     // A primary field that is not a column at all is a typo the missing-field rule already reports with its real consequence.
     private static bool Differs(string? declared, string? inMetadata, EntityMetadata table) =>
-        !string.IsNullOrEmpty(declared) && !string.IsNullOrEmpty(inMetadata) && !SameName(declared, inMetadata) && table.FindAttribute(declared!) != null;
+        !string.IsNullOrEmpty(declared) && !string.IsNullOrEmpty(inMetadata) && !LogicalNames.Same(declared, inMetadata) && table.FindAttribute(declared!) != null;
 
     private static void ValidateFields(CmtSchemaEntity entity, EntityMetadata table, bool partial, Workspace metadata, CmtMetadataValidationOptions options, List<Diagnostic> results)
     {
         var relationships = Relationships(table, metadata);
         var unknown = new List<string>();
         // Letter case is left to CmtDataSchemaValidator's lowercase rule; versionnumber is on every table, solutions just leave it out.
-        foreach (var field in entity.Fields.Where(f => !SameName(f.Name, "versionnumber")))
+        foreach (var field in entity.Fields.Where(f => !LogicalNames.Same(f.Name, "versionnumber")))
         {
             var column = table.FindAttribute(field.Name);
             if (column == null && IsHelperColumn(field.Name, table)) continue;
             if (column == null && partial)
             {
                 // A shell lacks its primary id and the system columns by definition, so only the table's own columns are worth naming.
-                if (!SameName(field.Name, WorkspaceEntityMetadataProvider.PrimaryIdColumn(table)) && !DataverseSystemColumns.Contains(field.Name)) unknown.Add(field.Name);
+                if (!LogicalNames.Same(field.Name, WorkspaceEntityMetadataProvider.PrimaryIdColumn(table)) && !DataverseSystemColumns.Contains(field.Name)) unknown.Add(field.Name);
                 continue;
             }
 
@@ -183,7 +180,8 @@ public sealed class CmtMetadataValidator
             return;
         }
 
-        if (!ReadOnlyColumns.Contains(column) || AuditUsers.Contains(column.LogicalName)) return;
+        // The importers set the audit users themselves, so their closed API flags don't mean the values are lost.
+        if (!ReadOnlyColumns.Contains(column) || DataverseSystemColumns.AuditUsers.Contains(column.LogicalName)) return;
 
         results.Add(Diagnostic.Warning(ValidationDiagnostics.CmtFieldNotWritable, $"CMT data_schema.xml field '{entity.Name}.{field.Name}' is a column Dataverse does not let anyone set on create or update. "
             + "The import goes on, but its values are dropped without an error.", field.Source));
@@ -261,7 +259,7 @@ public sealed class CmtMetadataValidator
         };
         if (optionSet == null) return null;
 
-        var listed = optionSet.Options.Count > 0 ? optionSet : metadata.GetComponents(SolutionComponentTypes.OptionSet).FirstOrDefault(o => SameName(o.Name, optionSet.Name));
+        var listed = optionSet.Options.Count > 0 ? optionSet : metadata.GetComponents(SolutionComponentTypes.OptionSet).FirstOrDefault(o => LogicalNames.Same(o.Name, optionSet.Name));
         return listed == null || listed.Options.Count == 0 ? null : new HashSet<int>(listed.Options.Select(o => o.Value));
     }
 
@@ -285,8 +283,8 @@ public sealed class CmtMetadataValidator
         var manyToMany = Relationships(table, metadata).OfType<ManyToManyRelationshipMetadata>().ToList();
         foreach (var relationship in entity.Relationships.Where(r => r.IsManyToMany))
         {
-            var matches = manyToMany.Where(m => SameName(m.IntersectEntityName, relationship.Name)).ToList();
-            var onTable = matches.FirstOrDefault(m => SameName(m.Entity1LogicalName, table.LogicalName));
+            var matches = manyToMany.Where(m => LogicalNames.Same(m.IntersectEntityName, relationship.Name)).ToList();
+            var onTable = matches.FirstOrDefault(m => LogicalNames.Same(m.Entity1LogicalName, table.LogicalName));
             if (onTable != null)
             {
                 // CMT compares the intersect name ordinally, and solutions keep it lowercase.
@@ -299,7 +297,7 @@ public sealed class CmtMetadataValidator
             }
 
             // The relationship's own name often differs from its intersect table's, and it is the one people copy from the solution.
-            var named = matches.Count == 0 ? manyToMany.FirstOrDefault(m => SameName(m.SchemaName, relationship.Name)) : null;
+            var named = matches.Count == 0 ? manyToMany.FirstOrDefault(m => LogicalNames.Same(m.SchemaName, relationship.Name)) : null;
             if (named != null)
             {
                 results.Add(Diagnostic.Error(ValidationDiagnostics.CmtManyToManyNotInMetadata, $"CMT data_schema.xml relationship '{entity.Name}.{relationship.Name}' is named after the many-to-many relationship, but CMT finds it by its intersect table, "
@@ -311,7 +309,7 @@ public sealed class CmtMetadataValidator
             var found = matches.FirstOrDefault();
             var reason = found == null
                 ? "is not a many-to-many relationship in the metadata"
-                : $"belongs to table '{Logical(found.Entity1LogicalName)}', the first table (FirstEntityName) of that many-to-many relationship; CMT reads it only there";
+                : $"belongs to table '{LogicalNames.Lower(found.Entity1LogicalName)}', the first table (FirstEntityName) of that many-to-many relationship; CMT reads it only there";
             var unknown = found == null && partial;
             results.Add(new Diagnostic(ValidationDiagnostics.CmtManyToManyNotInMetadata, unknown ? options.IncompleteMetadataSeverity : DiagnosticSeverity.Error, $"CMT data_schema.xml relationship '{entity.Name}.{relationship.Name}' {reason}. CMT stops the import." + (unknown ? PartialTableNote : string.Empty), relationship.Source));
         }
@@ -323,7 +321,7 @@ public sealed class CmtMetadataValidator
         var manyToOne = Relationships(table, metadata).OfType<OneToManyRelationshipMetadata>().ToList();
         foreach (var relationship in entity.Relationships.Where(r => !r.IsManyToMany && !string.IsNullOrEmpty(r.Name)))
         {
-            var match = manyToOne.FirstOrDefault(m => SameName(m.SchemaName, relationship.Name));
+            var match = manyToOne.FirstOrDefault(m => LogicalNames.Same(m.SchemaName, relationship.Name));
             var problem = ManyToOneProblem(relationship, match, table);
             if (problem == null) continue;
 
@@ -335,38 +333,34 @@ public sealed class CmtMetadataValidator
     private static string? ManyToOneProblem(CmtSchemaRelationship relationship, OneToManyRelationshipMetadata? match, EntityMetadata table)
     {
         if (match == null) return "is not a relationship in the metadata";
-        if (!SameName(match.ReferencingEntity, table.LogicalName)) return $"belongs to table '{Logical(match.ReferencingEntity)}', whose column '{Logical(match.ReferencingAttribute)}' holds the lookup";
-        if (!string.IsNullOrEmpty(relationship.ReferencingEntity) && !SameName(match.ReferencingEntity, relationship.ReferencingEntity))
-            return $"says it belongs to table '{relationship.ReferencingEntity}', but in the metadata column '{Logical(match.ReferencingAttribute)}' of '{Logical(match.ReferencingEntity)}' holds it";
-        if (SameName(match.ReferencingAttribute, relationship.ReferencingAttribute) && SameName(match.ReferencedEntity, relationship.ReferencedEntity))
+        if (!LogicalNames.Same(match.ReferencingEntity, table.LogicalName)) return $"belongs to table '{LogicalNames.Lower(match.ReferencingEntity)}', whose column '{LogicalNames.Lower(match.ReferencingAttribute)}' holds the lookup";
+        if (!string.IsNullOrEmpty(relationship.ReferencingEntity) && !LogicalNames.Same(match.ReferencingEntity, relationship.ReferencingEntity))
+            return $"says it belongs to table '{relationship.ReferencingEntity}', but in the metadata column '{LogicalNames.Lower(match.ReferencingAttribute)}' of '{LogicalNames.Lower(match.ReferencingEntity)}' holds it";
+        if (LogicalNames.Same(match.ReferencingAttribute, relationship.ReferencingAttribute) && LogicalNames.Same(match.ReferencedEntity, relationship.ReferencedEntity))
         {
             if (string.IsNullOrEmpty(relationship.ReferencedAttribute) || string.IsNullOrEmpty(match.ReferencedAttribute)
-                || SameName(match.ReferencedAttribute, relationship.ReferencedAttribute)) return null;
+                || LogicalNames.Same(match.ReferencedAttribute, relationship.ReferencedAttribute)) return null;
 
-            return $"says it points to column '{relationship.ReferencedAttribute}' of '{relationship.ReferencedEntity}', but in the metadata it points to '{Logical(match.ReferencedAttribute)}'";
+            return $"says it points to column '{relationship.ReferencedAttribute}' of '{relationship.ReferencedEntity}', but in the metadata it points to '{LogicalNames.Lower(match.ReferencedAttribute)}'";
         }
 
         if (string.IsNullOrEmpty(relationship.ReferencingAttribute) || string.IsNullOrEmpty(relationship.ReferencedEntity))
-            return $"does not say which column and table it links; in the metadata it is column '{Logical(match.ReferencingAttribute)}' pointing to '{Logical(match.ReferencedEntity)}'";
+            return $"does not say which column and table it links; in the metadata it is column '{LogicalNames.Lower(match.ReferencingAttribute)}' pointing to '{LogicalNames.Lower(match.ReferencedEntity)}'";
 
-        return $"says column '{relationship.ReferencingAttribute}' points to '{relationship.ReferencedEntity}', but in the metadata it is column '{Logical(match.ReferencingAttribute)}' pointing to '{Logical(match.ReferencedEntity)}'";
+        return $"says column '{relationship.ReferencingAttribute}' points to '{relationship.ReferencedEntity}', but in the metadata it is column '{LogicalNames.Lower(match.ReferencingAttribute)}' pointing to '{LogicalNames.Lower(match.ReferencedEntity)}'";
     }
 
     private const string PartialTableNote = " The table is only partly in the metadata (its primary id column is missing), so the metadata may just leave this out.";
-
 
     // Relationships from another solution sit only on the workspace; ones filled in from a live environment may sit only on the table.
     private static IReadOnlyList<RelationshipMetadata> Relationships(EntityMetadata table, Workspace metadata) =>
         metadata.GetComponents(SolutionComponentTypes.EntityRelationship).Concat(table.Relationships).Distinct().ToList();
 
     // Metadata from solutions can carry a table's schema name, such as 'Account'; findings use logical names, as the package does.
-    private static string Logical(string? name) => (name ?? string.Empty).ToLowerInvariant();
-
-    private static bool SameName(string? left, string? right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 
     private static bool IsImportable(CmtSchemaEntity entity, EntityMetadata table, List<Diagnostic> results)
     {
-        if (table.IsImportable != false || ImportableExceptions.Contains(Logical(table.LogicalName))) return true;
+        if (table.IsImportable != false || ImportableExceptions.Contains(LogicalNames.Lower(table.LogicalName))) return true;
 
         results.Add(Diagnostic.Error(ValidationDiagnostics.CmtEntityNotInMetadata, $"CMT data_schema.xml entity '{entity.Name}' is a table that does not accept data imports. CMT hides such tables and stops the import.", entity.Source));
         return false;

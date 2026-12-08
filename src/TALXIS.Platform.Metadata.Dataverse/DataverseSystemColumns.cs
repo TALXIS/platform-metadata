@@ -16,6 +16,14 @@ public static class DataverseSystemColumns
     };
 
     /// <summary>
+    /// The audit-user lookups. They are read-only through the API, but data importers set them, so migrated records keep their authors.
+    /// </summary>
+    public static readonly IReadOnlyCollection<string> AuditUsers = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "createdby", "modifiedby"
+    };
+
+    /// <summary>
     /// Maintained columns the platform never accepts on create or update: the write timestamps, the row version and the owner name helpers.
     /// </summary>
     public static readonly IReadOnlyCollection<string> NotWritable = new HashSet<string>(StringComparer.OrdinalIgnoreCase)

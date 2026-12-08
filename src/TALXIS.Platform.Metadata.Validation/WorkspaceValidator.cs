@@ -87,7 +87,7 @@ public sealed class WorkspaceValidator
         foreach (var workspace in workspaces)
             foreach (var entity in workspace.GetComponents(SolutionComponentTypes.Entity))
                 foreach (var attribute in entity.Attributes)
-                    columns.Add($"{entity.LogicalName}|{attribute.LogicalName}");
+                    columns.Add(RelationshipValidator.ColumnKey(entity.LogicalName, attribute.LogicalName));
         return columns;
     }
 

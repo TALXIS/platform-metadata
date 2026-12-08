@@ -45,6 +45,13 @@ internal static class CmtLookupGraph
     {
         if (!parents.ContainsKey(first) || !parents.ContainsKey(second)) return false;
 
-        return Ancestors(first, parents).Contains(second) && Ancestors(second, parents).Contains(first);
+        return InOneCycle(first, Ancestors(first, parents), second, Ancestors(second, parents));
     }
+
+    /// <summary>
+    /// Whether <paramref name="first"/> and <paramref name="second"/> look each other up, given everything each one waits on
+    /// (from <see cref="Ancestors"/>).
+    /// </summary>
+    public static bool InOneCycle(string first, ICollection<string> firstAncestors, string second, ICollection<string> secondAncestors) =>
+        firstAncestors.Contains(second) && secondAncestors.Contains(first);
 }

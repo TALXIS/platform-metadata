@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using TALXIS.Platform.Metadata.Serialization.Xml;
 
 namespace TALXIS.Platform.Metadata.Validation;
 
@@ -6,9 +7,8 @@ namespace TALXIS.Platform.Metadata.Validation;
 /// Normalizes XML documents before validation — e.g., strips whitespace
 /// from xsi:nil elements that templates/PAC CLI produce.
 /// </summary>
-public static class XmlNormalizer
+internal static class XmlNormalizer
 {
-    private static readonly XNamespace Xsi = "http://www.w3.org/2001/XMLSchema-instance";
 
     /// <summary>
     /// Strips content from elements marked <c>xsi:nil="true"</c>.
@@ -21,7 +21,7 @@ public static class XmlNormalizer
 
         foreach (var element in document.Root.DescendantsAndSelf())
         {
-            var nilAttr = element.Attribute(Xsi + "nil");
+            var nilAttr = element.Attribute(XmlNamespaces.Xsi + "nil");
             if (nilAttr != null &&
                 string.Equals(nilAttr.Value, "true", StringComparison.OrdinalIgnoreCase))
             {

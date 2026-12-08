@@ -23,12 +23,10 @@ internal static class LookupTargets
         return own.Count > 0
             ? own
             : Clean(relationships.OfType<OneToManyRelationshipMetadata>()
-                .Where(r => SameName(r.ReferencingEntity, entityLogicalName) && SameName(r.ReferencingAttribute, attribute.LogicalName))
+                .Where(r => LogicalNames.Same(r.ReferencingEntity, entityLogicalName) && LogicalNames.Same(r.ReferencingAttribute, attribute.LogicalName))
                 .Select(r => r.ReferencedEntity));
     }
 
     private static List<string> Clean(IEnumerable<string> targets) =>
         targets.Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t.Trim().ToLowerInvariant()).Distinct(StringComparer.Ordinal).ToList();
-
-    private static bool SameName(string left, string right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 }

@@ -335,14 +335,14 @@ public sealed class SolutionManifestValidator
     private static string? GetDeclaredIdentity(RootComponent rootComponent)
     {
         if (rootComponent.Id.HasValue) return rootComponent.Id.Value.ToString();
-        if (!string.IsNullOrWhiteSpace(rootComponent.SchemaName)) return rootComponent.SchemaName!.Trim().Trim('{', '}');
+        if (!string.IsNullOrWhiteSpace(rootComponent.SchemaName)) return ComponentIdentity.NormalizeKey(rootComponent.SchemaName!);
         
         return null;
     }
 
     private static string Normalize(ComponentType type, string value)
     {
-        var normalized = value.Trim().Trim('{', '}');
+        var normalized = ComponentIdentity.NormalizeKey(value);
 
         // Plugin assemblies are declared by full assembly name whose Version is stamped at build
         // time, so only the simple name is stable enough to compare.

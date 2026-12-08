@@ -21,7 +21,13 @@ public sealed class RelationshipValidator
         AttributeType.Lookup, AttributeType.Customer
     };
 
-    public IReadOnlyList<Diagnostic> Validate(Workspace workspace, HashSet<string>? workspaceColumns = null)
+    public IReadOnlyList<Diagnostic> Validate(Workspace workspace) => Validate(workspace, workspaceColumns: null);
+
+    /// <summary>
+    /// Validates <paramref name="workspace"/>, accepting a column that is missing from it when
+    /// <paramref name="workspaceColumns"/> (keys from <see cref="ColumnKey"/>) holds it, because another solution defines it.
+    /// </summary>
+    internal IReadOnlyList<Diagnostic> Validate(Workspace workspace, ISet<string>? workspaceColumns)
     {
         if (workspace == null) throw new ArgumentNullException(nameof(workspace));
 
@@ -89,7 +95,7 @@ public sealed class RelationshipValidator
         Workspace workspace,
         IReadOnlyList<OneToManyRelationshipMetadata> relationships,
         HashSet<string> shellEntities,
-        HashSet<string>? workspaceColumns,
+        ISet<string>? workspaceColumns,
         List<Diagnostic> results)
     {
         foreach (var relationship in relationships)
@@ -114,7 +120,7 @@ public sealed class RelationshipValidator
         string columnName,
         bool requireLookupType,
         HashSet<string> shellEntities,
-        HashSet<string>? workspaceColumns,
+        ISet<string>? workspaceColumns,
         List<Diagnostic> results)
     {
         if (string.IsNullOrWhiteSpace(entityName) || string.IsNullOrWhiteSpace(columnName))
@@ -133,7 +139,7 @@ public sealed class RelationshipValidator
         {
             var isShell = shellEntities.Contains(entityName);
             var definedElsewhere = workspaceColumns != null &&
-                workspaceColumns.Contains($"{entityName}|{columnName}");
+                workspaceColumns.Contains(ColumnKey(entityName, columnName));
 
             if (isShell)
             {
@@ -199,7 +205,7 @@ public sealed class RelationshipValidator
             if (!string.IsNullOrWhiteSpace(relationship.ReferencingEntity) &&
                 !string.IsNullOrWhiteSpace(relationship.ReferencingAttribute))
             {
-                referenced.Add($"{relationship.ReferencingEntity}|{relationship.ReferencingAttribute}");
+                referenced.Add(ColumnKey(relationship.ReferencingEntity!, relationship.ReferencingAttribute!));
             }
         }
 
@@ -210,7 +216,7 @@ public sealed class RelationshipValidator
                 if (!OrphanCheckTypes.Contains(attribute.AttributeType) || !attribute.IsCustomAttribute)
                     continue;
 
-                if (!referenced.Contains($"{entity.LogicalName}|{attribute.LogicalName}"))
+                if (!referenced.Contains(ColumnKey(entity.LogicalName, attribute.LogicalName)))
                 {
                     results.Add(new Diagnostic(ValidationDiagnostics.LookupWithoutRelationship, DiagnosticSeverity.Warning,
                     $"Lookup column '{attribute.LogicalName}' on entity '{entity.LogicalName}' has no backing one-to-many relationship in this solution. " +
@@ -220,4 +226,7 @@ public sealed class RelationshipValidator
             }
         }
     }
+
+    /// <summary>The key a column set uses for <paramref name="columnName"/> on <paramref name="entityName"/>; compare keys ignoring case.</summary>
+    internal static string ColumnKey(string entityName, string columnName) => entityName + "|" + columnName;
 }

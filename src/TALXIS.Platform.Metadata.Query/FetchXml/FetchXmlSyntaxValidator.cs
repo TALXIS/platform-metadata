@@ -176,7 +176,6 @@ public static class FetchXmlSyntaxValidator
         return oneLine.Length <= MaxLength ? oneLine : oneLine.Substring(0, MaxLength) + "...";
     }
 
-
     // xs:integer: an optional sign and at least one digit, of any length.
     private static bool IsInteger(string value)
     {

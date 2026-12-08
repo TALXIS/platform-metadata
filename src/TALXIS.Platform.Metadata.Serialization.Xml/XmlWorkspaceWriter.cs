@@ -14,7 +14,6 @@ namespace TALXIS.Platform.Metadata.Serialization.Xml;
 /// </summary>
 public sealed class XmlWorkspaceWriter
 {
-    private static readonly XNamespace Xsi = "http://www.w3.org/2001/XMLSchema-instance";
 
     /// <summary>
     /// Writes a workspace to disk in SolutionPackager XML format.
@@ -170,18 +169,22 @@ public sealed class XmlWorkspaceWriter
         var rootComponents = manifest.Element("RootComponents");
         if (rootComponents != null)
         {
-            ReplaceChildElementsPreservingWhitespace(rootComponents, solution.RootComponents.Select(rc =>
-            {
-                var rcEl = new XElement("RootComponent",
-                    new XAttribute("type", ((int)rc.Type).ToString()));
-                if (rc.SchemaName != null)
-                    rcEl.Add(new XAttribute("schemaName", rc.SchemaName));
-                if (rc.Id.HasValue)
-                    rcEl.Add(new XAttribute("id", $"{{{rc.Id.Value}}}"));
-                rcEl.Add(new XAttribute("behavior", rc.Behavior.ToString()));
-                return rcEl;
-            }));
+            ReplaceChildElementsPreservingWhitespace(rootComponents, solution.RootComponents.Select(BuildRootComponent));
         }
+    }
+
+    // SolutionPackager names form, view and step files by their id in braces.
+    private static string BracedIdFileName(string id) => (id.StartsWith("{", StringComparison.Ordinal) ? id : "{" + id + "}") + ".xml";
+
+    private static XElement BuildRootComponent(RootComponent rootComponent)
+    {
+        var element = new XElement("RootComponent", new XAttribute("type", ((int)rootComponent.Type).ToString()));
+        if (rootComponent.SchemaName != null)
+            element.Add(new XAttribute("schemaName", rootComponent.SchemaName));
+        if (rootComponent.Id.HasValue)
+            element.Add(new XAttribute("id", rootComponent.Id.Value.ToString("B")));
+        element.Add(new XAttribute("behavior", rootComponent.Behavior.ToString()));
+        return element;
     }
 
     private static XDocument BuildSolutionFromScratch(Solution solution)
@@ -205,19 +208,7 @@ public sealed class XmlWorkspaceWriter
             manifest.Add(pubEl);
         }
 
-        var rootComponents = new XElement("RootComponents");
-        foreach (var rc in solution.RootComponents)
-        {
-            var rcEl = new XElement("RootComponent",
-                new XAttribute("type", ((int)rc.Type).ToString()));
-            if (rc.SchemaName != null)
-                rcEl.Add(new XAttribute("schemaName", rc.SchemaName));
-            if (rc.Id.HasValue)
-                rcEl.Add(new XAttribute("id", $"{{{rc.Id.Value}}}"));
-            rcEl.Add(new XAttribute("behavior", rc.Behavior.ToString()));
-            rootComponents.Add(rcEl);
-        }
-        manifest.Add(rootComponents);
+        manifest.Add(new XElement("RootComponents", solution.RootComponents.Select(BuildRootComponent)));
         manifest.Add(new XElement("MissingDependencies"));
 
         var root = new XElement("ImportExportXml",
@@ -225,7 +216,7 @@ public sealed class XmlWorkspaceWriter
             new XAttribute("SolutionPackageVersion", "9.1"),
             new XAttribute("languagecode", "1033"),
             new XAttribute("generatedBy", "CrmLive"),
-            new XAttribute(XNamespace.Xmlns + "xsi", Xsi.NamespaceName),
+            new XAttribute(XNamespace.Xmlns + "xsi", XmlNamespaces.Xsi.NamespaceName),
             manifest);
 
         return new XDocument(new XDeclaration("1.0", "utf-8", null), root);
@@ -386,7 +377,7 @@ public sealed class XmlWorkspaceWriter
         entityInfoEl.Add(new XElement("ChangeTrackingEnabled", entity.ChangeTrackingEnabled ? "1" : "0"));
 
         var root = new XElement("Entity",
-            new XAttribute(XNamespace.Xmlns + "xsi", Xsi.NamespaceName),
+            new XAttribute(XNamespace.Xmlns + "xsi", XmlNamespaces.Xsi.NamespaceName),
             new XElement("Name",
                 new XAttribute("LocalizedName", displayName),
                 new XAttribute("OriginalName", displayName),
@@ -606,7 +597,7 @@ public sealed class XmlWorkspaceWriter
         var root = new XElement("optionset",
             new XAttribute("Name", optionSet.Name),
             new XAttribute("localizedName", optionSet.DisplayName.Default ?? optionSet.Name),
-            new XAttribute(XNamespace.Xmlns + "xsi", Xsi.NamespaceName));
+            new XAttribute(XNamespace.Xmlns + "xsi", XmlNamespaces.Xsi.NamespaceName));
 
         root.Add(new XElement("OptionSetType", "picklist"));
         root.Add(new XElement("IsGlobal", optionSet.IsGlobal ? "1" : "0"));
@@ -852,7 +843,7 @@ public sealed class XmlWorkspaceWriter
     private static XDocument BuildRelationshipsFromScratch(IReadOnlyList<RelationshipMetadata> relationships)
     {
         var root = new XElement("EntityRelationships",
-            new XAttribute(XNamespace.Xmlns + "xsi", Xsi.NamespaceName));
+            new XAttribute(XNamespace.Xmlns + "xsi", XmlNamespaces.Xsi.NamespaceName));
 
         foreach (var rel in relationships)
         {
@@ -971,7 +962,7 @@ public sealed class XmlWorkspaceWriter
                 var formType = form.FormType ?? "main";
                 var entityDir = Path.Combine(outputPath, "Entities", form.EntityLogicalName ?? "Unknown", "FormXml", formType);
                 Directory.CreateDirectory(entityDir);
-                var fileName = form.FormId.StartsWith("{") ? $"{form.FormId}.xml" : $"{{{form.FormId}}}.xml";
+                var fileName = BracedIdFileName(form.FormId);
                 filePath = Path.Combine(entityDir, fileName);
             }
 
@@ -1022,7 +1013,7 @@ public sealed class XmlWorkspaceWriter
 
             var entityDir = Path.Combine(outputPath, "Entities", view.EntityLogicalName ?? "Unknown", "SavedQueries");
             Directory.CreateDirectory(entityDir);
-            var fileName = view.SavedQueryId.StartsWith("{") ? $"{view.SavedQueryId}.xml" : $"{{{view.SavedQueryId}}}.xml";
+            var fileName = BracedIdFileName(view.SavedQueryId);
             var filePath = Path.Combine(entityDir, fileName);
             SaveDocument(doc, filePath, workspace);
         }
@@ -1325,9 +1316,7 @@ public sealed class XmlWorkspaceWriter
 
             var stepsDir = Path.Combine(outputPath, "SdkMessageProcessingSteps");
             Directory.CreateDirectory(stepsDir);
-            var fileName = step.SdkMessageProcessingStepId.StartsWith("{")
-                ? $"{step.SdkMessageProcessingStepId}.xml"
-                : $"{{{step.SdkMessageProcessingStepId}}}.xml";
+            var fileName = BracedIdFileName(step.SdkMessageProcessingStepId);
             var filePath = Path.Combine(stepsDir, fileName);
             SaveDocument(doc, filePath, workspace);
         }
@@ -1837,34 +1826,17 @@ public sealed class XmlWorkspaceWriter
 
         foreach (var directory in Directory.GetDirectories(sourcePath, "*", SearchOption.AllDirectories))
         {
-            var relativeDirectory = GetRelativePath(sourcePath, directory);
+            var relativeDirectory = SourceFiles.RelativePath(sourcePath, directory);
             Directory.CreateDirectory(Path.Combine(outputPath, relativeDirectory));
         }
 
         foreach (var file in Directory.GetFiles(sourcePath, "*", SearchOption.AllDirectories))
         {
-            var relativeFile = GetRelativePath(sourcePath, file);
+            var relativeFile = SourceFiles.RelativePath(sourcePath, file);
             var targetFile = Path.Combine(outputPath, relativeFile);
             Directory.CreateDirectory(Path.GetDirectoryName(targetFile)!);
             File.Copy(file, targetFile, overwrite: true);
         }
-    }
-
-    private static string GetRelativePath(string basePath, string path)
-    {
-        var baseUri = new Uri(AppendDirectorySeparator(Path.GetFullPath(basePath)));
-        var pathUri = new Uri(Path.GetFullPath(path));
-        return Uri.UnescapeDataString(baseUri.MakeRelativeUri(pathUri).ToString())
-            .Replace('/', Path.DirectorySeparatorChar);
-    }
-
-    private static string AppendDirectorySeparator(string path)
-    {
-        if (path.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal)
-            || path.EndsWith(Path.AltDirectorySeparatorChar.ToString(), StringComparison.Ordinal))
-            return path;
-
-        return path + Path.DirectorySeparatorChar;
     }
 
     private static bool PathsEqual(string left, string right)

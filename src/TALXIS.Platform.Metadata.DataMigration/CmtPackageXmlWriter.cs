@@ -13,8 +13,6 @@ namespace TALXIS.Platform.Metadata.DataMigration;
 /// </summary>
 public sealed class CmtPackageXmlWriter
 {
-    private static readonly XNamespace Xsd = "http://www.w3.org/2001/XMLSchema";
-    private static readonly XNamespace Xsi = "http://www.w3.org/2001/XMLSchema-instance";
 
     /// <summary>
     /// Saves the schema and, when the package has data, the data file into <paramref name="packageDirectory"/>
@@ -63,8 +61,8 @@ public sealed class CmtPackageXmlWriter
     {
         var data = package.Data ?? throw new InvalidOperationException("The package has no data.");
         var document = package.DataDocument ?? NewDocument(new XElement("entities",
-            new XAttribute(XNamespace.Xmlns + "xsi", Xsi.NamespaceName),
-            new XAttribute(XNamespace.Xmlns + "xsd", Xsd.NamespaceName)));
+            new XAttribute(XNamespace.Xmlns + "xsi", XmlNamespaces.Xsi.NamespaceName),
+            new XAttribute(XNamespace.Xmlns + "xsd", XmlNamespaces.Xsd.NamespaceName)));
         var root = document.Root!;
         SetString(root, "timestamp", data.Timestamp);
         SyncChildren(root, "entity", data.Entities, e => e.Name, ApplyDataEntity);
@@ -295,12 +293,14 @@ public sealed class CmtPackageXmlWriter
 
     private static byte[] Serialize(XDocument document, byte[]? existing, bool indent)
     {
-        var newLine = existing == null ? "\r\n" : DetectNewLine(existing);
+        // A new file gets CRLF and no BOM; an existing one keeps its own.
+        var format = existing == null ? null : XmlFileFormat.Detect(existing);
+        var newLine = format?.NewLine ?? "\r\n";
         var encodingName = document.Declaration?.Encoding;
         var settings = new XmlWriterSettings
         {
             Encoding = encodingName == null || encodingName.Equals("utf-8", StringComparison.OrdinalIgnoreCase)
-                ? new UTF8Encoding(existing != null && HasBom(existing))
+                ? new UTF8Encoding(format?.HasByteOrderMark == true)
                 : Encoding.GetEncoding(encodingName),
             OmitXmlDeclaration = document.Declaration == null,
             NewLineChars = newLine,
@@ -332,14 +332,5 @@ public sealed class CmtPackageXmlWriter
     {
         var index = text.IndexOf(oldValue, StringComparison.Ordinal);
         return index < 0 ? text : text.Substring(0, index) + newValue + text.Substring(index + oldValue.Length);
-    }
-
-    private static bool HasBom(byte[] bytes) => bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
-
-    private static string DetectNewLine(byte[] bytes)
-    {
-        var index = Array.IndexOf(bytes, (byte)'\n');
-        if (index < 0) return "\r\n";
-        return index > 0 && bytes[index - 1] == (byte)'\r' ? "\r\n" : "\n";
     }
 }
