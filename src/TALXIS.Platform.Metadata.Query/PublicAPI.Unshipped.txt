@@ -29,10 +29,6 @@ TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.MaxDepth.get -> int
 TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.MaxDepth.set -> void
 TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.MaxLength.get -> int
 TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.MaxLength.set -> void
-TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.StartColumn.get -> int
-TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.StartColumn.set -> void
-TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.StartLine.get -> int
-TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlReadOptions.StartLine.set -> void
 TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlSyntaxValidator
 TALXIS.Platform.Metadata.Query.QueryDiagnosticCodes
 const TALXIS.Platform.Metadata.Query.FetchXml.FetchXmlDiagnosticCodes.InvalidXmlAttributeValue = "TXQ023" -> string!

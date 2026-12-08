@@ -37,8 +37,10 @@ keeping its line information. Either way the result is:
 - read-only **views** of the elements and XML attributes as written, each with the file, line and column where it starts;
 - every problem as a **diagnostic**. Reading never throws on bad input.
 
-Positions point into the file the query came from: pass the file path, and for text read out of a larger file,
-the line and column where the text starts. Positions mark where an element or XML attribute starts; they are not ranges.
+Positions are lines and columns of the text or element read, with the file path passed in options. Positions mark where
+an element or XML attribute starts; they are not ranges. Where a query sits inside a larger file, such as a CDATA section
+of a view, is the file format's business: `TALXIS.Platform.Metadata.Serialization.Xml` reads what a saved query's
+`<fetchxml>` holds and maps positions in it back to the file.
 
 Reading is safe for untrusted text. Document type definitions are refused, so entities never expand and nothing
 outside the text is loaded. Text longer than one million characters or nested more than 256 levels deep is not read,

@@ -129,6 +129,13 @@ public class SavedQueryValidatorTests
     }
 
     [Fact]
+    public void IndentationAroundCData_IsNotPartOfTheQuery()
+    {
+        // Read as the workspace reader reads it: an XML declaration first in the section is valid.
+        Assert.Empty(Validate(View("\n      <![CDATA[<?xml version=\"1.0\"?><fetch><entity name=\"a\" /></fetch>]]>\n    ")));
+    }
+
+    [Fact]
     public void CommentsAndIndentationNextToTheNestedQuery_AreAllowed()
     {
         Assert.Empty(Validate(View("\n      <!-- view -->\n      <fetch><entity name=\"a\" /></fetch>\n    ")));

@@ -231,9 +231,9 @@ public class FetchXmlDocumentTests
     [Fact]
     public void Parse_DtdPosition_CountsEveryKindOfLineBreak()
     {
-        var document = FetchXmlDocument.Parse("<!-- a -->\r\n<!-- b -->\r<!-- c -->\n  <!DOCTYPE fetch><fetch />", new FetchXmlReadOptions { StartLine = 10, StartColumn = 5 });
+        var document = FetchXmlDocument.Parse("<!-- a -->\r\n<!-- b -->\r<!-- c -->\n  <!DOCTYPE fetch><fetch />", new FetchXmlReadOptions());
 
-        Assert.Equal(new SourceLocation("", 13, 3), Assert.Single(document.Diagnostics).Location);
+        Assert.Equal(new SourceLocation("", 4, 3), Assert.Single(document.Diagnostics).Location);
     }
 
     [Fact]
@@ -329,20 +329,6 @@ public class FetchXmlDocumentTests
         Assert.Equal(new SourceLocation("q.xml", 2, 11), entity.FindAttribute("name")!.Location);
         Assert.Equal(new SourceLocation("q.xml", 3, 2), attribute.Location);
         Assert.Equal(new SourceLocation("q.xml", 3, 15), attribute.FindAttribute("name")!.Location);
-    }
-
-    [Fact]
-    public void Parse_StartPosition_MovesPositionsIntoTheFile()
-    {
-        // As if the text were a CDATA section that starts at line 20, column 15 of a saved query file.
-        var options = new FetchXmlReadOptions { FilePath = "view.xml", StartLine = 20, StartColumn = 15 };
-
-        var root = FetchXmlDocument.Parse("<fetch>\n  <entity name=\"account\" />\n</fetch>", options).Root!;
-        var broken = FetchXmlDocument.Parse("<fetch><entity></fetch>", options);
-
-        Assert.Equal(new SourceLocation("view.xml", 20, 15), root.Location); // first line: shifted by the start column
-        Assert.Equal(new SourceLocation("view.xml", 21, 3), root.Children[0].Location); // later lines: column as is
-        Assert.Equal(new SourceLocation("view.xml", 20, 32), Assert.Single(broken.Diagnostics).Location);
     }
 
     [Fact]

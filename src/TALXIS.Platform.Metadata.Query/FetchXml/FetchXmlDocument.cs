@@ -35,11 +35,11 @@ public sealed class FetchXmlDocument
     /// Reads FetchXML text, such as a saved query's <c>&lt;fetchxml&gt;</c> or a rule stored in a column.
     /// </summary>
     /// <param name="text">The FetchXML. Null, empty or only XML whitespace gives <see cref="FetchXmlDocumentKind.Empty"/>.</param>
-    /// <param name="options">The file path, where in that file the text starts, and the size and depth limits. Optional.</param>
+    /// <param name="options">The file path and the size and depth limits. Optional.</param>
     public static FetchXmlDocument Parse(string? text, FetchXmlReadOptions? options = null)
     {
         options ??= new FetchXmlReadOptions();
-        var positions = new SourcePositionMap(options.FilePath, options.StartLine, options.StartColumn);
+        var positions = new SourcePositionMap(options.FilePath);
 
         // Text over the limit goes straight to the loader, which refuses it without scanning it.
         if (text == null || (text.Length <= options.MaxLength && XmlWhiteSpace.IsAll(text)))
@@ -59,7 +59,7 @@ public sealed class FetchXmlDocument
     public static FetchXmlDocument FromElement(XElement element, FetchXmlReadOptions? options = null)
     {
         if (element == null) throw new ArgumentNullException(nameof(element));
-        return FromRoot(element, new SourcePositionMap(options?.FilePath, 1, 1));
+        return FromRoot(element, new SourcePositionMap(options?.FilePath));
     }
 
     private static FetchXmlDocument FromRoot(XElement root, SourcePositionMap positions)
