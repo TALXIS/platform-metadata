@@ -26,7 +26,6 @@ public sealed class ComponentLayer
     /// </summary>
     public string? SourceRootPath { get; set; }
 
-
     /// <summary>
     /// Gets or sets the caller-defined source project order.
     /// </summary>
