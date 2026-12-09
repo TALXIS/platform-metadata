@@ -52,7 +52,7 @@ internal static class PackedRootComponentFilter
         if (!MissingRootComponent.TryParseWarning(warning, out var components)) return warning;
 
         var stillMissing = components
-            .Where(component => !packed.Contains((component.Type, NormalizeId(component.Key))))
+            .Where(component => !packed.Contains((component.Type, NormalizeKey(component))))
             .ToArray();
 
         if (stillMissing.Length == components.Count) return warning;
@@ -105,6 +105,16 @@ internal static class PackedRootComponentFilter
         }
 
         return ids;
+    }
+
+    // A root component declared with schemaName="{guid}" instead of id is reported as "<Type>-{guid}".
+    private static string NormalizeKey(MissingRootComponent component)
+    {
+        var prefix = component.Type + "-";
+        var key = component.Key.StartsWith(prefix, StringComparison.Ordinal) && Guid.TryParse(component.Key[prefix.Length..], out _)
+            ? component.Key[prefix.Length..]
+            : component.Key;
+        return NormalizeId(key);
     }
 
     private static string NormalizeId(string? value)

@@ -48,6 +48,39 @@ public class PackedRootComponentFilterTests
     }
 
     [Fact]
+    public void Apply_PackedFormDeclaredBySchemaName_RemovesWarning()
+    {
+        // Solution.xml with <RootComponent type="60" schemaName="{guid}" /> makes the packager report "SystemForm-{guid}".
+        var warning = MissingRootWarning(("SystemForm", $"SystemForm-{PackedFormId}"));
+
+        var result = ApplyWithZip(EntityForms(PackedFormId), warning);
+
+        Assert.False(result.HasMissingRootComponents);
+        Assert.Empty(result.Warnings);
+    }
+
+    [Fact]
+    public void Apply_MissingFormDeclaredBySchemaName_KeepsIt()
+    {
+        var warning = MissingRootWarning(("SystemForm", $"SystemForm-{PackedFormId}"), ("SystemForm", $"SystemForm-{MissingFormId}"));
+
+        var result = ApplyWithZip(EntityForms(PackedFormId), warning);
+
+        Assert.Equal([new MissingRootComponent("SystemForm", $"SystemForm-{MissingFormId}")], result.MissingRootComponents);
+    }
+
+    [Fact]
+    public void Apply_SchemaNameKeyOfOtherType_KeepsWarning()
+    {
+        // Only the component's own type prefix is stripped, so a packed form id must not hide an AI model key.
+        var warning = MissingRootWarning(("AIModel", $"SystemForm-{PackedFormId}"));
+
+        var result = ApplyWithZip(EntityForms(PackedFormId), warning);
+
+        Assert.Equal([warning], result.MissingRootComponentWarnings);
+    }
+
+    [Fact]
     public void Apply_RowInUnexpectedFormat_KeepsWarningUnchanged()
     {
         var warning = MissingRootWarning(("SystemForm", PackedFormId)) + "  Some row in another format\r\n";
