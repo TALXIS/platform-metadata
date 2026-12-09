@@ -27,7 +27,8 @@ Console.WriteLine($"Source snapshots: {workspace.ComponentSourceSnapshots.Count}
 Console.WriteLine($"Layer stacks: {workspace.Layers.Stacks.Count}");
 ```
 
-`LoadMany(...)` requires each `SolutionWorkspaceSource` to contain exactly one solution manifest. `ImportOrder` is caller-defined so Package Deployer order, manual import order, or test fixtures can be represented explicitly.
+`LoadMany(...)` requires each `SolutionWorkspaceSource` to contain exactly one solution manifest. `ImportOrder` is
+caller-defined so Package Deployer order, manual import order, or test fixtures can be represented explicitly.
 
 ## Export one solution from a multi-solution workspace
 
@@ -38,7 +39,8 @@ var writer = new XmlWorkspaceWriter();
 writer.WriteSolution(workspace, "UnmanagedCustomizations", "artifacts/UnmanagedCustomizations");
 ```
 
-`WriteSolution(...)` exports the selected solution project using source ownership metadata. It does not blindly write the currently effective Active snapshot into every solution.
+`WriteSolution(...)` exports the selected solution project using source ownership metadata. It does not blindly write
+the currently effective Active snapshot into every solution.
 
 ## Work with layers directly
 
@@ -77,4 +79,6 @@ var stack = layers.FindStack(ComponentType.Entity, "account");
 var effective = stack == null ? null : layers.Resolve(stack);
 ```
 
-Use `ImportManagedLayer(...)` for managed solution imports and `ImportActiveLayerSnapshot(...)` for unmanaged source projects. Avoid treating every unmanaged solution as a separate runtime layer; unmanaged projects share the Dataverse Active layer.
+Use `ImportManagedLayer(...)` for managed solution imports and `ImportActiveLayerSnapshot(...)` for unmanaged source
+projects. Avoid treating every unmanaged solution as a separate runtime layer; unmanaged projects share the Dataverse
+Active layer.

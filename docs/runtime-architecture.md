@@ -44,6 +44,10 @@ In a workspace the order comes from what would decide it in an environment:
 Where none of these fixes the order of two solutions and the result depends on it, the kernel reports it and does not
 pick an order.
 
+Install order is not the only input in Dataverse. The import message can ask for a position (`LayerDesiredOrder`), and
+a patch or a holding solution sits next to its parent. Other inputs are listed under
+[open questions](#open-questions).
+
 The same solution is unmanaged where it is developed and managed where it is installed. Both views come from the same
 contributions.
 
@@ -73,8 +77,8 @@ defined.
 ### Solution actions
 
 A merged component travels in a managed solution as a difference: one layer brings a form, another only the section it
-adds to that form. The difference marks each node as added, modified or removed, and gives an added node an ordinal
-that places it among its siblings. An unmarked node is only the path to a marked one.
+adds to that form. The difference marks each node as added, modified or removed, and carries ordinals that place nodes
+among their siblings. An unmarked node is only the path to a marked one.
 
 | Step | Effect |
 |---|---|
@@ -82,12 +86,13 @@ that places it among its siblings. An unmarked node is only the path to a marked
 | Installing | Applies the difference to what the environment has |
 | Uninstalling | Removes what that solution added and nothing else |
 
-- DO match nodes by identity, never by position where an identity exists ([parts](architecture.md#parts))
+- DO match nodes by identity, never by position where an identity exists ([parts](architecture.md#parts)). The scope
+  of a match, the whole component or the siblings under a matched parent, follows Dataverse
 - DO report a mark whose target is absent. It changes nothing and never falls on a neighbor
 - DO merge forms section by section. An unmanaged change to a section conceals what managed layers do to it, later
   updates included; unchanged sections keep receiving them
-- DO keep what cannot be merged. As Dataverse does, put conflicting form parts, such as two tabs added at the same
-  ordinal by different solutions, on a tab of their own for someone to place, and report it
+- DO keep what cannot be merged. As Dataverse does, put form parts that cannot be merged on a tab of their own for
+  someone to place, and report it
 - DO put a new sitemap element at the bottom of its container unless the difference places it
 - DO compute the contribution of an unmanaged solution, whose source holds the whole component, as the difference
   from what lies beneath it
@@ -101,7 +106,8 @@ being edited.
 ### Managed properties
 
 A managed component says which of its parts a layer above may change. The kernel reads managed properties as part of
-the component, applies them when it composes a layer over a managed one, and reports a change they forbid.
+the component and applies them when it composes a layer over a managed one. A change they forbid has the effect it has
+in Dataverse, and the kernel reports it.
 
 ### Solution operations
 
@@ -398,6 +404,21 @@ or the contributions of one solution, in a form that loads without a parser for 
 ## Behavior notes
 
 Claims about Dataverse that the design relies on. Each needs a fixture before a rule depends on it.
+
+### Open questions
+
+Each is answered by a fixture recorded from an environment, in both directions where a difference is involved.
+
+- whether the position of a managed layer depends on its publisher, besides install order and a requested position
+- whether a part moved to another parent is matched, or treated as removed and added
+- whether a modified node carries all its attributes, and what happens to an attribute it does not carry
+- what an added node does when its identity already exists
+- how ordinals are assigned, and whether a shifted position alone marks a node as modified
+- when the conflicts tab is created
+- whether an identifier that is not a GUID compares with case
+- whether an unmanaged import requires a whole form
+- whether a change that managed properties forbid is refused or left out
+- which component types take part when an import skips unchanged components, and when that is bypassed
 
 ### Resolution by component type
 

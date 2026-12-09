@@ -39,13 +39,17 @@ tests/
 ## Design Guidelines
 
 ### Roundtrip safety is non-negotiable
-The SolutionPackager format package must pass: `Load(file) → Save(file) = zero byte diff`. Unknown XML elements and attributes must be preserved, not dropped.
+The SolutionPackager format package must pass: `Load(file) → Save(file) = zero byte diff`. Unknown XML elements and
+attributes must be preserved, not dropped.
 
 ### No external dependencies
-The metadata model must depend only on `System.*` namespaces. No Dataverse SDK, no HTTP clients, no database drivers. Consumers bring their own I/O.
+The metadata model must depend only on `System.*` namespaces. No Dataverse SDK, no HTTP clients, no database drivers.
+Consumers bring their own I/O.
 
 ### netstandard2.0
-The library must target netstandard2.0 for maximum consumer compatibility (MSBuild tasks, template scripts, CLI, runtime services).
+The library must target netstandard2.0 for maximum consumer compatibility (MSBuild tasks, template scripts, CLI, runtime
+services).
 
 ### Component types are extensible
-New component types should be addable without modifying existing code. See "Component types" in [docs/architecture.md](docs/architecture.md).
+New component types should be addable without modifying existing code. See "Component types" in
+[docs/architecture.md](docs/architecture.md).
