@@ -152,6 +152,8 @@ Dataverse's behavior is the specification for layering, merging, dependencies, i
 - DO write an unchanged solution back byte for byte; after a change, touch only the files it requires
 - DO base behavior on evidence: Microsoft's documentation, or a fixture recorded from a real environment through its
   public API
+- DO state a behavior that has neither as observed or assumed ([conformance.md](conformance.md)), build on it, and
+  replace it by a fixture. A behavior nobody wrote down is the one that gets invented twice
 - DO mark a rule that is not Dataverse's as such
 - DO use the names of Dataverse's SDK and Web API
 - DO go beyond Dataverse by addition only. A solution that uses an addition still imports into Dataverse and behaves
@@ -318,7 +320,7 @@ concerned.
 | 1 | Milestone | The milestone of [roadmap.md](roadmap.md) it serves; if none, the consumer blocked without it | |
 | 2 | Meaning or bytes | Whether it puts a fact into the model or only moves text between files | 1 |
 | 3 | Second source, second format | Whether it works for metadata from a package or a live environment, and for a format other than the SolutionPackager folder | 1, 4 |
-| 4 | Evidence | The documentation or recorded fixture for a claim about Dataverse's behavior | 2 |
+| 4 | Evidence | The documentation, recorded fixture or conformance row for a claim about Dataverse's behavior | 2 |
 | 5 | Whole system | Whether it holds for a component from a dependency, and tells unknown from absent | 3 |
 | 6 | Runtime | Whether anything specific to Dataverse is outside the binding and the format packages | 5 |
 | 7 | Every surface | Whether behavior it adds holds for a caller that never opens a form | 7 |

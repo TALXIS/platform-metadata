@@ -81,7 +81,7 @@ Records of solution-aware tables are laid out as their configuration says:
 ## Model
 
 - DO identify a component by the name of its type and its key
-- DO compare GUID keys ignoring case and formatting. Other keys compare as Dataverse compares them
+- DO compare GUID keys ignoring case and formatting. Other keys compare exactly, with case
 - DO include the parent in the key of a child. Columns with the same name in different tables are different components
 - DO type what others rely on: identity, names, labels in every language, data types and each reference to another
   component
@@ -111,8 +111,8 @@ other component, and a rule, a dependency or a layer can point at it.
 - DO identify a part by the name of its type and its declared key, within its root component. A key is unique there
   only: the same identifiers recur in copies of a form
 - DO keep the place of a part in the tree (tab, section, row) out of its identity. A moved part is the same part in
-  the model. How a layer difference writes a move follows Dataverse
-  ([open questions](runtime-architecture.md#open-questions))
+  the model. The Dataverse format writes a move as a removal and an addition
+  ([conformance](conformance.md#form-and-sitemap-differences))
 - DO list the keys of a type in order of preference: an identifier, a name, whatever else the format offers. The first
   one present identifies the part; the others stay usable for lookup, because client code addresses tabs, sections and
   controls by name

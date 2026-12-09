@@ -86,8 +86,8 @@ among their siblings. An unmarked node is only the path to a marked one.
 | Installing | Applies the difference to what the environment has |
 | Uninstalling | Removes what that solution added and nothing else |
 
-- DO match nodes by identity, never by position where an identity exists ([parts](architecture.md#parts)). The scope
-  of a match, the whole component or the siblings under a matched parent, follows Dataverse
+- DO match nodes by identity, never by position where an identity exists ([parts](architecture.md#parts)). Dataverse
+  matches a node among the siblings under a matched parent, so its format writes a move as a removal and an addition
 - DO report a mark whose target is absent. It changes nothing and never falls on a neighbor
 - DO merge forms section by section. An unmanaged change to a section conceals what managed layers do to it, later
   updates included; unchanged sections keep receiving them
@@ -403,24 +403,20 @@ or the contributions of one solution, in a form that loads without a parser for 
 
 ## Behavior notes
 
-Claims about Dataverse that the design relies on. Each needs a fixture before a rule depends on it. Where the code
-stands on each documented behavior is in [conformance.md](conformance.md).
+Claims about Dataverse that the design relies on. [conformance.md](conformance.md) lists each behavior with its
+source, documented, observed or assumed, and where the code stands on it.
+
+- DO build on an assumed behavior and say that it is assumed
+- DO record a fixture from an environment for it, in both directions where a difference is involved. Where the fixture
+  disagrees, the fixture wins
 
 ### Open questions
 
-Each is answered by a fixture recorded from an environment, in both directions where a difference is involved.
+Not documented, and nothing we hold to be true.
 
-- whether the position of a managed layer depends on its publisher, besides install order and a requested position
-- whether a part moved to another parent is matched, or treated as removed and added
-- whether a modified node carries all its attributes, and what happens to an attribute it does not carry
-- what an added node does when its identity already exists
-- how ordinals are assigned, and whether a shifted position alone marks a node as modified
-- when the conflicts tab is created
-- whether an identifier that is not a GUID compares with case
-- whether an unmanaged import requires a whole form
-- whether a change that managed properties forbid is refused or left out
-- which component types take part when an import skips unchanged components, and when that is bypassed
+- whether the position of a managed layer depends on its publisher
 - how the ribbon differences of several layers combine
+- which component types take part when an upgrade skips unchanged components
 
 ### Resolution by component type
 

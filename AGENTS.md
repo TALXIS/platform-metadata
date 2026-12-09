@@ -28,7 +28,8 @@ What is in progress is in the issue tracker.
 - DO move work that belongs across a seam (a command, a template, a process, data storage, rendering) to the
   repository that owns it
 - DO back a claim about how Dataverse layers, merges, imports or validates with Microsoft documentation or a fixture
-  recorded from an environment, and say what was not verified
+  recorded from an environment. A behavior without either goes into `docs/conformance.md` as observed or assumed
+  before code depends on it
 - DO list a breaking change to a public API in the pull request, with the matching change for the consumers
 - DO use synthetic test fixtures. The repository is public
 - DO NOT put customer names, project codes or solution content in code, fixtures, issues, pull requests or commit
