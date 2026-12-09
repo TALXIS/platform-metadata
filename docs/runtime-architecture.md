@@ -403,7 +403,8 @@ or the contributions of one solution, in a form that loads without a parser for 
 
 ## Behavior notes
 
-Claims about Dataverse that the design relies on. Each needs a fixture before a rule depends on it.
+Claims about Dataverse that the design relies on. Each needs a fixture before a rule depends on it. Where the code
+stands on each documented behavior is in [conformance.md](conformance.md).
 
 ### Open questions
 
@@ -419,6 +420,7 @@ Each is answered by a fixture recorded from an environment, in both directions w
 - whether an unmanaged import requires a whole form
 - whether a change that managed properties forbid is refused or left out
 - which component types take part when an import skips unchanged components, and when that is bypassed
+- how the ribbon differences of several layers combine
 
 ### Resolution by component type
 

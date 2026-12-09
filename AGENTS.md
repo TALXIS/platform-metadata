@@ -10,8 +10,10 @@ Instructions for every agent and session in this repository.
 | 2 | [docs/architecture.md](docs/architecture.md), [docs/runtime-architecture.md](docs/runtime-architecture.md) | Intended design |
 | 3 | [docs/code-rules.md](docs/code-rules.md) | Code rules and the checks that enforce them |
 | 4 | [docs/roadmap.md](docs/roadmap.md) | Milestones in order, budgets |
+| 5 | [docs/conformance.md](docs/conformance.md), [docs/gaps.md](docs/gaps.md) | Where the code stands against Dataverse and against the design |
 
-The documents describe the intended design. What exists is in the code; what is in progress is in the issue tracker.
+The first four describe the intended design. The last two are the only documents that describe the code as it is.
+What is in progress is in the issue tracker.
 
 ## Rules
 
@@ -31,8 +33,10 @@ The documents describe the intended design. What exists is in the code; what is 
 - DO use synthetic test fixtures. The repository is public
 - DO NOT put customer names, project codes or solution content in code, fixtures, issues, pull requests or commit
   messages
-- DO NOT write into `docs/` what is implemented, in progress or planned for a date. Status goes in issues and pull
-  requests
+- DO NOT write into `docs/` what is implemented, in progress or planned for a date. What the code does and does not
+  do goes in `docs/conformance.md` and `docs/gaps.md` and nowhere else; who works on it and when goes in issues
+- DO change the rows of `docs/conformance.md` and `docs/gaps.md` in the pull request that changes what they say, and
+  name the row in the issue and in the pull request
 - DO update the design document in the same pull request as a change to the design
 
 ## Build and test

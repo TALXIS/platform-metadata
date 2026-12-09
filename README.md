@@ -97,7 +97,8 @@ The same kernel, extended until a whole system can be understood and run without
 
 The design is in [docs/direction.md](docs/direction.md), [docs/architecture.md](docs/architecture.md) and
 [docs/runtime-architecture.md](docs/runtime-architecture.md). The order of work is in
-[docs/roadmap.md](docs/roadmap.md).
+[docs/roadmap.md](docs/roadmap.md). What the code does not do yet is in [docs/gaps.md](docs/gaps.md), and where it
+differs from Dataverse in [docs/conformance.md](docs/conformance.md).
 
 ## Packages
 

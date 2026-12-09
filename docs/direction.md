@@ -12,6 +12,8 @@ pull request of its own.
 | [runtime-architecture.md](runtime-architecture.md) | Layers, effective metadata, dependencies, changes, hosts |
 | [code-rules.md](code-rules.md) | Code rules and the checks that enforce them |
 | [roadmap.md](roadmap.md) | Milestones in order |
+| [conformance.md](conformance.md) | Dataverse behavior, row by row, and where the code stands on each |
+| [gaps.md](gaps.md) | What the design asks for and the code does not do |
 
 ## Purpose
 
@@ -328,6 +330,7 @@ concerned.
 | 13 | Check | What fails when a rule or boundary it adds is broken | [code rules](code-rules.md) |
 | 14 | Breaking | Whether it breaks a consumer of the public API; the matching change for that consumer comes with it | |
 | 15 | Agent | Whether an agent in an offline container can use it and check the result | 11 |
+| 16 | State | The rows of [conformance.md](conformance.md) and [gaps.md](gaps.md) it changes, removes or adds | 2 |
 
 A change that fixes a real problem for a consumer may be right although it answers "bytes" in item 2 or "only this
 format" in item 3. Its description says so and names what will replace it.

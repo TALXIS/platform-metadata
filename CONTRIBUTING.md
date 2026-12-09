@@ -1,8 +1,9 @@
 # Contributing
 
 Read [docs/direction.md](docs/direction.md) first. It says what this repository is for and how a change is judged.
-[docs/roadmap.md](docs/roadmap.md) gives the order of milestones. The documents describe the intended design, not the
-state of the code: status belongs in issues and pull requests.
+[docs/roadmap.md](docs/roadmap.md) gives the order of milestones. The documents describe the intended design. Where
+the code stands is in [docs/conformance.md](docs/conformance.md) and [docs/gaps.md](docs/gaps.md), and a pull request
+that changes it changes the row. Who works on what belongs in issues and pull requests.
 
 ## Development Setup
 
@@ -31,6 +32,8 @@ docs/
   runtime-architecture.md             — Layers, effective metadata, dependencies, changes, hosts
   code-rules.md                       — The rules the code follows and the checks that enforce them
   roadmap.md                          — Milestones in order, and the budgets
+  conformance.md                      — Dataverse behavior, row by row: proven, built, differs, absent, open
+  gaps.md                             — What the design asks for and the code does not do, by milestone
   usage.md                            — Examples of the current API
 tests/
   TALXIS.Platform.Metadata.Tests/     — Unit and roundtrip tests

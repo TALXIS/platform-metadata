@@ -1,0 +1,106 @@
+# Gaps
+
+What the design asks for and the code does not do, by milestone of the [roadmap](roadmap.md).
+
+This document and [conformance.md](conformance.md) describe the code as it is. Every other document describes the
+design. Behavior of Dataverse is in the conformance table, one behavior to a row; a row here points to it and does not
+repeat it.
+
+## Rules
+
+- DO remove a row in the pull request that closes it. This document gets shorter
+- DO add a row when the design gains something the code lacks, in the pull request that changes the design
+- DO say what the code does, with the type or member that does it. A row that only says "missing" names nothing to
+  change
+- DO NOT write here who works on a gap or when. That is in the issue tracker; an issue names the row
+- DO refer to a row by its identifier. An identifier is not reused
+
+## 1. Source-independent model
+
+| Id | Design | Code |
+|---|---|---|
+| G101 | A component type is identified by name. The registry belongs to the workspace | A type is a Dataverse type code. `ComponentDefinitionRegistry` is static; the reader and the writer do not consult it |
+| G102 | The workspace is in core and holds no path | `Workspace` is in the XML package and holds the original documents and a root path |
+| G103 | Readers and writers work on file sets, one of them in memory | One way in: `XmlWorkspaceReader.Load(path)`, from disk |
+| G104 | A component is written from the model alone | The writer needs the original documents. A form, view, workflow, app or sitemap created in memory is not written. A column added to a loaded table is dropped |
+| G105 | Only what changed is written | Every file is written on save |
+| G106 | The body of a form, sitemap, app or ribbon is a tree of parts with identities | An untyped tree of nodes. No identity and no address for a part |
+
+## 2. Whole-system workspace
+
+| Id | Design | Code |
+|---|---|---|
+| G201 | The dependency closure comes from project and package references | `LoadMany` takes folders and an order chosen by the caller |
+| G202 | The solution zip is a format | `Packaging` runs Microsoft's SolutionPackager. No reader of its own |
+| G203 | The platform's own solutions come in as reference packages | Hard-coded lists of system tables and columns |
+| G204 | A live environment is a source | None |
+| G205 | Every consumer reads the effective metadata | Layer stacks are built on load and nothing reads the resolved result. Validation, the writer and the component lists use the copy loaded last |
+| G206 | Effective metadata is read-only, versioned, explains where a value comes from and says what it covers | None of the four |
+| G207 | References between components form a graph, and a rule reports what does not resolve | No reference is extracted. A form control bound to a column that does not exist passes validation |
+| G208 | A declared component type is read from its definition and its records are checked against it | Files of such types pass validation and are written back as text |
+| G209 | Layers, resolution and merge as Dataverse has them | [conformance](conformance.md): layers, resolution by component type, form and sitemap differences |
+| G210 | Behavior is established by fixtures recorded from an environment | No conformance row names a fixture |
+
+## 3. Feedback on edit
+
+| Id | Design | Code |
+|---|---|---|
+| G301 | A change produces a version and a change set, and only what it affects is recomputed | Mutable model, full reload, linear lookups, no change tracking |
+| G302 | Any two states can be compared, and the difference delivered to an environment | None |
+| G303 | Language features package | None |
+| G304 | Operations are described as data and return edits | None |
+| G305 | From a change to its diagnostics within the budget | Validation compiles the XSD set on every call and opens each file several times |
+
+## 4. Offline loop
+
+| Id | Design | Code |
+|---|---|---|
+| G401 | Operations for the components an application consists of | `Add*` and `Remove*` on the workspace and a few helpers. None for forms, views, apps, sitemaps, roles or plug-in steps |
+| G402 | C# and TypeScript types generated from the effective metadata | None |
+| G403 | Metadata API package | None. The table, column and relationship models have no metadata identifier, object type code, alternate keys or managed properties |
+| G404 | Solution messages: import and uninstall of a packed solution | None |
+
+## 5. Solution lifecycle
+
+| Id | Design | Code |
+|---|---|---|
+| G501 | Managed properties, install, update, upgrade, patch, uninstall | [conformance](conformance.md): managed properties, solution operations, dependencies |
+| G502 | The difference between two versions of a solution | None |
+| G503 | The full set of solution messages with Dataverse's results and refusals, and export | None |
+| G504 | A deployment package as a sequence of messages | The data package of a deployment is read, checked and built ([data migration](data-migration.md)). Nothing models the sequence |
+
+## 6. Metadata as a service
+
+| Id | Design | Code |
+|---|---|---|
+| G601 | A change feed that a data service and a client cache rely on | None |
+| G602 | Snapshots for fast start | None |
+| G603 | The browser build answers the metadata API | Core and the XML package run in a browser. The reader takes only a path |
+
+## 7. Application contract
+
+| Id | Design | Code |
+|---|---|---|
+| G701 | Declarative business rules with one meaning for every caller | No model |
+| G702 | Behavior told apart from presentation in forms, views and commands | No model |
+| G703 | Application contract package | None |
+
+## 8. System and personal metadata
+
+| Id | Design | Code |
+|---|---|---|
+| G801 | Layer scopes above the solutions, declared, not a fixed set | `SolutionLayerKind` is an enumeration of four kinds |
+| G802 | What a scoped layer may change is declared in system metadata | None |
+
+## 9. Additional formats and runtimes
+
+| Id | Design | Code |
+|---|---|---|
+| G901 | A second format and a second runtime are added without a change to core | G101 to G104 stand in the way |
+
+## Code rules
+
+| Id | Design | Code |
+|---|---|---|
+| G001 | Layering, banned dependencies and duplication are checked by the build ([code rules](code-rules.md)) | The Query package has a banned symbol list. No layering check, no duplication check, no architecture test |
+| G002 | The public API is recorded and a change to it is visible in review | Recorded for the Query package only |

@@ -1,8 +1,8 @@
 # Roadmap
 
 This document lists the milestones by which the [direction](direction.md) is reached, in order: what each adds, the
-principles it proves and its exit criteria. It also holds the budgets. It carries no dates and no status; progress,
-open questions and work in flight are in the issue tracker.
+principles it proves and its exit criteria. It also holds the budgets. It carries no dates and no status. What each
+milestone still lacks is in [gaps.md](gaps.md); work in flight is in the issue tracker.
 
 - DO reach every milestone through a thin slice first: one table, one form and one view through the whole path, then
   wider
