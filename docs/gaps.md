@@ -59,6 +59,7 @@ repeat it.
 | G402 | C# and TypeScript types generated from the effective metadata | None |
 | G403 | Metadata API package | None. The table, column and relationship models have no metadata identifier, object type code, alternate keys or managed properties |
 | G404 | Solution messages: import and uninstall of a packed solution | None |
+| G405 | The metadata API serves what a front end reads: the app with its sitemap, forms, saved queries, control manifests, commands | None. `layoutjson`, which the client reads, is not produced from `layoutxml` |
 
 ## 5. Solution lifecycle
 
@@ -97,6 +98,16 @@ repeat it.
 | Id | Design | Code |
 |---|---|---|
 | G901 | A second format and a second runtime are added without a change to core | G101 to G104 stand in the way |
+
+## SolutionPackager format
+
+Defects in reading and writing, apart from any milestone.
+
+| Id | Design | Code |
+|---|---|---|
+| G011 | The date and time behavior of a column is read as exported solutions number it: 1 user local, 2 date only, 3 time zone independent (observed) | The reader takes 1 as date only, 2 as time zone independent and 3 as user local. The writer mirrors it |
+| G012 | The flags of a view are read | `IsQuickFindQuery` and `IsPrivate` are in the model. Nothing sets them |
+| G013 | A lookup column knows its target tables | `Targets` is in the model and the reader does not set it. A resolver from relationships exists inside the data migration package only |
 
 ## Code rules
 

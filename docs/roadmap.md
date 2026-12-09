@@ -227,4 +227,5 @@ components.
 | [TALXIS/tools-devkit-build](https://github.com/TALXIS/tools-devkit-build) | MSBuild SDK: validation, packaging, resolving references | the library API; supplies the resolved graph |
 | [TALXIS/tools-devkit-templates](https://github.com/TALXIS/tools-devkit-templates) | templates | operations, through the command line |
 | TALXIS/platform-runtime | the local environment: wire protocols, the data service, storage | the protocol packages, the change feed, the query library |
+| [TALXIS/base-controls](https://github.com/TALXIS/base-controls) | the client: shell, pages and controls that render an application from its metadata | the metadata API, through a back end; the application contract |
 | [TALXIS/tools-agentbox](https://github.com/TALXIS/tools-agentbox) | the container agents run in | ships the tools and their offline caches |

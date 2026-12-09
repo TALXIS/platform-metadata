@@ -103,7 +103,7 @@ Owned elsewhere:
 | A local environment: the server, its wire protocols, sign-in, keeping its state | a runtime repository |
 | Storage of business data and personal layers, the data API, database provisioning, security enforcement on data | a data service |
 | Execution of plug-ins, flows and business rules, for every caller | a logic runtime |
-| Presentation of an application: graphical front ends, conversations, servers that agents connect to | front ends and runtime services |
+| Presentation of an application: graphical front ends, conversations, servers that agents connect to | the client ([TALXIS/base-controls](https://github.com/TALXIS/base-controls)) and runtime services |
 
 A library for a neighboring concern, such as data migration packages or FetchXML, may live in this repository while
 the kernel does not depend on it and it can move out without changing the kernel.
