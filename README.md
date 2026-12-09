@@ -29,9 +29,9 @@ Use it when you need to inspect, validate, transform, or export unpacked Dataver
 
 ## Where this is going
 
-The long-term plan is to make this a lightweight, embeddable metadata runtime that can replicate the important parts of the Dataverse solution framework outside Dataverse:
+The long-term plan is a lightweight, embeddable kernel that reproduces the behaviour of the Dataverse solution framework wherever it is needed: in a build, a command line, an editor, a service or a browser.
 
-- Load one or more managed and unmanaged solution projects into a single workspace.
+- Load the solutions being built and every solution they depend on, from projects and from packages, into a single workspace.
 - Resolve effective component state from Dataverse-style layer stacks.
 - Import and uninstall solutions against an in-memory metadata runtime.
 - Build a dependency graph for validation, uninstall safety, and impact analysis.
@@ -39,7 +39,7 @@ The long-term plan is to make this a lightweight, embeddable metadata runtime th
 - Power editor and language-server diagnostics from the same model used by builds.
 - Support future live Dataverse/source-control synchronization.
 
-See [docs/roadmap.md](docs/roadmap.md) and [docs/runtime-architecture.md](docs/runtime-architecture.md) for the detailed plan.
+See [docs/direction.md](docs/direction.md) for why this exists and how changes are judged, [docs/roadmap.md](docs/roadmap.md) for the order of work, and [docs/runtime-architecture.md](docs/runtime-architecture.md) for the design.
 
 ## Packages
 
@@ -68,7 +68,7 @@ Add only the packages you need. The core model package has no Dataverse SDK, HTT
 
 Typed representations of common Dataverse solution metadata:
 
-- **Entity** - table definitions with ownership, activity type, attributes, relationships, keys, and audit settings.
+- **Entity** - table definitions with ownership, activity type, attributes, relationships, and audit settings.
 - **Attribute** - column definitions with types, constraints, option sets, and localized labels.
 - **Relationship** - one-to-many, many-to-one, and many-to-many metadata with cascade behavior.
 - **Option set** - global and local choices with localized labels.

@@ -1,0 +1,331 @@
+# Direction
+
+This document states the purpose of the repository, what it owns, its principles and the review checklist for a
+change. It describes the intended design; what is implemented is in the code and the issue tracker.
+
+It takes precedence over an issue, a pull request description or another document. An error in it is corrected in a
+pull request of its own.
+
+| Document | Subject |
+|---|---|
+| [architecture.md](architecture.md) | Structure of the kernel |
+| [runtime-architecture.md](runtime-architecture.md) | Layers, effective metadata, dependencies, changes, hosts |
+| [code-rules.md](code-rules.md) | Code rules and the checks that enforce them |
+| [roadmap.md](roadmap.md) | Milestones in order |
+
+## Purpose
+
+The repository implements the solution framework as a library: what solution components mean, how solutions layer and
+depend on each other, and how new component types are declared. It needs no environment.
+
+Measure: given a workspace, the kernel reports what the whole system amounts to, what is wrong with it and what a
+change would do, within one second and without a network.
+
+## Rationale
+
+Solution components (tables, columns, forms, views, apps, roles, plug-in registrations) describe a business
+application in far less code than writing it by hand. A component is a few declarative facts: the platform supplies
+the behavior, the facts are checked without running anything, and every tool reads them the same way. Hand-written
+code has to be understood, secured, upgraded and kept working line by line; a coding agent that works in solution
+components produces less of it, and a machine can verify the result. The project exists to make this route the fastest
+and the best-checked one.
+
+By default only an environment fully understands a solution, so incorrect metadata is found by import. Developers and
+agents need that verification where the edit happens; other backend platforms provide it as a local stack or an
+emulator. An open, shared implementation keeps builds, command lines, front ends and runtimes in agreement,
+independent of one tool, file layout or runtime, and keeps solutions usable wherever a compatible runtime exists.
+
+## Design overview
+
+```
+ sources                         kernel (this repository)                   consumers
+ ------------------------        ---------------------------------------   ---------------------------------
+ solution projects        --+    component types   declared as data         rules: diagnostics
+ solution packages        --+    solutions         layers, dependencies     language server: feedback on edit
+ a live environment       --+--> effective state   one version at a time -> metadata API: Dataverse's shapes
+ other formats            --+    changes           what differs between     application contract: any surface
+ edits made in memory     --+                      two versions             writers: any format
+                                                                            runtime services, builds, tools
+```
+
+The kernel produces the effective metadata: what the solutions in a workspace amount to once layered, as an
+environment would see them. Sources feed it; consumers read it. Every change yields a new version and a description of
+what changed. Each solution's own content is kept beside it, so a change is written back to its solution.
+
+### Capabilities
+
+Each capability is usable without the others.
+
+| Capability | Description |
+|---|---|
+| Whole system from source | A workspace with the solutions being built and every solution they depend on, read, checked and changed without an environment |
+| Feedback on edit | Within one second of a file change, a language server tells an editor or an agent what is wrong. It also offers the kernel's operations |
+| Metadata API | The REST API Dataverse exposes for metadata, answered by the kernel from source control, a live environment or both. Small enough to compile to WebAssembly for a browser or the edge; otherwise usable as small separate libraries |
+| Local environment | A process that takes solutions and deployment packages through an environment's messages, then answers the same metadata API. A deployment is rehearsed and tests run on one machine in seconds. The kernel supplies everything about solutions and metadata |
+| Runtime services | Separate components that provision storage and serve data from the effective metadata and its changes. With a data API over a small database, the local environment is a complete stand-in for tests |
+| Application on every surface | One application for a graphical front end, a conversation, an API and an agent. Its rules are declared once and hold for every caller |
+| System and personal metadata | Deployed metadata is enforced for everyone. Where it allows, people adjust forms, views, navigation and commands in personal layers they can reset and switch, without changing the system for others |
+| Existing systems | A system loads from its repository, or from a live environment if it was never kept in source control, into the same model. An agent then explains its behavior, finds what a change affects and proposes the fix, with no environment provisioned |
+| State comparison | Any two states of a system (working tree, commit, package version, environment) compared by component. Only the difference is delivered to an environment |
+| Open meta model | Concepts the built-in component types lack, such as declarative business rules, and serializations other than Microsoft's folder layout |
+
+## Ownership
+
+Owned by this repository:
+
+| Concern | Package |
+|---|---|
+| Component types and their definitions; the model of components, solutions, layers and dependencies | core |
+| Effective metadata, its versions and its changes | core |
+| Operations that create and change components in memory | core |
+| Facts about one runtime, such as Dataverse's type codes and system columns | that runtime's binding |
+| Reading and writing a format, such as a SolutionPackager folder or a solution zip | one per format |
+| Loading metadata from a live environment or from solution packages | a source package |
+| Rules that check metadata | with the type or package they concern |
+| Language features (diagnostics, completions, operations over open documents), without a process | its own |
+| Answers to metadata requests in Dataverse's Web API shapes, without a web server | its own |
+| Answers to Dataverse's solution messages (import, upgrade, uninstall, export), without a server | its own |
+| Description of an application as a contract any surface can present, without a process | its own |
+| Analyzers that hold this repository and its consumers to the code rules | their own |
+| Resolution of personal layers over system metadata | core |
+
+Owned elsewhere:
+
+| Concern | Owner |
+|---|---|
+| Processes, commands, sign-in, the server for a local API, mapping of templates to operations | command line tool |
+| Template content | template pack |
+| Build-time validation, packaging, resolution of project and package references | build SDK |
+| A local environment: the server, its wire protocols, sign-in, keeping its state | a runtime repository |
+| Storage of business data and personal layers, the data API, database provisioning, security enforcement on data | a data service |
+| Execution of plug-ins, flows and business rules, for every caller | a logic runtime |
+| Presentation of an application: graphical front ends, conversations, servers that agents connect to | front ends and runtime services |
+
+A library for a neighboring concern, such as data migration packages or FetchXML, may live in this repository while
+the kernel does not depend on it and it can move out without changing the kernel.
+
+### Seams
+
+The kernel meets the rest of the system at eight seams.
+
+| Seam | Content |
+|---|---|
+| Library API | Load, query, change, validate, write |
+| Language features | The same, driven by documents open in an editor |
+| Metadata API | Dataverse's Web API shapes: the definition sets (`EntityDefinitions`, `RelationshipDefinitions`, `GlobalOptionSetDefinitions`) and the rows of tables whose records are solution components (`systemform`, `savedquery`, `appmodule`, `sitemap` and the like). A front end that reads other shapes gets an adapter outside this repository |
+| Solution messages | Dataverse's messages for the life of a solution, such as import, upgrade, uninstall and export, with their parameters, results and refusals |
+| Application contract | What a caller can do in an application, in a form any surface can present: tables and fields with their requirements, named queries, commands, and the rules that govern them |
+| Change feed | What changed between two versions of the effective metadata, in terms a data service turns into schema changes and a client into a cache refresh |
+| Sources and formats | The contracts a new format or source implements |
+| External references | Component identities named by documents outside a solution: tests, scripts, plug-in code, business models |
+
+- DO extend a seam when a change needs something across it
+- DO NOT work around a seam
+
+## Principles
+
+### 1. Model and formats
+
+The model holds identity, names, labels, data types and references between components. A file layout is a
+serialization of the model. The SolutionPackager folder is one such format (also called a dialect); others are
+expected.
+
+- DO keep everything that other components and tools rely on in the model
+- DO make every format package able to write a component from the model alone
+- DO NOT expose the original document outside the format package. It may be kept there to preserve the bytes of
+  unchanged content
+- DO NOT implement a feature by patching XML, read a file where the model has the data, or support reading a
+  component type without creating it
+
+Test: read a solution, discard the original documents, write, read again. The two models are equal. The same model is
+produced by a source that never had files, such as a live environment.
+
+### 2. Dataverse behavior
+
+Dataverse's behavior is the specification for layering, merging, dependencies, import, upgrade and uninstall.
+
+- DO load any solution that Microsoft's tools produced
+- DO write an unchanged solution back byte for byte; after a change, touch only the files it requires
+- DO base behavior on evidence: Microsoft's documentation, or a fixture recorded from a real environment through its
+  public API
+- DO mark a rule that is not Dataverse's as such
+- DO use the names of Dataverse's SDK and Web API
+- DO go beyond Dataverse by addition only. A solution that uses an addition still imports into Dataverse and behaves
+  there as Dataverse treats it
+- DO NOT design kernel rules for what Dataverse defines, or contradict Dataverse for input it accepts
+- DO NOT force a change to a solution's source by an update of these libraries
+- DO NOT approximate layering, present a kernel precedence rule as the platform's, or add diff noise to a solution's
+  repository
+
+Byte-for-byte fidelity constrains the SolutionPackager format package. It is neither the goal of the repository nor
+the acceptance test for a feature of the model.
+
+### 3. Whole-system workspace
+
+A solution is meaningful only with what it builds on: the platform's own solutions, other vendors' solutions and the
+other solutions of the same project.
+
+- DO bring every dependency into the workspace through a declared project or package reference, in the layers below
+  its dependents
+- DO treat a dependency not built in the workspace as read-only
+- DO distinguish "does not exist" from "not in the loaded metadata"
+- DO NOT certify a system as sound from a partial view, or report a component as missing because a dependency was not
+  loaded
+- DO NOT hard-code a list of system tables or columns
+- DO NOT let a consumer pick solutions and their order by hand
+- DO NOT pass an integrity check because nothing was loaded to check against
+
+Test: a solution that extends a table from another vendor's package and a platform table validates offline, with
+every reference resolved.
+
+### 4. Pluggable sources and formats
+
+- DO keep the kernel unaware of where metadata came from: a folder, a zip, a package, a live environment, a snapshot
+  or an edit made in memory
+- DO write readers and writers against a file set abstraction with an in-memory implementation, so that the same code
+  serves a command line, a test, an editor and a browser
+- DO treat a live environment as a complete source: a system never kept in source control loads from its environment
+  into the same model and is written out in any format
+- DO NOT use file paths or file access in core
+- DO NOT reach for the network during a load. The caller names every input
+- DO NOT expose a public API whose only input is a directory path, or derive identity from a file path
+
+Test: load a solution from memory and write it to memory, with no disk. Load the same solution from an environment and
+from its source: the two models agree on everything the source states.
+
+### 5. Runtime-neutral core
+
+| Belongs to | Content |
+|---|---|
+| The model | Concepts of the solution framework: solutions, publishers, managed and unmanaged layers, component types, dependencies |
+| A runtime's binding | Type codes, system tables and columns, a base language, how an environment stores things |
+
+- DO add another runtime as an addition, without a breaking change
+- DO NOT identify a component type by its Dataverse code, or put Dataverse facts in core, rules or merging
+
+Test: the line under review is true on a runtime other than Dataverse. A line that is not belongs in the Dataverse
+binding or in a format package.
+
+### 6. Open meta model
+
+A component type is described by a definition, which is data. Built-in types ship their definitions with the kernel.
+Other types are declared by solution metadata: in Dataverse terms, a solution-aware table and its solution component
+configuration.
+
+- DO introduce a new concept as a declared type. A solution that uses it still imports into Dataverse, where it is
+  plain data until a runtime gives it behavior
+- DO NOT add a built-in type where a declaration suffices, or a registry that accepts only types compiled into the
+  kernel
+
+Test: a declared type with no class in this repository is read, checked against its definition, layered, written and
+served.
+
+### 7. Application contract
+
+An application is the same application on a graphical front end, in a conversation, through an API and for an agent.
+
+| Aspect | Content | Force |
+|---|---|---|
+| Behavior | What is required, valid, allowed and computed | Holds for every caller; enforced by the runtime |
+| Presentation | Layout, order and formatting | Advice to a surface |
+
+- DO describe once what an application lets a caller do: its tables and fields, queries, commands, and the rules that
+  govern them
+- DO keep behavior apart from presentation
+- DO NOT make a front end the only place a rule holds. It may evaluate a rule early to respond faster
+- DO NOT allow a rule on a form that an API call can bypass, a command that exists only as a script in one front end,
+  or behavior without a declaration
+
+Test: a client that knows only the API gets the same refusals and computed values as the graphical front end. An agent
+uses an application through its contract, without a browser.
+
+### 8. Layer scopes
+
+Dataverse has a system layer, managed layers and one unmanaged layer, and everyone sees the same result. The model
+allows more. Deployed metadata is system metadata: the same for everyone, enforced, changed only through a deployment.
+
+- DO compute effective metadata for a scope: everyone, a group, or one person in one application
+- DO hold the layer of a group or a person as differences against what lies beneath, so that it survives a deployment
+  and its removal restores what lies beneath
+- DO let system metadata decide what a layer above may change, as managed properties do
+- DO NOT make schema, security or behavior personal. Presentation can be
+- DO NOT assume one global effective state in a consumer, fix the list of layer kinds in resolution, or write a
+  personal change into a solution
+
+Test: resolution with no scoped layers gives exactly what Dataverse gives. A new scope adds no resolution code.
+
+### 9. Performance and size
+
+- DO carry a change to one component through to the effective metadata, the diagnostics and the metadata API in well
+  under one second on a large workspace
+- DO load a typical solution cold in well under one second
+- DO version the effective metadata and report what changed since a given version
+- DO recompute only what a change affected
+- DO look up through an index, never a scan
+- DO compile core for the browser, proven by continuous integration
+- DO NOT give core a dependency, reflection-based discovery or serialization, code generated at run time or static
+  mutable state
+- DO NOT make a full reload from disk the only way to see a change
+- DO NOT leave the budgets until after a host exists
+
+The budgets are numbers in [roadmap.md](roadmap.md#budgets), checked by tests. A simple implementation that meets them
+is enough.
+
+### 10. Package and repository responsibilities
+
+The solution framework stays apart from everything that uses it: a build SDK orchestrates a build, a template pack
+holds content, a command line tool hosts commands.
+
+- DO make a package depend only on what it needs, and keep rules about a neighboring concern with that concern
+- DO give every piece of knowledge one home, in code as in documents ([code rules](code-rules.md))
+- DO add to the kernel what a consumer needs and the kernel lacks
+- DO NOT store business data, run logic or render UI in the kernel
+- DO NOT make the kernel aware of templates, commands, MSBuild, HTTP, a transport or a particular front end
+- DO NOT hold knowledge of the solution framework or of a file layout in a consumer, or parse or patch a solution
+  there
+- DO NOT widen this repository because code was convenient to write in it
+- DO NOT combine copies of a table in a consumer because the kernel has no effective view of it. Build the view
+
+Test: work in the kernel lets code be deleted from its consumers.
+
+### 11. Use by agents
+
+The same tools serve building a new system and changing one that has run for years, where an agent in a container
+reads the system, finds the cause of a reported defect and proposes the change.
+
+- DO make every check runnable offline, in a process that starts fast or stays warm
+- DO report a problem as a diagnostic with a stable code, its component and a position
+- DO make output deterministic and machine-readable
+- DO let an agent find out from the tools themselves what exists and what it can do
+- DO answer what an agent would otherwise ask an environment: why a value is what it is and which solution sets it,
+  what uses a component, and what differs between two versions of a system, such as two commits, or the source and an
+  environment
+- DO NOT require an environment for a check that the metadata can decide
+- DO NOT leave to an import an error the kernel has the facts to catch
+- DO NOT leave an answer only in a person's memory of the system
+
+## Review checklist
+
+The description of a pull request states the following, where it applies. The last column names the principles
+concerned.
+
+| # | Subject | Statement | Principles |
+|---|---|---|---|
+| 1 | Milestone | The milestone of [roadmap.md](roadmap.md) it serves; if none, the consumer blocked without it | |
+| 2 | Meaning or bytes | Whether it puts a fact into the model or only moves text between files | 1 |
+| 3 | Second source, second format | Whether it works for metadata from a package or a live environment, and for a format other than the SolutionPackager folder | 1, 4 |
+| 4 | Evidence | The documentation or recorded fixture for a claim about Dataverse's behavior | 2 |
+| 5 | Whole system | Whether it holds for a component from a dependency, and tells unknown from absent | 3 |
+| 6 | Runtime | Whether anything specific to Dataverse is outside the binding and the format packages | 5 |
+| 7 | Every surface | Whether behavior it adds holds for a caller that never opens a form | 7 |
+| 8 | Context | Whether it assumes one effective state for everyone or a fixed set of layer kinds | 8 |
+| 9 | Core | Whether core gains a dependency, file access, reflection, static state or a member per component type | 6, 9 |
+| 10 | Cost | Its effect on load time, on the time from a change to its diagnostics, and on the size of core | 9 |
+| 11 | Scope | Whether it belongs on the other side of a seam | 10 |
+| 12 | Consumers | The consumer code it lets be deleted; whether anything it adds already exists elsewhere | 10 |
+| 13 | Check | What fails when a rule or boundary it adds is broken | [code rules](code-rules.md) |
+| 14 | Breaking | Whether it breaks a consumer of the public API; the matching change for that consumer comes with it | |
+| 15 | Agent | Whether an agent in an offline container can use it and check the result | 11 |
+
+A change that fixes a real problem for a consumer may be right although it answers "bytes" in item 2 or "only this
+format" in item 3. Its description says so and names what will replace it.

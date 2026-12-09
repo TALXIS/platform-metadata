@@ -1,174 +1,253 @@
 # Architecture
 
-## Overview
+This document describes the intended structure of the kernel: its parts, what each may know, the model, and how a
+workspace is assembled. [direction.md](direction.md) gives the reasons.
+[runtime-architecture.md](runtime-architecture.md) covers loaded metadata: layers, effective metadata, dependencies,
+changes and hosts.
 
-TALXIS Platform Metadata is a typed C# object model for model-driven platform components. It serves as the shared kernel for all tools and services that need to understand, validate, or manipulate platform metadata, whether from files on disk, a live environment API, or an in-memory workspace.
-
-The long-term vision is to build a lightweight, embeddable metadata runtime that replicates Dataverse solution framework behavior (layering, merging, dependency resolution) and can serve metadata via APIs, run in WASM, and power a language server. See [Runtime Architecture](runtime-architecture.md) for the full design.
-
-## Design Philosophy: Simplify, Don't Replicate
-
-Microsoft's SolutionPackager has 35+ dedicated processor classes built up over 15 years. We don't replicate that complexity. Instead:
-
-- **~80% of components are structurally identical** - an XML element extracted from customizations.xml, written to a folder with a naming pattern. The differences are configuration, not behavior.
-- **Only ~5 components have special serialization** - Entity (subfolders for forms/views), AppModule (navigation subfolder), PluginAssembly/WebResource (binary + .data.xml), Template (sub-elements as files). Everything else is "extract element → write file."
-- **SCF and GenericComponent already prove the simplified model works** - one handler with dynamic config, not a class per type.
-
-So instead of a processor-per-type hierarchy, we use a **data-driven component registry**:
-
-```csharp
-record ComponentDefinition(
-    int TypeCode,
-    string Name,
-    string XmlElementName,       // "Entities", "Roles", "Workflows", "SCF"
-    string Directory,            // "Entities", "Roles", "Workflows"
-    string FilePattern,          // "$(PrimaryName)/Entity.xml", "$(PrimaryName).xml"
-    IdentityStrategy Identity,   // GUID, Name, or Composite
-    bool SupportsMerge = false,  // only Entity, SiteMap, AppModule, AppModuleSiteMap
-    bool IsFileBacked = false,   // binary + .data.xml (WebResource, Plugin, Report)
-    bool HasSubfolders = false   // Entity (forms/views/visualizations), AppModule
-);
-```
-
-A registry of ~95 definitions replaces the entire processor class hierarchy. The 5 special cases get an `IComponentSerializer` override. Everything else uses the default serializer.
-
-## Two Component Architectures
-
-The platform has two distinct component systems (see [blog post](https://blog.networg.com/dataverse-solution-component-types/)):
-
-### Platform Components (type codes 1–660+)
-- Fixed, well-known type codes (1=Entity, 2=Attribute, 60=Form, 91=PluginAssembly, etc.)
-- Definitions live in `customizations.xml`
-- Static XML schemas (XSD-validatable)
-- SolutionPackager splits them into per-component files
-- Readable diffs in source control
-
-### SCF Components (Solution Component Framework)
-- SCF is not a single type code. It is the extensibility framework for dynamically registered components
-- Hardcoded types (<1000) have dedicated processors: CustomControl/PCF (66), CanvasApp (300), EnvironmentVariable (380), Bot (403)
-- Dynamic types (>=10000) are registered at runtime via `SolutionComponentDefinition` entity (type 270)
-- Type codes can differ between environments. Identity is by `ComponentName` + `SchemaName`, not type code
-- No static schema; each component owner decides format (JSON or XML)
-- Single `ScfPacker` handles all SCF child components for source control integration
-- Less readable in source control (GUIDs, encoded properties)
-- SmartDiff is built into the framework and applies automatically to all SCF types
-
-Both are first-class in our model. The `ComponentDefinition` registry handles both - platform types are pre-registered with known schemas, SCF types are discovered at runtime.
-
-### Schema validation of solution component instances
-
-Records of solution-aware tables and SCF components are exported in the layout their table's `filescope` sets: one file per record (Individual), `<entity set>/<key>/<logical name>.xml`, or one file per table (Global), `Assets/<entity set>.xml`. Child components nest the same shape inside their parent's folder. The root element and children are the table and its columns, so their schema is the table definition, which an embedded XSD cannot express, and `SolutionValidator` skips them (`WorkspaceFiles.IsComponentDataFile`). Any other XML file whose root no XSD declares gets a `TXM037` warning instead of a schema error, so a new Microsoft component type does not fail validation. `Assets/solutioncomponentconfigurations.xml` is validated by `SolutionComponentConfiguration.xsd`.
-
-Not covered yet:
-- **Record contents.** Records are not checked against their table definition. The definition and its configuration usually ship in a separate solution from the records: the records' solution then has no root components and no `Assets` folder.
-- **JSON and YAML records.** Tables configured with `fileformat` 1 export `.json` records, which `JsonValidator` leaves alone, and the source-control sync can write `.yml`.
-- **Layouts behind feature flags.** One-to-one child components are written into their parent's folder without a key folder, and a Global child table as `<parent folder>/<entity set>.xml`. These files get `TXM037`.
-- **Column payload files.** Memo and file columns can be exported as separate files next to the record (`<key>/<column><extension>`, `<key>/<column>/<file name>`); one with an `.xml` extension is schema-checked like any other XML file.
-- **N:N associations between records.** Exports place intersect rows as `<{relationship}set>` elements in `Other/Customizations.xml`, which `Solution.xsd` does not allow.
-
-## Solution Layering
-
-The platform uses a layering system for component state:
+## Structure
 
 ```
-Active (unmanaged)          ← maker customizations, one shared layer
-Managed Solution N          ← installed in order
-Managed Solution 2
-Managed Solution 1
-System                      ← Microsoft out-of-box
+ hosts            command line, build SDK, editors, servers                 other repositories
+ ---------------------------------------------------------------------------------------------
+ protocols        language features, metadata API, solution messages,       no process, no transport
+                  application contract
+ rules            checks over the model and the effective metadata
+ sources          file sets, solution packages, a live environment
+ formats          SolutionPackager folder, solution zip, others
+ bindings         Dataverse: type codes, system tables and columns, styles
+ core             component types, model, solutions, layers, dependencies,
+                  effective metadata, changes, operations, diagnostics
 ```
 
-**Resolution rules:**
-- **Most components: top wins** - the highest layer's value is the active state
-- **Forms, sitemaps, model-driven apps: merge** - layers are combined, not replaced
-- **Managed properties** control what downstream layers can customize
+A part depends only on the parts below it. Core depends on nothing.
 
-Our model represents layers explicitly:
+| Part | Knows the runtime | Knows a format | May touch files or the network |
+|---|---|---|---|
+| Core | no | no | no |
+| A binding | its own | no | no |
+| A format package | its runtime's | its own | only through a file set |
+| A source package | where it must | no | yes, when the caller asks |
+| Rules | only rules that live in a binding | no | no |
+| Protocol packages | no | no | no |
 
-```csharp
-var component = workspace.GetComponent(ComponentType.Entity, "udpp_warehouse");
-component.Layers       // [System, ManagedSolution1, Active]
-component.ActiveState  // resolved/merged result
-```
+- DO NOT use a type code, a system column, a path, a file name or a folder layout outside the binding or the format
+  package that owns it
 
-## Components as Objects
+## Component types
 
-Each component is a C# object, not a raw XML node. The object enforces constraints and tracks state:
+Every component belongs to a component type. A type has a definition: its name, its parent type if any, how its
+components are identified, and what they consist of. The definition is data. Built-in types ship theirs with the
+kernel. Other types are declared by solution metadata, which is their source of truth: in a Dataverse solution, a
+solution-aware table with its solution component configuration.
 
-```csharp
-var workspace = Workspace.Load("src/Solutions.DataModel");
+- DO identify a type by its name. A type code is a fact about one Dataverse environment: parts such as form tabs have
+  none, and Dataverse assigns codes to declared types per environment
+- DO take definitions from the effective metadata of the whole workspace, dependencies included. A declared type is
+  usually defined in a different solution from its components
+- DO keep a declared type without a class fully usable, with its components read by column name
+- DO let the definition win where a class with a typed model disagrees with it, and report the disagreement
+- DO pass the registry of types in. It belongs to a workspace and is not static
+- DO write readers, rules, operations and queries against the type abstraction, which works the same for every type
+- DO add a type by adding files. Nothing outside its own folder changes
 
-var entity = workspace.Entities["udpp_warehouse"];
-entity.AddAttribute(new StringAttribute("udpp_name") { MaxLength = 200 });
+### Component types in Dataverse
 
-workspace.Save(); // only writes changed files, zero diff on untouched files
-```
+This section applies only to the Dataverse binding and the formats that serialize Dataverse solutions.
 
-### Roundtrip-safe serialization
+| Kind | Type code | Definition and layout |
+|---|---|---|
+| Platform components | Fixed, well-known | Defined in `customizations.xml`, with static XML schemas. SolutionPackager splits them into one file per component |
+| Canvas apps, environment variables, code components and the like | Fixed | Files of their own |
+| Solution Component Framework components | Declared at run time; can differ between environments, so identity is by name | No static schema. The root element and its children are the table and its columns, so the schema is the table's definition |
 
-The model preserves XML elements and attributes it doesn't understand:
-- `Load → Save` with no changes = zero git diff
-- Unknown children are preserved (forward compatibility)
-- Only modified files are written (dirty tracking)
+Records of solution-aware tables are laid out as their configuration says:
 
-Implementation: model classes wrap the original `XElement`. Known properties read/write through it. Unknown nodes pass through untouched.
+- one file per record, `<entity set>/<key>/<logical name>.xml`, or one file per table, `Assets/<entity set>.xml`
+- child components in the same shape inside the folder of their parent
+- records optionally as JSON or YAML
+- a one-to-one child optionally in the folder of its parent, without a key folder
+- a memo or file column optionally as a separate file beside the record
+- associations between records as relationship elements in `Customizations.xml`
 
-## Workspace Context
+## Model
 
-The model doesn't touch the filesystem directly. I/O goes through `IWorkspaceContext`:
+- DO identify a component by the name of its type and its key
+- DO compare keys ignoring case and, for GUIDs, formatting
+- DO include the parent in the key of a child. Columns with the same name in different tables are different components
+- DO type what others rely on: identity, names, labels in every language, data types and each reference to another
+  component
+- DO build the dependency graph from references in the model, never by searching text
+- DO let a component type say which of its parts are behavior and which presentation. Behavior is what is required,
+  valid, allowed or computed, declared so that a runtime can enforce it for every caller; presentation is layout,
+  order and formatting
+- DO record the origin of a component as a source identity and a position, for diagnostics and for writing back
+- DO NOT name a file, a document or a type code in the model
+- DO follow the names of Dataverse's SDK and Web API, so that the model projects onto those shapes without translation
 
-| Implementation | Use case |
+The rest may be carried as a neutral tree, such as the body of a form or a sitemap, which merges and serializes
+without the model knowing every element. Parts that tools address, such as tabs, sections and controls, stay reachable
+as parts with identity.
+
+### Parts
+
+A part is a component whose type has a parent type. A form has tabs, columns, sections, rows, cells and controls; a
+sitemap has areas, groups and subareas; an app has its components. A part is traversed, checked and changed like any
+other component, and a rule, a dependency or a layer can point at it.
+
+| Term | Meaning |
 |---|---|
-| `FileSystemContext` | Standalone scripts, `dotnet new`, direct disk |
-| `TransactionalContext` | CLI - buffered writes, rollback on failure |
-| `InMemoryContext` | Language server, tests - no disk |
-| `ApiContext` | Live environment metadata (future) |
+| Identity | Stable: names the same part in every layer, every source and every version |
+| Address | Locates a part in one version of one component; may count positions |
 
-## Namespace Structure
+- DO identify a part by the name of its type and its declared key, within its root component. A key is unique there
+  only: the same identifiers recur in copies of a form
+- DO keep the place of a part in the tree (tab, section, row) out of its identity. A moved part is the same part
+- DO list the keys of a type in order of preference: an identifier, a name, whatever else the format offers. The first
+  one present identifies the part; the others stay usable for lookup, because client code addresses tabs, sections and
+  controls by name
+- DO give a part without a declared key, such as a row, an address only: its nearest identified ancestor and the path
+  below it with positions
+- DO NOT point at an address from anything that must hold across versions or layers. A difference in a layer, a
+  reference or a dependency points at an identified part and states a placement
+- DO use one definition for matching parts across layers, addressing them in operations and in the API, locating
+  diagnostics and following references
+- DO NOT add identifiers when reading a solution or writing it back unchanged. The operation that creates, moves or
+  changes a part assigns a missing identifier where the format allows one
+- DO give an identity one canonical text form for diagnostics, the API and tools. In the model it is a value, not a
+  string to be parsed
 
-```
-TALXIS.Platform.Metadata
-├── ComponentType (enum - all ~95 type codes)
-├── ComponentDefinition, ComponentDefinitionRegistry
-├── IdentityStrategy (enum - GUID, Name, Composite)
-├── Label, LocalizedLabel
-└── enums: OwnershipType, AttributeType, RelationshipType, ...
+## Applications
 
-TALXIS.Platform.Metadata.Components
-├── EntityMetadata, AttributeMetadata (typed subclasses)
-├── RelationshipMetadata, OptionSetMetadata
-├── FormMetadata, ViewMetadata
-├── PluginAssemblyMetadata, SecurityRoleMetadata
-└── ScfComponentMetadata (generic for SCF types)
+An application is the unit a person works in: a set of tables, the forms and views over them, navigation, commands and
+rules. It is one application on a graphical front end, in a conversation, through an API and for an agent.
 
-TALXIS.Platform.Metadata.Solutions
-├── Solution, Publisher
-├── SolutionComponent, ComponentLayer
-├── LayerStack (resolution logic)
-└── ComponentState, ComponentOperation (enums)
+The kernel describes an application as a contract, computed from the effective metadata for whoever is asking:
 
-TALXIS.Platform.Metadata.Serialization
-├── SolutionPackagerReader  - disk → model
-├── SolutionPackagerWriter  - model → disk (roundtrip-safe)
-└── IComponentSerializer    - override for the 5 special cases
+- the tables it includes and what may be done with each
+- for a table, the fields a form exposes, with their types, requirements, defaults and validation
+- its views, as named queries with their columns
+- its commands, each with its parameters and the rule that says when it is available
+- the rules that govern all of these
 
-TALXIS.Platform.Metadata.Validation
-├── SchemaValidator         - XSD-based
-├── StructuralValidator     - cross-file consistency
-└── Schemas/                - embedded XSD resources (23 schemas)
+| Surface | Presentation of the contract |
+|---|---|
+| Graphical front end | Adds the layout |
+| Conversation or agent | Tables as resources, views as queries, commands as tools with schemas derived from the metadata |
+| API client | The same definitions through the metadata API |
 
-TALXIS.Platform.Metadata.Workspace
-├── IWorkspaceContext
-├── FileSystemContext, TransactionalContext, InMemoryContext
-└── WorkspaceBuilder (fluent API for creating components)
-```
+No surface carries logic of its own. The kernel produces the contract; reading and writing data, running commands and
+enforcing rules belong to runtime services, which enforce the same rules for every surface. Logic that exists only in
+one front end, such as a script on a form or on a button, is outside the contract. The kernel reports it, so that the
+behavior other surfaces lack is known.
 
-## Target Framework
+## Formats
 
-`netstandard2.0` - maximum compatibility (the core model and `TALXIS.Platform.Metadata.Query` also target `net462` for the Dataverse plug-in sandbox):
-- MSBuild tasks (build SDK)
-- Template post-action scripts (.NET 10 file-based apps)
-- CLI, language server (.NET 10)
-- Runtime services (future)
+A format package reads a file set into the contributions of one solution and writes them back.
 
-Zero external dependencies beyond `System.Xml.Linq` and `System.Text.Json`.
+- DO write a component from the model alone
+- DO keep byte preservation private to the package. It may keep the original document of a component and patch it, so
+  that unchanged content keeps its bytes, line endings and encoding
+- DO report what the package could not understand as diagnostics, and preserve it
+- DO NOT drop an unknown element or a new component type, or fail a load because of one
+- DO write only what changed
+
+The formats, in the order they matter:
+
+| Format | Description |
+|---|---|
+| SolutionPackager folder | The layout Microsoft's tools unpack to. Every solution kept in source control is in it, so reading and writing it without noise is a hard constraint |
+| Solution zip | The packed form that is imported and exported, and in which a packaged solution travels |
+| Others | The source-control format of Dataverse's Git integration, a snapshot format for fast start, and formats defined by this project. A new format is a new package and changes nothing else |
+
+## Sources
+
+A source supplies inputs and never decides what they mean.
+
+| Source | Content |
+|---|---|
+| File set | A directory, a set of files in memory, or a directory overlaid with documents open and unsaved in an editor. Formats read from file sets only |
+| Solution packages | Packaged solutions in a package cache |
+| Live environment | Definitions, component rows, solutions and their components, read through the environment's API and refreshed the way its change tracking allows |
+| Snapshot | Effective metadata saved earlier |
+
+A live environment is a complete source: a system never kept in source control is loaded from it into the same model
+and can be written out as source. A capture records what it covers, and whether it holds the layers or only their
+result. The same source produces reference packages for solutions that cannot be obtained any other way, and source is
+compared with it to find drift.
+
+- DO NOT trigger a restore, a download or an environment call from a load. The caller names every input
+- DO NOT send any request when offline
+
+## Workspace
+
+A workspace is everything needed to know what a system amounts to: the solutions being built and every solution they
+depend on.
+
+### Solutions in a workspace
+
+| Kind | Meaning |
+|---|---|
+| Solution being built | A project in source control. It can be changed |
+| Reference solution | Everything else the work depends on: the platform's own solutions, other vendors' solutions, and solutions of the same organization built elsewhere. Read-only, placed in the layers below the solutions that depend on it, never deployed by the workspace |
+
+### Dependency declaration
+
+A solution project declares its direct dependencies the way any project does: a project reference to a solution in the
+same repository, or a package reference to a packaged solution. It does not list what its dependencies depend on.
+
+- DO load the transitive closure of a solution, each dependency once however many paths lead to it, and nothing else
+- DO NOT evaluate project files or talk to a package feed in the kernel. The build's restore resolves packages; an
+  adapter reads that graph, with versions and locations in the package cache, and hands it to the kernel
+- DO declare the dependencies of a package in the package. The graph does not reach beyond a package that omits them
+- DO accept a deployment package as another entry point. It names the solutions it installs and their order
+- DO report as an error a component that needs something from a solution that is not referenced, and a cycle
+
+The declared references and the component dependencies are two graphs. References say which solutions are available;
+component dependencies say what is used.
+
+### Packaged solutions
+
+A packaged solution carries one solution in a package: its identity and version, the solutions it depends on, and its
+content. With every dependency available as a package, the whole system is loaded and checked from the package cache,
+offline.
+
+| Kind | Content | Use |
+|---|---|---|
+| Full package | The solution as it is deployed | A dependency to check against, and the thing to install |
+| Reference package | Only the metadata needed to resolve and check references against the solution, as a reference assembly holds signatures without code | Never installed. Brings in the platform's own solutions and third-party solutions that cannot be redistributed |
+
+### Coverage
+
+A lookup answers found, not found, or unknown. Unknown means the loaded metadata does not cover the question: a
+dependency is missing from the workspace, or a reference package or a capture is partial. Each loaded solution records
+its coverage.
+
+- DO report "does not exist" only when the closure is complete for that question, and incomplete coverage otherwise
+
+## Diagnostics and rules
+
+A diagnostic has a code, a severity, the component it is about, optionally a path inside the component, and a position
+with a range in the source it came from. Readers and rules report the same type; there is no second result type.
+
+- DO give every rule a descriptor with its code, title and default severity
+- DO NOT reuse a code or change its meaning
+- DO name the operation that fixes a diagnostic, where one exists
+- DO keep rules about the model neutral to the runtime. A rule that holds only on Dataverse lives in the Dataverse
+  binding, under that binding's codes
+- DO give a rule a read-only view of the effective metadata and of the component it checks
+- DO make a rule declare what it reads, so that after a change only the rules whose inputs changed run again
+- DO add rules from outside through one explicit entry point, the contract the kernel's own rules use
+- DO NOT put code that loads rules in core. It lives in its own package
+
+## Portability and performance
+
+- DO target core at the lowest common denominator its consumers need, including build tasks and plug-in sandboxes
+- DO NOT give core a dependency
+- DO keep core safe for trimming and ahead-of-time compilation, and able to run in a browser: no reflection-based
+  discovery or serialization, and no code generated at run time
+- DO NOT use static mutable state. Registries and rule sets are passed in
+- DO perform once any expensive work that does not depend on the input, such as compiling schemas
+- DO read and parse a file once per version of it
+
+The numbers are in [roadmap.md](roadmap.md#budgets).

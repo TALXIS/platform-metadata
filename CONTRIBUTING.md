@@ -1,5 +1,9 @@
 # Contributing
 
+Read [docs/direction.md](docs/direction.md) first. It says what this repository is for and how a change is judged.
+[docs/roadmap.md](docs/roadmap.md) gives the order of milestones. The documents describe the intended design, not the
+state of the code: status belongs in issues and pull requests.
+
 ## Development Setup
 
 ### Prerequisites
@@ -22,8 +26,11 @@ dotnet test
 src/
   TALXIS.Platform.Metadata/           — Core metadata model (netstandard2.0)
 docs/
-  architecture.md                     — Design and namespace structure
-  roadmap.md                          — Phased implementation plan
+  direction.md                        — Why this exists, what it owns, how a change is judged
+  architecture.md                     — The parts, component types, formats, sources, the workspace
+  runtime-architecture.md             — Layers, effective metadata, dependencies, changes, hosts
+  code-rules.md                       — The rules the code follows and the checks that enforce them
+  roadmap.md                          — Milestones in order, and the budgets
 tests/
   TALXIS.Platform.Metadata.Tests/     — Unit and roundtrip tests
 ```

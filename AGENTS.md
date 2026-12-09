@@ -1,0 +1,45 @@
+# Working on TALXIS Platform Metadata
+
+Instructions for every agent and session in this repository, Claude Code (through `CLAUDE.md`) and others.
+
+## Required reading
+
+| Order | Document | Content |
+|---|---|---|
+| 1 | [docs/direction.md](docs/direction.md) | Purpose, ownership, principles, review checklist. Takes precedence over an issue, a pull request description or another document |
+| 2 | [docs/architecture.md](docs/architecture.md), [docs/runtime-architecture.md](docs/runtime-architecture.md) | Intended design |
+| 3 | [docs/code-rules.md](docs/code-rules.md) | Code rules and the checks that enforce them |
+| 4 | [docs/roadmap.md](docs/roadmap.md) | Milestones in order, budgets |
+
+The documents describe the intended design. What exists is in the code; what is in progress is in the issue tracker.
+
+## Rules
+
+- DO answer in the pull request description the items of the review checklist in `docs/direction.md` that apply. If
+  the change does not serve the direction but a consumer is blocked, say so and name what will replace it
+- DO search before adding a helper, a type or a rule, and use or extend the one that exists. Writing again what exists
+  is the most common defect in this repository
+- DO NOT weaken a check to pass it: no suppressions, no edits to banned symbol lists, baselines or analyzer
+  configuration
+- DO change the design when a check blocks a change. If the check seems wrong, say so in the pull request and leave it
+  failing
+- DO move work that belongs across a seam (a command, a template, a process, data storage, rendering) to the
+  repository that owns it
+- DO back a claim about how Dataverse layers, merges, imports or validates with Microsoft documentation or a fixture
+  recorded from an environment, and say what was not verified
+- DO list a breaking change to a public API in the pull request, with the matching change for the consumers
+- DO use synthetic test fixtures. The repository is public
+- DO NOT put customer names, project codes or solution content in code, fixtures, issues, pull requests or commit
+  messages
+- DO NOT write into `docs/` what is implemented, in progress or planned for a date. Status goes in issues and pull
+  requests
+- DO update the design document in the same pull request as a change to the design
+
+## Build and test
+
+```sh
+dotnet build
+dotnet test
+```
+
+Requires the .NET 10 SDK. Continuous integration runs both on every pull request.

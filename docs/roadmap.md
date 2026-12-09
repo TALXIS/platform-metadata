@@ -1,148 +1,225 @@
 # Roadmap
 
-## Milestone 1: Foundation (DONE)
+This document lists the milestones by which the [direction](direction.md) is reached, in order: what each adds, the
+principles it proves and its exit criteria. It also holds the budgets. It carries no dates and no status; progress,
+open questions and work in flight are in the issue tracker.
 
-Three packages published to NuGet (v0.1.3):
-- `TALXIS.Platform.Metadata` - core model (zero deps, netstandard2.0)
-- `TALXIS.Platform.Metadata.Serialization.Xml` - SolutionPackager XML read/write
-- `TALXIS.Platform.Metadata.Validation` - 21 XSD schemas + GUID/JSON validators
+- DO reach every milestone through a thin slice first: one table, one form and one view through the whole path, then
+  wider
 
-Wired into consumers: Build SDK references Validation, CLI has `workspace validate`.
+Milestones 1 to 4 build on each other. Milestones 5 to 9 are ordered by what they depend on and can overlap.
 
-## Milestone 2: Expanded Model + Layering (DONE)
+## 1. Source-independent model
 
-- 12 new model classes: Form, SavedQuery, WebResource, Workflow, PluginAssembly, PluginType, SdkMessageProcessingStep, StepImage, SecurityRole, AppModule, SiteMap, GenericComponent
-- XmlWorkspaceReader expanded with 10 loaders (covers all 48 templates)
-- XmlWorkspaceWriter with roundtrip-safe save for all types
-- IComponentDefinition port (13 behavioral properties)
-- Solution layering: ComponentLayer, LayerStack, SolutionLayerManager
-- IComponentMerger interface + FormMerger using TreeMergeEngine
-- MergeableNode: format-agnostic tree for merge operations (no XML dependency in core)
-- Label data-loss bug fixed (multi-language support)
-- 228 tests passing
+The model needs no folder to come from and no document to be written from. Proves principles 1, 4 and 5.
 
-## Milestone 3: MetadataRuntime + Solution Import
+Scope:
 
-**Goal:** Replicate Dataverse solution framework behavior as a standalone runtime.
+- component types identified by name, with a registry that belongs to the workspace
+- the workspace in core, with no path in it
+- readers and writers that work on file sets, with an in-memory implementation
+- writing a component from the model alone, and writing only what changed
+- one diagnostic model for readers and rules
 
-- [ ] `MetadataRuntime` facade - wires providers, layer manager, mergers, query API
-- [ ] `ImportSolution(stream)` - deserialize ZIP, add layers, recompute active state
-- [ ] `UninstallSolution(name)` - remove layers, cascade checks, recompute
-- [ ] `GetEffective<T>(type, id)` - resolved component after layering
-- [ ] `DependencyGraph` - component reference tracking, cascade validation
-- [ ] `OnChanged` event - notify subscribers of component changes
-- [ ] Incremental recomputation (only affected components, not full rebuild)
-- [ ] `Serialization.Zip` package - solution ZIP pack/unpack
+Exit criteria:
 
-## Milestone 4: Workspace Manipulation API
+- a solution loads from memory and is written to memory
+- read, discard the original documents, write, read again gives equal models, for every built-in type
+- a component created in memory is written, and a changed one touches only its own files
+- an unchanged solution is written back without a changed byte
+- no type code, path or Dataverse fact appears outside the binding and the format packages
 
-**Goal:** Type-safe component manipulation for CLI and template engine.
+## 2. Whole-system workspace
 
-- [x] Configuration Migration packages: typed model, patch-in-place reader/writer, structural validation ([docs](data-migration.md)); schema builder, package merge and import order; validation against `Workspace` metadata (`EffectiveMetadata` later)
+A workspace holds the solutions being built and everything they depend on, layered the way an environment would hold
+them. Proves principles 2, 3, 4 and 6.
 
-### IWorkspaceContext interface
-Abstraction layer for I/O — model never touches filesystem directly.
+Scope:
 
-- [ ] Define `IWorkspaceContext` (read/write/delete/list/exists)
-- [ ] `FileSystemContext` implementation (scripts, `dotnet new`, direct disk)
-- [ ] `InMemoryContext` implementation (language server, tests — no disk)
-- [ ] `TransactionalContext` implementation (CLI — buffered writes, rollback on failure)
-- [ ] Migrate `XmlWorkspaceReader` / `XmlWorkspaceWriter` to `IWorkspaceContext`
+- the dependency closure from project and package references, resolved by the build's restore
+- the solution zip as a format, so that a packaged solution can be read
+- reference packages for solutions that are not built here, including the platform's own
+- a live environment as a source: for a system that has no source, and to produce reference packages
+- layers in import order, one stack for each component at Dataverse's granularity, top-wins and merge of differences
+- the effective metadata: read-only, versioned, explained and covered
+- the dependency graph between components and between solutions, and rules that report what does not resolve
+- declared component types, with definitions taken from the whole closure
 
-### Dirty tracking
-Write only modified files. `Load → Save` with no changes = zero git diff.
+Exit criteria, offline except where an environment is the source:
 
-- [ ] Dirty flag per component
-- [ ] `Workspace.GetModifiedFiles()` — list files to write
-- [ ] Writer respects dirty flag — skips unmodified
+- loading one solution loads its transitive dependencies, once each, from projects and from the package cache
+- a solution that extends a platform table and another vendor's table validates with every reference resolved
+- a reference that resolves to nothing is an error, and one that cannot be decided is reported as incomplete coverage
+- the effective table has the columns of every solution that adds one
+- forms, sitemaps, apps and ribbons resolve as fixtures recorded from an environment say they do
+- a solution loaded from an environment and the same solution loaded from its source agree on everything the source
+  states
+- a declared type whose definition comes from a dependency is read, checked against its definition and written
+- a system captured from an environment is checked by the same rules as one loaded from source
 
-### Component builders (fluent API)
-- [ ] `EntityBuilder` — fluent API for entity + attribute creation
-- [ ] `FormBuilder` — fluent API for form construction (add/remove/move control, add tab/section)
-- [ ] Migrate template post-action scripts to typed API
+## 3. Feedback on edit
 
-### MergeableNode manipulation API
-Extended API for editing the form body tree.
+A language server over the kernel. It is the first host of the path from a change to its consequences, and the
+milestone at which that path has to meet its budget. Proves principles 9 and 11.
 
-- [ ] `AddControl(sectionId, control)`, `RemoveControl(controlId)`, `MoveControl(controlId, targetSectionId, position)`
-- [ ] `FindNode(predicate)`, `FindNodesByAttribute(attrName, pattern)` — tree search
+Scope:
 
-## Milestone 5: CDN Snapshot Format
+- versions and change sets, with only the affected stacks, edges and rules recomputed
+- version publication: whole versions, and the last readable state kept
+- comparison of any two states, and delivery of the difference to a development environment
+- the language features package: documents, diagnostics, completion, navigation, hover
+- operations described as data, offered as actions that return edits
 
-**Goal:** Fast, CDN-friendly serialization for SPA and WASM scenarios.
+Exit criteria:
 
-- [ ] Content-addressable component store (hash-based file names)
-- [ ] Manifest + indices for filtered loading (by-type, by-entity, by-app)
-- [ ] Binary serialization (MessagePack or custom) - no XML parser needed
-- [ ] Sub-100ms cold start for typical solution
-- [ ] `Serialization.Snap` package
-- [ ] Version-tagged URLs for immutable CDN caching
+- an edit to a file, saved or not, refreshes its diagnostics and those of every file that depends on it within the
+  budget
+- a broken reference is reported where it is written, with a range
+- completion offers the tables and columns of the whole workspace, dependencies included
+- an operation offered by the server changes the model and returns edits that touch only the files it must
+- a coding agent gets the same diagnostics after each edit that an editor does
+- after any sequence of edits, the incremental state equals a fresh load of the final files
+- an operation that writes several files produces one version
+- an unreadable file leaves the previous state in place and reports a diagnostic
+- a change to one component reaches a development environment as an import of that component alone
 
-## Milestone 6: Provider.Dataverse
+## 4. Offline loop
 
-**Goal:** Bidirectional sync with live Dataverse environments.
+An application is built or changed, checked, run and clicked through on one machine with no network.
 
-- [ ] `RetrieveMetadataChangesRequest` for entities/attributes/relationships
-- [ ] `RetrieveMultiple` for forms, views, plugins, roles
-- [ ] Incremental sync via server version tokens
-- [ ] Drift detection (compare workspace vs live)
-- [ ] Write metadata back (create/update entities, attributes)
+Scope:
 
-## Milestone 7: Language Server
+- operations for the components an application usually consists of, invoked through the command line
+- the metadata API package, and a local process that serves it
+- the first solution messages: import and uninstall of a packed solution into the local process
+- a front end that renders from the metadata API, with sample data behind the data API
 
-**Goal:** Real-time diagnostics and completions in VS Code.
+Exit criteria, in a container with no network:
 
-### LSP server scaffold
-- [ ] New project `TALXIS.Platform.Metadata.LanguageServer`
-- [ ] LSP framework (OmniSharp or `Microsoft.VisualStudio.LanguageServer.Protocol`)
-- [ ] Initialize: `textDocument/didOpen`, `textDocument/didChange`, `textDocument/didClose`
-- [ ] Workspace load at startup (via `InMemoryContext`)
+1. an agent learns from the command line alone what it can build and how
+2. it creates a solution with a table, columns, a relationship, a form, a view, an app with a sitemap entry, a
+   security role and a plug-in step, each as an operation on the model, in one process
+3. validation reports every reference that does not resolve, with a code, the component and a position, in a
+   machine-readable form
+4. a local process answers the metadata API from the workspace and a front end renders the app from it, with no front
+   end parsing solution files itself
+5. a changed column label in source shows through the API within the budget, without a restart
+6. an acceptance test clicks through the app, and the same test passes against Dataverse; a step that names a field
+   that does not exist is reported before the test runs
+7. a packed solution is imported into the local process through Dataverse's import message and uninstalled again, and
+   the metadata API reports the result each time
+8. given the repository of an existing system and the description of a defect, the agent finds the component, is told
+   why it has the value it has and which solution sets it, sees what the fix would affect, makes the change and
+   validates it
 
-### Diagnostics
-- [ ] XSD validation errors → LSP diagnostics with source location
-- [ ] Duplicate GUID detection → diagnostics
-- [ ] Dangling references (control → non-existent attribute) → warning
-- [ ] Model-load errors from `Workspace.LoadErrors` → diagnostics
-- [ ] Leverage `SourceLocation` from core model for precise positions
+## 5. Solution lifecycle
 
-### Completions
-- [ ] Entity logical names in lookups and references
-- [ ] Attribute logical names in `datafieldname` attributes
-- [ ] FormId / ViewId reference completions
-- [ ] OptionSet values
-- [ ] ClassId completions for control types
+What happens to a system over time, reproduced faithfully. Proves principle 2 in full.
 
-### Go-to-definition
-- [ ] `datafieldname="ntg_vatvalue"` → jump to attribute definition in Entity.xml
-- [ ] Lookup reference → target entity
-- [ ] FormId reference → form file
-- [ ] OptionSet reference → global/local option set definition
+Scope:
 
-### File watching + incremental reload
-- [ ] `workspace/didChangeWatchedFiles` handler
-- [ ] Incremental reload — only changed files, not full workspace
-- [ ] Leverage `InMemoryContext` for fast model update
-- [ ] Invalidate diagnostics for changed files
+- managed properties
+- install, update, upgrade, patch and uninstall against the state of an environment
+- the difference between two versions of a solution, so that an import processes only what changed
+- the full set of solution messages, with Dataverse's results and refusals, and export
+- deployment packages as a sequence of messages
+- a conformance suite of fixtures recorded from environments
 
-### VS Code extension
-- [ ] Extension manifest (`package.json`) — language ID for `.xml` in `Declarations/` context
-- [ ] LSP client configuration
-- [ ] Activation on `Solution.xml` detection in workspace
+Exit criteria:
 
-## Milestone 8: Code Generation
+- each operation leaves the same effective metadata as the same operation in an environment, for the fixtures
+- a deployment that an environment would refuse is refused for the same cause, before it is tried on one
+- an unmanaged solution exported after its import has the same content as the solution that was imported
+- an uninstall or removal that an environment would refuse is refused for the same dependency
+- a change that managed properties forbid is reported
 
-**Goal:** Generate typed code from metadata model.
+## 6. Metadata as a service
 
-- [ ] `CodeGen.CSharp` - Roslyn SyntaxFactory (not CodeDOM), split files per entity
-- [ ] `CodeGen.TypeScript` - TS interfaces + Zod schemas
-- [ ] Roundtrip: Entity.xml -> Core Model -> Entity.cs
+Scope:
 
-## Related Repositories
+- the change feed as a contract that a data service and a client cache can rely on
+- a live environment kept current through its change tracking
+- snapshots for fast start
+- the browser build answering the metadata API
+- what a local environment needs to be complete: a database provisioned from the change feed, behind a data API
 
-| Repository | Role | Integration point |
+Exit criteria:
+
+- a client written against Dataverse's metadata refresh works against the kernel unchanged
+- a consumer of the change feed can derive every schema change between two versions
+- the kernel answers the metadata API in a browser, within the budgets
+
+## 7. Application contract
+
+Proves principles 6 and 7.
+
+Scope:
+
+- declarative business rules as a declared component type, with one meaning for every caller
+- behavior told apart from presentation in forms, views and commands
+- the application contract package
+- a report of the behavior that exists only in one front end
+
+Exit criteria:
+
+- a rule declared once refuses the same input from the graphical front end, from a call to the API and from an agent
+- an agent uses an application through its contract, without a browser, and can do there what a person can
+- a front end written against the API alone gets the same application
+- for an existing system, the kernel lists the logic that other surfaces will not have
+
+## 8. System and personal metadata
+
+Proves principle 8.
+
+Scope:
+
+- layers with a scope above the solutions, for a group and for one person
+- what a scoped layer may change, declared in system metadata and enforced when layers are resolved
+- variants a person can switch between, and reset
+- effective metadata for a context
+
+Exit criteria:
+
+- a person's change to a form, a view, navigation or commands is seen by that person only
+- a part the system metadata enforces cannot be changed by a scoped layer, and the attempt is reported
+- a deployment that changes the component beneath keeps the personal change where it still applies
+- removing the layer restores what lies beneath, and resolving without scoped layers gives Dataverse's result
+
+## 9. Additional formats and runtimes
+
+Proves principles 1 and 5 in full.
+
+Scope:
+
+- a second on-disk format as a format package
+- a binding for a second runtime
+
+Exit criterion: each is added without a change to core.
+
+## Budgets
+
+The targets are checked by tests in continuous integration. A large workspace is 35 solutions and about 2,000
+components.
+
+| What | Target |
+|---|---|
+| Cold load of a large workspace | under 1 s |
+| One changed file, to the effective metadata and refreshed diagnostics | under 100 ms, never over 1 s |
+| Lookup of a component by identity | constant time |
+| Full validation of a large workspace, in a warm process | under 1 s |
+| One operation from a new process, written to disk | under 1 s |
+| Comparison of two states of a large workspace | under 1 s |
+| Import of a typical solution into a local environment | under 1 s |
+| Dependencies of core | none |
+| Size of core | a few hundred kilobytes |
+| Browser build of core, the SolutionPackager format and the metadata API | trims with no warnings from this repository's code; under 3 MB compressed with the runtime; ready in under 1 s |
+
+## Related repositories
+
+| Repository | Role | Meets this repository at |
 |---|---|---|
-| [TALXIS/tools-cli](https://github.com/TALXIS/tools-cli) | CLI commands, MCP server | References all packages |
-| [TALXIS/tools-devkit-build](https://github.com/TALXIS/tools-devkit-build) | MSBuild SDK | References Validation |
-| [TALXIS/tools-devkit-templates](https://github.com/TALXIS/tools-devkit-templates) | dotnet new templates | Post-actions will use Workspace API |
-| INT0014-MetadataService | SPA metadata proxy | Will use core model as shared types |
-| INT0014-EnvironmentDataService | Dataverse replacement runtime | Will use MetadataRuntime for solution import |
+| [TALXIS/tools-cli](https://github.com/TALXIS/tools-cli) | commands, the language server process, the local API process | the library API and the protocol packages |
+| [TALXIS/tools-devkit-build](https://github.com/TALXIS/tools-devkit-build) | MSBuild SDK: validation, packaging, resolving references | the library API; supplies the resolved graph |
+| [TALXIS/tools-devkit-templates](https://github.com/TALXIS/tools-devkit-templates) | templates | operations, through the command line |
+| TALXIS/platform-runtime | the local environment: wire protocols, the data service, storage | the protocol packages, the change feed, the query library |
+| [TALXIS/tools-agentbox](https://github.com/TALXIS/tools-agentbox) | the container agents run in | ships the tools and their offline caches |

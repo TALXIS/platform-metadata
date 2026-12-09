@@ -1,320 +1,428 @@
-# Runtime Architecture
+# Runtime architecture
 
-## Vision
+This document describes what the kernel does with loaded metadata: layering, effective metadata, dependencies,
+changes, operations and the protocol packages that hosts expose. It is the intended design.
+[direction.md](direction.md) gives the reasons, and [architecture.md](architecture.md) describes the parts and how a
+workspace is assembled.
 
-TALXIS Platform Metadata is the foundation for a lightweight, open-source alternative to Dataverse's metadata runtime. The core library replicates solution framework behavior (layering, merging, dependency resolution) in a format-agnostic, zero-dependency package that runs everywhere: server, CLI, language server, and browser (WASM).
-
-The goal is not to replace Dataverse's data platform, but to provide a fast, embeddable metadata runtime that can:
-
-- Load metadata from any source (unpacked workspace, solution ZIP, live Dataverse, CDN snapshot)
-- Resolve the active component state through solution layering (top-wins + merge)
-- Serve metadata via APIs optimized for SPA frontends
-- Support real-time manipulation (import solution, uninstall, modify components)
-- Run in WebAssembly for client-side metadata operations
-
-## Design Constraints
-
-- **Zero dependencies in core** - netstandard2.0, no System.Xml, no Newtonsoft, no EF Core
-- **AOT compatible** - no reflection-based serialization, no dynamic code generation
-- **WASM compatible** - runs in browser via Blazor/wasm, shared code between server and client
-- **Stateless runtime** - load from snapshot, manipulate in memory, serialize back. No database required.
-- **Sub-second cold start** - fast snapshot deserialization for language server and SPA scenarios
-
-## Architecture Layers
+## Data flow
 
 ```
- Providers (load metadata into core model)
- +-----------------------------------------+
- | Serialization.Xml  <- SolutionPackager   |
- | Serialization.Zip  <- solution .zip      |
- | Serialization.Snap <- CDN snapshots      |
- | Provider.Dataverse <- live Dataverse API  |
- +-----------------------------------------+
-                    |
-                    v load into
- +------------------------------------------+
- |     TALXIS.Platform.Metadata (core)       |
- |     zero deps, AOT/WASM safe              |
- |                                           |
- |  Component Model                          |
- |    EntityMetadata, FormMetadata, etc.      |
- |    MergeableNode (generic tree)            |
- |    Label (multi-language)                  |
- |                                           |
- |  Solution Framework Runtime               |
- |    MetadataRuntime (facade)               |
- |    SolutionLayerManager (layer stacks)    |
- |    IComponentMerger (form/sitemap merge)  |
- |    TreeMergeEngine (format-agnostic diff)  |
- |    DependencyGraph (component refs)       |
- |                                           |
- |  Component Registry                       |
- |    ComponentDefinition (data-driven)      |
- |    IsMergeable, HasParent, RootComponent  |
- |    Runtime-extensible for SCF types       |
- |                                           |
- |  Query API                                |
- |    Find entity/attribute/form by name     |
- |    Resolve effective component from layers |
- |    Enumerate by type, filter by solution  |
- +------------------------------------------+
-                    |
-                    v read from
- +------------------------------------------+
- |  Output Adapters                          |
- |                                           |
- |  Serialization.Xml  -> SolutionPackager   |
- |  Serialization.Zip  -> solution .zip      |
- |  Serialization.Snap -> CDN snapshots      |
- |  CodeGen.CSharp     -> early-bound C#     |
- |  CodeGen.TypeScript  -> TS types          |
- |  Validation         -> XSD + structural   |
- +------------------------------------------+
-                    |
-                    v served by
- +------------------------------------------+
- |  Consumers                                |
- |                                           |
- |  REST API (SPA frontend)                  |
- |  Language Server Protocol                 |
- |  CLI commands                             |
- |  Build SDK (MSBuild tasks)               |
- |  Environment Data Service                 |
- +------------------------------------------+
+ resolved graph of solutions                     sources, build adapter
+   -> contributions, one set for each solution   formats
+   -> layers, in import order                    core
+   -> effective metadata, version N              core
+   -> dependency graph and diagnostics           core, rules
+
+ a change -> version N+1 and a change set -> only what depends on it is recomputed
 ```
 
-## MetadataRuntime (future facade)
+Each step is a pure function of the one before it. Nothing downstream reads files, and nothing upstream knows who is
+reading.
 
-The `MetadataRuntime` is the central orchestrator that wires providers, the layer manager, mergers, and the query API into a single entry point:
+## Layers
 
-```
-MetadataRuntime
-  |
-  +-- LoadFromWorkspace(path)     -- unpacked SolutionPackager directory
-  +-- LoadFromZip(stream)         -- packed solution ZIP
-  +-- LoadFromSnapshot(stream)    -- CDN-optimized binary format
-  +-- LoadFromDataverse(client)   -- live environment via SDK
-  |
-  +-- ImportSolution(stream)      -- add layers, recompute active state
-  +-- UninstallSolution(name)     -- remove layers, cascade, recompute
-  |
-  +-- GetEffective<T>(type, id)   -- resolved component after layering
-  +-- Query(filter)               -- enumerate components with predicates
-  |
-  +-- OnChanged                   -- event for API/LSP/subscriber notification
-  |
-  +-- SerializeSnapshot(stream)   -- export current state for CDN/cache
-```
+The kernel reproduces Dataverse's layering
+([solution layers](https://learn.microsoft.com/power-platform/alm/solution-layers-alm),
+[how managed solutions are merged](https://learn.microsoft.com/power-platform/alm/how-managed-solutions-merged)). An
+undocumented detail is established by a fixture recorded from an environment before a rule depends on it.
 
-### Import flow
+### Kinds and order
 
-```
-Solution ZIP arrives
-  -> Provider deserializes into List<MetadataBase> objects
-  -> SolutionLayerManager.ImportSolutionLayer() adds new layer
-  -> For each affected component:
-     - Non-mergeable: top-wins (active layer replaces previous)
-     - Mergeable (forms, sitemaps): IComponentMerger combines all layers
-  -> DependencyGraph validates no broken references
-  -> OnChanged fires for all modified components
-  -> Consumers (API, LSP) get notified of changes
-```
+| Position | Layer | Content |
+|---|---|---|
+| Bottom | System layer | What the platform itself defines |
+| Middle | Managed layers | One for each managed solution, in the order the solutions were installed |
+| Top | Unmanaged layer | One layer, shared by every unmanaged solution |
 
-### Uninstall flow
+In a workspace the order comes from what would decide it in an environment:
 
-```
-UninstallSolution("SolutionName")
-  -> DependencyGraph checks no other solution depends on these components
-  -> SolutionLayerManager.RemoveSolutionLayers("SolutionName")
-  -> For each affected component:
-     - Recompute active state from remaining layers
-     - Components with no remaining layers are deleted
-  -> Schema changes propagated (if backed by SQL)
-  -> OnChanged fires
-```
+- a solution installs after the solutions it depends on
+- a deployment package states the order of the solutions it installs
+- an environment used as a source has recorded the order it used
 
-## Multi-Source Loading
+Where none of these fixes the order of two solutions and the result depends on it, the kernel reports it and does not
+pick an order.
 
-All providers load into the same in-memory model. The runtime doesn't care where metadata came from.
+The same solution is unmanaged where it is developed and managed where it is installed. Both views come from the same
+contributions.
 
-### Source: Unpacked workspace (Serialization.Xml)
+| View | Layers |
+|---|---|
+| As developed | Reference solutions are managed layers. The solutions being built share the unmanaged layer, and each project holds its own copy of its components. Copies of one component that disagree are reported, because an environment would hold only one |
+| As installed | Every solution is a managed layer, in import order |
 
-The current primary source. SolutionPackager format on disk. Used by:
-- CLI (`workspace validate`, `workspace explain`)
-- Build SDK (MSBuild validation tasks)
-- Language server (file watching + incremental reload)
-- Template engine (post-action scripts)
+### Component stacks
 
-### Source: Solution ZIP (Serialization.Zip, future)
+Layering is per component, at Dataverse's granularity: a table, each of its columns, relationships and keys, and each
+of its forms and views have stacks of their own. A solution can include a table without its columns, or with only some
+of them, so the effective table is assembled: table-level properties from the table's stack, and every column,
+relationship, key, form and view from its own. A partial table in an upper layer never removes what a lower layer
+defined.
 
-Packed solution files as produced by `pac solution pack` or downloaded from Dataverse. The ZIP contains `solution.xml` + `customizations.xml` + individual component files.
+### Resolution
 
-Flow: unzip to temp -> delegate to Serialization.Xml -> load into model.
+| Rule | Applies to | Meaning |
+|---|---|---|
+| Top wins | Most component types | The effective component is the one in the topmost layer that has it |
+| Merge | The types Dataverse merges: forms, sitemaps, model-driven apps, ribbons | The layers are combined |
+| Combined options | Choices | Every option a managed solution defines is available; uninstalling a solution returns the options to what they were |
+| Role rule | Security roles | A custom role is replaced, a predefined role is merged |
+| By language | Labels | [Labels](#labels) |
 
-More important use: `MetadataRuntime.ImportSolution(stream)` accepts a ZIP and adds it as a new solution layer, recomputing the active state. This replicates Dataverse's `ImportSolutionRequest`.
+### Solution actions
 
-### Source: Live Dataverse (Provider.Dataverse, future)
+A merged component travels in a managed solution as a difference: one layer brings a form, another only the section it
+adds to that form. The difference marks each node as added, modified or removed, and gives an added node an ordinal
+that places it among its siblings. An unmarked node is only the path to a marked one.
 
-Uses `RetrieveMetadataChangesRequest` for entities/attributes/relationships and `RetrieveMultiple` for forms, views, plugins, etc. Supports incremental sync via server version tokens.
+| Step | Effect |
+|---|---|
+| Packaging | Computes the difference between the solution's component and the component it was built on |
+| Installing | Applies the difference to what the environment has |
+| Uninstalling | Removes what that solution added and nothing else |
 
-Used by:
-- CLI environment commands
-- Drift detection (compare workspace vs live)
-- Initial metadata download for offline development
+- DO match nodes by identity, never by position where an identity exists ([parts](architecture.md#parts))
+- DO report a mark whose target is absent. It changes nothing and never falls on a neighbor
+- DO merge forms section by section. An unmanaged change to a section conceals what managed layers do to it, later
+  updates included; unchanged sections keep receiving them
+- DO keep what cannot be merged. As Dataverse does, put conflicting form parts, such as two tabs added at the same
+  ordinal by different solutions, on a tab of their own for someone to place, and report it
+- DO put a new sitemap element at the bottom of its container unless the difference places it
+- DO compute the contribution of an unmanaged solution, whose source holds the whole component, as the difference
+  from what lies beneath it
 
-### Source: CDN snapshot (Serialization.Snap, future)
+Applying a difference and computing one are exact inverses, and both match Dataverse: the computed difference of a
+managed solution is the one Dataverse exports, and applying a difference gives the component Dataverse shows. Fixtures
+recorded from an environment prove this for every case above, in both directions. Both directions are needed: to
+resolve layers, to write a managed solution, and to say what an edit to an inherited component adds to the solution
+being edited.
 
-A purpose-built binary format optimized for fast deserialization and CDN serving. See "Snapshot Format" section below.
+### Managed properties
 
-## Snapshot Format (future)
+A managed component says which of its parts a layer above may change. The kernel reads managed properties as part of
+the component, applies them when it composes a layer over a managed one, and reports a change they forbid.
 
-The XML format is too verbose and slow to parse for SPA/WASM scenarios. We need a compact, CDN-friendly snapshot format.
+### Solution operations
 
-### Requirements
+| Operation | Effect on the layers |
+|---|---|
+| Install | Adds a layer for every component of the solution, above what is installed |
+| Update | Replaces the solution's layers with the new version's. Components the new version lacks stay |
+| Upgrade | As update, then removes the components the new version no longer contains. Staging holds the new version beside the old one until the upgrade is applied |
+| Patch | Adds or updates components of its parent solution. Removes nothing |
+| Uninstall | Removes the solution's layers. Refused while a component outside it depends on one of its components |
+| Removing unmanaged changes | Drops the unmanaged layer of one component, so the managed layers show through |
 
-- **Fast deserialization** - sub-100ms for a typical solution (~200 components)
-- **Content-addressable** - file paths derived from content hash for CDN cache busting
-- **Filterable by path** - clients can request specific subsets without downloading everything
-- **Streamable** - can start rendering before full download completes
-- **WASM-friendly** - no XML parser needed, minimal allocations
+Upgrade and patch need the difference between two versions of the same solution. Uninstall needs the dependency
+graph.
 
-### Proposed approach: content-addressable component store
+- DO refuse, with a diagnostic, an operation the kernel cannot reproduce faithfully
+- DO NOT approximate an operation
 
-```
-snapshot/
-  manifest.json              -- version, publisher, component index
-  components/
-    {content-hash}.bin       -- each component serialized independently
-  indices/
-    by-type/{typeCode}.json  -- component IDs by type (for filtered loading)
-    by-entity/{name}.json    -- all components for an entity (forms, views, attrs)
-    by-app/{name}.json       -- all components for an app module
-```
+### Workspace and environment
 
-**Manifest** lists all components with their content hashes:
-```json
-{
-  "version": "1.0.0.0",
-  "publisher": "talxis",
-  "components": [
-    { "type": 1, "id": "account", "hash": "a1b2c3d4", "size": 4096 },
-    { "type": 60, "id": "form-guid", "hash": "e5f6g7h8", "size": 2048 }
-  ]
-}
-```
+Solutions reach the layers in two ways, and the layers are the same in both.
 
-**CDN URL pattern**: `https://cdn.example.com/metadata/{env-hash}/components/{content-hash}.bin`
+| Origin | Layers |
+|---|---|
+| Workspace | Declared: solutions and their order follow from projects, packages and references, and the layers are computed from them afresh |
+| Environment | A history: solutions were installed, upgraded and removed one after another, and the layers are what that history left |
 
-**Client workflow**:
-1. Fetch `manifest.json` (small, always fresh or versioned)
-2. Fetch only the indices needed (e.g., `by-app/my-app.json`)
-3. Fetch only the components listed in the index
-4. Components are immutable (content-addressed) so CDN caches them indefinitely
+For an environment the kernel keeps the state the next operation needs: for each installed solution its version, its
+layers and the content it was installed from. With it, an import processes only the components that changed since the
+last one, as Dataverse does; an upgrade knows what to remove; an uninstall restores what lies beneath. The state is a
+value that can be saved and loaded, and the host keeps it.
 
-**Serialization format for .bin files**: MessagePack or a custom binary format. Must be:
-- Deserializable in WASM (no System.Xml dependency)
-- Compact (smaller than JSON)
-- Schema-evolvable (field tags, not position-based)
+An environment changes only through solution operations, which is what makes system metadata enforced
+([layer scopes](#layer-scopes)).
 
-### Inspiration from INT0014-MetadataService
+### Layer scopes
 
-The existing MetadataService uses version-tagged URLs for long-term caching (`?metadataVersion=v1_xxxxx` -> 30-day max-age). This pattern works well and should be adopted. Their preload orchestrator (discover all entities/forms/views for an app module, then fetch all in parallel) is the right UX pattern.
+Dataverse's stack ends at the unmanaged layer, and everyone sees the same result. The model allows layers above it for
+a group or for one person. Nothing beneath changes: a stack resolved without such layers gives exactly Dataverse's
+result.
 
-Key differences from our approach:
-- They cache processed JSON in Dataverse file columns (we'll use CDN-native files)
-- They proxy live Dataverse on every request (we'll serve from computed snapshots)
-- They have no solution layering (we'll have full layer resolution)
+| Term | Meaning |
+|---|---|
+| System metadata | Everything the solutions amount to: the same for everyone, enforced, changed only through a deployment |
+| Scoped layer | A difference against what lies beneath, in the form a managed layer of a merged component uses |
 
-## Solution Framework Behavior Reference
+- DO apply a scoped layer again after a deployment changes the component beneath it. A part that no longer has an
+  anchor is dropped and reported to the owner of the layer
+- DO let system metadata decide what a scoped layer may change, as managed properties do for the layers of solutions.
+  A part is enforced, open to a group, or open to each person
+- DO ignore and report a difference that touches an enforced part
+- DO scope presentation only: the layout of a form, the columns, order and filter of a view, navigation, the
+  arrangement of commands, formatting. Schema, security and behavior are system metadata
+- DO let a person keep several variants of a component, choose the active one, and reset by removing the layer
+- DO NOT put a scoped layer into a solution. It is data, stored by a data service with the person or group it belongs
+  to
+- DO resolve scoped layers in the kernel, which receives them as contributions with a scope. Resolution also runs in a
+  browser, so a front end can apply a person's layer where the runtime knows nothing about it
 
-Based on decompiled Dataverse code (source of truth).
+## Effective metadata
 
-### Component Resolution
+The effective metadata is the result of resolving every stack: what an environment with these solutions would report.
+Every consumer reads this view, and none combines copies of a component its own way.
 
-Most components use **top-wins**: the topmost active layer's version is the effective component. Only a few types use **merge**:
+| Property | Meaning |
+|---|---|
+| For a context | The system result is shared by everyone. A request names who is asking and in which application, and gets that result with the scoped layers that apply and without what that person may not see. The shared result is computed once; a context adds only its own differences |
+| Read-only | Changes go through operations on a solution |
+| Versioned | A reader sees one version, never a mixture. A version is cheap to keep while someone still reads it |
+| Explained | Every value can say which solution and layer it comes from, and what lies beneath it |
+| Covered | A lookup answers found, not found or unknown ([coverage](architecture.md#coverage)) |
+| Indexed | By identity and by the relations queries follow: a table's columns, forms and views, an app's components, everything a solution contains |
+| Complete for the metadata API | Values that Dataverse derives are filled in, such as a lookup's targets from its relationships |
 
-| Component | Resolution | Merge strategy |
-|-----------|-----------|----------------|
-| Entity, Attribute, Relationship, OptionSet | Top-wins | N/A |
-| PluginAssembly, SdkMessageProcessingStep | Top-wins | N/A |
-| SecurityRole, WebResource, Workflow | Top-wins | N/A |
-| **Form (SystemForm)** | **Merge** | solutionaction-based XML diff/merge |
-| **SiteMap** | **Merge** | solutionaction-based XML diff/merge |
-| **AppModule** | **Merge** | solutionaction-based XML diff/merge |
+## Dependencies
 
-### Layer Ordering
+### Between components
 
-From bottom to top:
-1. **System layer** - OOB Microsoft definitions
-2. **Managed layers** - installed managed solutions, ordered by install sequence
-3. **Active (unmanaged) layer** - all unmanaged customizations share one layer
+A component depends on another when it refers to it. References are members of the model, so the graph is built from
+the effective metadata and kept up to date with it. Dependency kinds follow Dataverse's.
 
-Managed layer order is determined by `LayerSequenceIndex` assigned at import time.
+| Component | Depends on |
+|---|---|
+| Form control | A column |
+| View | The columns it shows and filters by |
+| Relationship | Both tables |
+| Sitemap entry | A table |
+| App | Its components |
+| Plug-in step | Its message, table and plug-in type |
+| Column | A global choice |
 
-### Base Language Rules
+### Between solutions
 
-- Base language label is never deleted on import (even with mergeLabels=false)
-- Auto-created from first available label if missing
-- Non-provisioned languages are silently dropped
-- All languages live inline in XML AND in RESX when `--localize` is used
+Solution dependencies are derived: a solution depends on another when one of its components needs a component the
+other provides. They are compared with what the solution declares: the references of its project, and the missing
+dependencies recorded in its manifest.
 
-### Label XML Patterns
+### References from outside a solution
 
-Three distinct patterns across component types:
+Documents outside a solution refer to components. An acceptance test names an app, a tab or a field. A script or a
+plug-in names a table and its columns. A business model names the components that implement a process. A reference
+provider reports each as a document, a position and a component identity, and the kernel resolves it against the
+effective metadata.
+
+- DO report an external reference that resolves to nothing as a diagnostic at its position
+- DO include external references in impact analysis and in rename
+- DO NOT make the kernel read the format of such a document. A provider outside the kernel does
+
+### Uses of the graph
+
+| Use | Description |
+|---|---|
+| Missing dependencies | A reference that resolves to nothing, or to a solution that is not referenced |
+| Order | A solution cannot install before what it needs |
+| Removal | A component or a solution cannot be removed while something depends on it |
+| Impact | Everything that uses a component, across solutions, before it is changed |
+| Invalidation | After a change, what has to be checked again |
+| Refactoring | Renaming a component changes every reference to it |
+
+## Changes
+
+A change is anything that alters a contribution: an edited file, a document changed in an editor, an operation, a
+solution installed or removed, a refreshed capture. It produces a new version of the effective metadata and a change
+set: the components added, changed or removed, and for a changed component what changed in it. Only the stacks the
+change touches are resolved again, only the edges of those components are rebuilt, and only the rules that read them
+run again.
+
+The change set is the kernel's change feed.
+
+| Consumer | Turns the change set into |
+|---|---|
+| Language server | Refreshed diagnostics |
+| Metadata API | A new version stamp and the answer to "what changed since" |
+| Data service | Schema changes |
+
+The feed follows Dataverse's metadata change tracking: a client presents the version it has and receives what was
+added or changed and the identifiers of what was deleted. A client written against Dataverse's refresh works
+unchanged.
+
+### Version publication
+
+- DO publish whole versions only. An edit that spans several files, an operation or a branch switch is one version
+- DO show a reader one version, never a mixture of two
+- DO keep the last readable state of a component whose source became unreadable, and report the diagnostic
+- DO NOT publish a version for a change that leaves the model equal, such as a rewritten file with the same content
+
+Test: after any sequence of changes, the incremental state equals a fresh load of the final sources.
+
+### State comparison
+
+A state is anything that resolves to effective metadata: the working tree of a workspace, a commit, a package version,
+an environment, a snapshot. Any two states are compared. The result is a change set in components and their parts,
+not lines of text.
+
+- DO give every component a content hash of its model, independent of format, so that equal components are found
+  without a structural comparison
+- DO compare states from different sources: a commit with an environment, a package version with a working tree
+
+| Use | States compared |
+|---|---|
+| Review | The base and the head of a pull request |
+| Drift | The source and an environment |
+| Upgrade preview | The installed version of a solution and the next one |
+| Delta delivery | The state to deliver and the state of the target environment |
+
+### Delta delivery
+
+An import costs time in proportion to the size of the solution. A development environment needs only what changed.
+
+- DO produce, from a change set, a solution that holds only the changed components, in the shape Dataverse accepts for
+  an update, with the list of components to delete and the list to publish
+- DO record what was delivered to each environment, so that the next comparison needs no capture
+- DO compare that record with the environment before a delivery and report drift
+- CONSIDER delta delivery for development environments only. A release ships whole solution versions
+- DO NOT rely on how Dataverse treats a partial solution without a fixture recorded from an environment
+
+## Operations and writing back
+
+An operation is a named change to the model: create a table, add a column, place a control on a form, add a table to
+an app. It is the same whether invoked from a library call, a command or a language server.
+
+- DO describe an operation as data: the component types it applies to, its parameters and what it produces. A command
+  line or an editor then lists what can be done without code for each type, and declared types get the generic
+  operations
+- DO aim an operation at one solution being built in the workspace, never at a reference solution
+- DO extend an inherited component the way Dataverse exports it from an unmanaged solution: a table another solution
+  owns appears in the target as a shell with only the target's own columns, and a changed form appears in full
+- DO NOT copy the effective component into the target
+- DO apply an operation to the model and validate the result in the same workspace before writing
+- DO touch only the files the change requires
+- DO refuse a write when a file changed underneath since it was read
+
+## Hosts
+
+The kernel has no process of its own. Four protocol packages turn it into something a host can expose; none contains
+a transport.
+
+### Language features
+
+A language server gives an editor or a coding agent feedback while files change, and a way to change the model without
+knowing its file layout. It is the first host of the path from a change to its consequences, and it holds that path to
+its budget.
+
+| Feature | Behavior |
+|---|---|
+| Documents | Open documents overlay the file set, saved or not. Every edit is a change |
+| Diagnostics | Arrive for the edited file and for every file whose diagnostics depend on it: renaming a column in a table reports the forms and views that still use the old name |
+| Completion | Where a reference is expected: tables, columns, relationships, choices and their values, forms and views, control types |
+| Navigation | From a reference to its definition and from a component to everything that uses it, across solutions and into reference solutions |
+| Hover | The effective value and the layer it comes from |
+| Operations | Offered as actions where they apply; return edits for the client to apply |
+| Rename | Follows the dependency graph |
+
+### Metadata API
+
+Requests in the shapes of Dataverse's Web API are answered from the effective metadata. The package maps a request to
+a response; a local process, a service or a browser worker supplies the transport.
+
+| Area | Content |
+|---|---|
+| Definitions | `EntityDefinitions` with attributes, keys and relationships, `RelationshipDefinitions`, `GlobalOptionSetDefinitions`, with Dataverse's property names, derived types and query options |
+| Component rows | The tables whose records are solution components, such as `systemform`, `savedquery`, `appmodule`, `sitemap`, `webresource`, with the columns clients read |
+| Versions | A metadata version stamp on every answer, and "what changed since" |
+
+### Solution messages
+
+Dataverse's messages for the life of a solution are answered by applying solution operations to an environment's
+state:
+
+- import, as an install, an update or a holding solution
+- staging of a solution, to learn what it contains and what it is missing
+- upgrade, in one step or as a holding import followed by delete and promote
+- uninstall
+- export of an unmanaged solution, as managed or unmanaged, written by the solution zip format
+- publish
+- the dependency queries
+
+A message is a name, its parameters and its response, independent of the wire. A host binds the messages to whatever
+its clients speak. Dataverse offers each of these messages through its SOAP organization service and through its Web
+API, and its own .NET client uses the former, so a host that wants existing tools to work needs both.
+
+- DO return results in Dataverse's shapes: an import job with a result for every component, the rows of solutions and
+  solution components, and the history of operations
+- DO refuse for the same causes as Dataverse: a missing dependency, a lower version, a component that something else
+  depends on
+- DO use Dataverse's error code where Dataverse documents one
+- DO process a deployment package as a sequence of these messages in the order the package states, each with the
+  decision an environment makes about versions already installed
+
+With the metadata API, this is what a local stand-in for an environment needs from the kernel: a process that takes a
+solution the way an environment does and reports the resulting metadata. A data API over a database provisioned from
+the change feed completes it for tests. The process, its wire protocols, sign-in and the database are runtime
+services, outside this repository.
+
+### Application contract
+
+The package produces a description of one application for one context, for any surface to present
+([applications](architecture.md#applications)).
+
+| Consumer | Receives |
+|---|---|
+| Graphical front end | The contract with layout, served through the metadata API |
+| Conversation or agent | Tables as resources, views as queries, forms as the fields an operation takes, and commands as tools, each with a schema derived from the metadata. An agent works in an application as a person does, without a browser |
+| Any other client | The same definitions through the metadata API, so a front end written from scratch gets the same application |
+
+A server that agents connect to, the data API and the runtime that enforces the rules are runtime services. They read
+the same contract, so a rule cannot hold on one surface and not on another.
+
+### Command line and build
+
+A command line loads a workspace, runs operations and rules, and prints diagnostics. A build does the same for one
+project and its dependencies, and is the adapter that knows how project and package references resolve. Both are in
+other repositories.
+
+## Snapshots
+
+Parsing source formats is the slowest step and is not needed to answer a query. A snapshot stores effective metadata,
+or the contributions of one solution, in a form that loads without a parser for the source format.
+
+- DO store components independently and address them by content, so that unchanged components are shared between
+  versions and cached indefinitely
+- DO include an index of components by type, by table and by app, so that a client fetches only what it needs
+- DO tolerate added fields in the format
+- DO NOT treat a snapshot as a source of truth. It is a cache of something that can be rebuilt from sources
+
+## Behavior notes
+
+Claims about Dataverse that the design relies on. Each needs a fixture before a rule depends on it.
+
+### Resolution by component type
+
+| Component | Resolution |
+|---|---|
+| Table, column, relationship | Top wins |
+| Choice | Options of all layers combined |
+| Plug-in assembly, plug-in step | Top wins |
+| Web resource, workflow | Top wins |
+| Security role | A custom role is replaced; a predefined role is merged |
+| Form | Merge of differences |
+| Sitemap | Merge of differences |
+| Model-driven app | Merge of differences |
+| Ribbon | Merge of differences |
+
+### Labels
+
+- The base language label is never removed by an import
+- A missing base language label is created from the first label available
+- Labels in languages the target does not have are dropped
+
+Label elements differ between component types in the SolutionPackager format:
 
 | Pattern | Elements | Used by |
-|---------|----------|---------|
-| PascalCase | `<LocalizedNames>/<LocalizedName>` | Entity, Solution, Publisher, AppModule |
-| lowercase | `<labels>/<label>` | Form content (tab/section/cell), OptionSet options |
-| lowercase | `<displaynames>/<displayname>` | Attributes, OptionSet display names |
-| Unique | `<Titles>/<Title LCID="" Title="">` | SiteMap groups (different attribute names) |
+|---|---|---|
+| Pascal case | `<LocalizedNames>/<LocalizedName>` | tables, solutions, publishers, apps |
+| Lower case | `<labels>/<label>` | form tabs, sections and cells; choice options |
+| Lower case | `<displaynames>/<displayname>` | columns, choice display names |
+| Titles | `<Titles>/<Title LCID="" Title="">` | sitemap groups |
 
-### SCF Components
+### Declared component types
 
-SCF (Solution Component Framework) is the extensibility mechanism for dynamically registered solution-aware entities. NOT a single component type:
-
-- **Hardcoded types (<1000)**: Entity (1), CustomControl/PCF (66), CanvasApp (300), EnvironmentVariable (380), Bot (403) each have dedicated processors
-- **Dynamic types (>=10000)**: Registered at runtime via `SolutionComponentDefinition` entity (type 270)
-- Identity via `ComponentName` + `SchemaName`, not type code (codes can differ between environments)
-- Single `ScfPacker` handles all SCF child components for source control integration
-
-Our `ComponentDefinitionRegistry` can be extended at runtime when connected to a live environment by loading `SolutionComponentDefinition` records.
-
-## Lessons from INT0014-EnvironmentDataService
-
-The team built a functional Dataverse data platform (OData+FetchXml CRUD) but only scratched the surface of solution framework behavior.
-
-### What to borrow
-
-- **EDMX-first metadata -> SQL DDL pipeline**: solution XML -> EDMX -> diff -> SQL migration is sound for dynamic schema management. When we need to back our runtime with a database, this pattern (generate DDL from metadata diff) is the right approach.
-- **OData query processing**: their request parser -> query builder -> SQL generator -> materializer pipeline is well-structured.
-- **Provider abstraction**: `IManifestProvider`, `ISqlDataProvider`, `IFileStorageService` enable swappable backends.
-- **Layer sequence index**: simple integer ordering for solution layers.
-
-### What to avoid
-
-- **Reflection-based merging**: their `ApplyAttributeChange` copies non-null properties via reflection. This is type-unsafe, hard to debug, and doesn't match Dataverse's explicit per-type merge strategies.
-- **Full recalculation on every import**: they re-parse ALL solutions from disk on every import. Our `SolutionLayerManager` should incrementally update only affected components.
-- **Ignoring solutionaction**: they model the attribute but never process it. Form merge is the most complex and important behavior.
-- **No managed/unmanaged distinction**: all solutions treated identically. Managed properties control downstream customization and must be enforced.
-- **NOT NULL -> NULL hack**: blanket removal of nullability constraints is a data integrity problem.
-- **Filesystem-only metadata**: no queryable metadata store. We need the in-memory model to be queryable.
-- **Monolithic merge**: one `Apply()` method handles 4 types. We use `IComponentMerger` with per-type strategies dispatched by `SolutionLayerManager.Resolve()`.
-
-### Their Customization.Model.cs (~6270 lines)
-
-Comprehensive XML deserialization model for `customizations.xml`. Covers entities, attributes, forms (Tab/Section/Row/Cell/Control), views, sitemaps, app modules, ribbons, dashboards, web resources. Could serve as a reference for XML structure, but we should not adopt the approach. Our core model is format-agnostic, and XML mapping lives in Serialization.Xml.
-
-## Package Catalog (current + planned)
-
-| Package | Status | Deps | Purpose |
-|---------|--------|------|---------|
-| `TALXIS.Platform.Metadata` | Published | none | Core model, merging, layering, registry |
-| `.Serialization.Xml` | Published | core | SolutionPackager XML read/write |
-| `.Validation` | Published | core + Xml + DataMigration | XSD schemas + structural validators |
-| `.DataMigration` | Next release | core + Xml | CMT `data_schema.xml`/`data.xml` model and read/write. Tooling, not loaded by the runtime |
-| `.Serialization.Zip` | Planned | core + Xml | Solution ZIP pack/unpack |
-| `.Serialization.Snap` | Planned | core | CDN-optimized snapshot format |
-| `.Provider.Dataverse` | Planned | core | Load/push metadata via Dataverse SDK |
-| `.CodeGen.CSharp` | Planned | core | Generate early-bound C# entity classes |
-| `.CodeGen.TypeScript` | Planned | core | Generate TypeScript type definitions |
+- Types with fixed codes have dedicated handling in Dataverse
+- Declared types are registered at run time, and their codes differ between environments
+- Identity is by name, never by code
+- One generic mechanism serializes every declared type for source control
