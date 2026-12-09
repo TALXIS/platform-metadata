@@ -1172,4 +1172,116 @@ public class SchemaValidatorTests
 
         Assert.Contains(results, r => r.Severity == ValidationSeverity.Error && r.Message.Contains(expectedInMessage));
     }
+
+    private static XDocument RibbonWithCustomRule(string customRule) => XDocument.Parse($"""
+        <RibbonDiffXml>
+          <CustomActions />
+          <Templates>
+            <RibbonTemplates Id="Mscrm.Templates" />
+          </Templates>
+          <CommandDefinitions />
+          <RuleDefinitions>
+            <TabDisplayRules />
+            <DisplayRules />
+            <EnableRules>
+              <EnableRule Id="loadlibrary">
+                {customRule}
+              </EnableRule>
+            </EnableRules>
+          </RuleDefinitions>
+          <LocLabels />
+        </RibbonDiffXml>
+        """);
+
+    [Fact]
+    public void RibbonCustomRule_WithLibraryOnly_PassesValidation()
+    {
+        // Ribbons load a script library this way without calling a function; the platform imports it.
+        var results = _validator.ValidateXml(RibbonWithCustomRule("""<CustomRule Library="$webresource:talxis_tokenmanagement.js" Default="false" />"""), "RibbonCustomization.xml");
+
+        Assert.Empty(results);
+    }
+
+    [Fact]
+    public void RibbonCustomRule_WithoutLibrary_FailsValidation()
+    {
+        var results = _validator.ValidateXml(RibbonWithCustomRule("""<CustomRule FunctionName="Load" Default="false" />"""), "RibbonCustomization.xml");
+
+        Assert.Contains(results, r => r.Severity == ValidationSeverity.Error && r.Message.Contains("Library"));
+    }
+
+    [Fact]
+    public void ManagedForm_WithSolutionActionOnLibraryAndNavigation_PassesValidation()
+    {
+        // Managed form exports mark the library and the navigation a layer adds with solutionaction.
+        var xml = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <forms>
+              <systemform>
+                <formid>{12345678-1234-1234-1234-123456789012}</formid>
+                <form>
+                  <tabs>
+                    <tab name="general" id="{00000000-0000-0000-0000-000000000001}">
+                      <columns>
+                        <column width="100%">
+                          <sections>
+                            <section name="sec" columns="1">
+                              <rows />
+                            </section>
+                          </sections>
+                        </column>
+                      </columns>
+                    </tab>
+                  </tabs>
+                  <formLibraries>
+                    <Library name="talxis_bootstrapappsdefault.js" libraryUniqueId="{9f5a0287-76f7-4523-ac03-4757f913de81}" solutionaction="Added" />
+                  </formLibraries>
+                  <Navigation solutionaction="Added">
+                    <NavBar></NavBar>
+                  </Navigation>
+                </form>
+              </systemform>
+            </forms>
+            """;
+
+        var results = _validator.ValidateXml(XDocument.Parse(xml), "{12345678-1234-1234-1234-123456789012}_managed.xml");
+
+        Assert.DoesNotContain(results, r => r.Severity == ValidationSeverity.Error);
+    }
+
+    [Fact]
+    public void ManagedForm_WithMisspelledSolutionAction_FailsValidation()
+    {
+        var xml = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <forms>
+              <systemform>
+                <formid>{12345678-1234-1234-1234-123456789012}</formid>
+                <form>
+                  <tabs>
+                    <tab name="general" id="{00000000-0000-0000-0000-000000000001}">
+                      <columns>
+                        <column width="100%">
+                          <sections>
+                            <section name="sec" columns="1">
+                              <rows />
+                            </section>
+                          </sections>
+                        </column>
+                      </columns>
+                    </tab>
+                  </tabs>
+                  <formLibraries>
+                    <Library name="talxis_bootstrapappsdefault.js" libraryUniqueId="{9f5a0287-76f7-4523-ac03-4757f913de81}" solutionAction="Added" />
+                  </formLibraries>
+                </form>
+              </systemform>
+            </forms>
+            """;
+
+        var results = _validator.ValidateXml(XDocument.Parse(xml), "{12345678-1234-1234-1234-123456789012}_managed.xml");
+
+        var error = Assert.Single(results, r => r.Severity == ValidationSeverity.Error);
+        Assert.Contains("solutionAction", error.Message);
+    }
 }
