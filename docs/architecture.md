@@ -146,6 +146,11 @@ The kernel describes an application as a contract, computed from the effective m
 | Conversation or agent | Tables as resources, views as queries, commands as tools with schemas derived from the metadata |
 | API client | The same definitions through the metadata API |
 
+Presentation is metadata as well. What Dataverse declares, such as forms, views and sitemaps, is built in. What a
+front end adds, such as a task plan, a map or the setup of a list, is a declared component type whose definition the
+front end publishes. The kernel checks a record of it against that definition and against the tables and columns it
+names. A layout is advice to a surface and never carries a rule.
+
 No surface carries logic of its own. The kernel produces the contract; reading and writing data, running commands and
 enforcing rules belong to runtime services, which enforce the same rules for every surface. Logic that exists only in
 one front end, such as a script on a form or on a button, is outside the contract. The kernel reports it, so that the
@@ -164,6 +169,7 @@ model. No environment is needed: the input is the workspace, dependencies includ
 | Lookup and relationship | Typed reference and navigation | Typed reference and navigation |
 | Custom API and action | Request and response classes | Request and response types |
 | Validation | | Schema for each table's payload, for checks at run time |
+| Data access of a custom application | | Typed models and typed access to the Web API, for the tables the project states |
 
 - DO generate from the effective metadata, never from files or from an environment directly
 - DO keep the C# output compatible with code written against Microsoft's early-bound classes, and the TypeScript
@@ -172,6 +178,8 @@ model. No environment is needed: the input is the workspace, dependencies includ
 - DO carry the component identity on every generated member, so that a symbol in code maps back to its component for
   impact analysis and rename ([external references](runtime-architecture.md#references-from-outside-a-solution))
 - DO let a project state which tables and messages it uses, and generate those only
+- DO make the TypeScript output serve a Power Apps code app: the models and data access such an app generates from
+  solution files today come from this generator
 - DO regenerate from a change set only what changed
 - DO NOT edit generated code, and DO NOT let a generator read or write files. A host places the text
 - DO build C# output from syntax nodes, not from text templates or CodeDOM

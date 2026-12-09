@@ -97,7 +97,7 @@ Owned elsewhere:
 
 | Concern | Owner |
 |---|---|
-| Processes, commands, sign-in, the server for a local API, mapping of templates to operations | command line tool |
+| Processes, commands, sign-in, starting a local environment, mapping of templates to operations | command line tool |
 | Template content | template pack |
 | Build-time validation, packaging, resolution of project and package references | build SDK |
 | A local environment: the server, its wire protocols, sign-in, keeping its state | a runtime repository |
@@ -222,6 +222,9 @@ configuration.
   plain data until a runtime gives it behavior
 - DO NOT add a built-in type where a declaration suffices, or a registry that accepts only types compiled into the
   kernel
+- DO take the definitions of a front end's components as declared types. The client
+  ([TALXIS/base-controls](https://github.com/TALXIS/base-controls)) publishes a schema for each; the kernel reads,
+  checks, layers and serves their records as it does a form or a view, and knows nothing of how they are drawn
 
 Test: a declared type with no class in this repository is read, checked against its definition, layered, written and
 served.
