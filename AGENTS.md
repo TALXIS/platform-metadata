@@ -1,6 +1,6 @@
 # Working on TALXIS Platform Metadata
 
-Instructions for every agent and session in this repository, Claude Code (through `CLAUDE.md`) and others.
+Instructions for every agent and session in this repository.
 
 ## Required reading
 
