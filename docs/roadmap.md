@@ -69,6 +69,7 @@ Scope:
 - comparison of any two states, and delivery of the difference to a development environment
 - the language features package: documents, diagnostics, completion, navigation, hover
 - operations described as data, offered as actions that return edits
+- an editor extension, in its own repository, that starts the language server when it finds a solution manifest
 
 Exit criteria:
 
@@ -212,6 +213,7 @@ components.
 | Full validation of a large workspace, in a warm process | under 1 s |
 | One operation from a new process, written to disk | under 1 s |
 | Comparison of two states of a large workspace | under 1 s |
+| Cold load of a snapshot of a typical solution (about 200 components) | under 100 ms |
 | Import of a typical solution into a local environment | under 1 s |
 | Dependencies of core | none |
 | Size of core | a few hundred kilobytes |

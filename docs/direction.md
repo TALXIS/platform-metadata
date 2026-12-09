@@ -174,7 +174,7 @@ other solutions of the same project.
 - DO NOT certify a system as sound from a partial view, or report a component as missing because a dependency was not
   loaded
 - DO NOT hard-code a list of system tables or columns
-- DO NOT let a consumer pick solutions and their order by hand
+- DO NOT leave the choice of solutions and their order to each consumer. A test may state them explicitly
 - DO NOT pass an integrity check because nothing was loaded to check against
 
 Test: a solution that extends a table from another vendor's package and a platform table validates offline, with

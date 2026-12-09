@@ -61,7 +61,8 @@ foreach (var result in report.Results)
 }
 ```
 
-Load a solution, look at it, write it back:
+Load a solution, look at it, write it back. More examples, with several solutions and layers, are in
+[docs/usage.md](docs/usage.md):
 
 ```csharp
 using TALXIS.Platform.Metadata.Serialization.Xml;
@@ -105,9 +106,17 @@ The design is in [docs/direction.md](docs/direction.md), [docs/architecture.md](
 | `TALXIS.Platform.Metadata` | The model: components, solutions, layers. No dependencies |
 | `TALXIS.Platform.Metadata.Serialization.Xml` | Reader and writer for SolutionPackager folders |
 | `TALXIS.Platform.Metadata.Validation` | Schema and consistency checks |
-| `TALXIS.Platform.Metadata.DataMigration` | Configuration Migration packages ([docs](docs/data-migration.md)) |
+| `TALXIS.Platform.Metadata.DataMigration` | Configuration Migration packages; tooling only ([docs](docs/data-migration.md)) |
 | `TALXIS.Platform.Metadata.Query` | FetchXML reading and checking, without running it ([docs](docs/query.md)) |
 | `TALXIS.Platform.Metadata.Packaging` | Pack and unpack through SolutionPackager |
+
+Add only the packages you need. The model package has no Dataverse SDK, HTTP, SQL or runtime service dependency.
+
+| Used by | For |
+| --- | --- |
+| [TALXIS CLI](https://github.com/TALXIS/tools-cli) | Workspace validation, component scaffolding, language server |
+| [Build SDK](https://github.com/TALXIS/tools-devkit-build) | Build-time validation, packaging checks, version stamping |
+| [Templates](https://github.com/TALXIS/tools-devkit-templates) | Changes to a workspace from template post-actions |
 
 The packages target `netstandard2.0`. The core model and the query package also target `net462` for the Dataverse
 plug-in sandbox. The packaging package targets `net10.0`.

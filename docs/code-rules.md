@@ -75,6 +75,13 @@ The same holds across repositories.
 | Interface segregation | Contracts are small. What only some types have, such as merging or parts, is a separate interface. A rule receives a read-only view of what it declared, not the workspace. | The public API files; the rule entry point offers nothing else. |
 | Dependency inversion | Core defines the contracts; formats, sources and bindings implement them. Collaborators are passed in, never created or looked up. | The reference graph; the static state analyzer; banned ambient APIs. |
 
+## Layout
+
+- DO name the folder and namespace of a component type in the plural, after the type
+- DO keep child types and parts in the folder of their parent
+- DO use the same folder name for a type in every package
+- DO NOT use static abstract members in core
+
 ## Public API
 
 - DO keep a member internal unless it is meant to be used. Everything public is a promise to consumers
@@ -90,6 +97,10 @@ The same holds across repositories.
 
 - DO give every rule the kernel reports one descriptor: its code, title and default severity
 - DO keep a code unique and within its owner's range
+- DO keep the existing families: `TXM` for validation, `TXQ` for queries, `TXR` for the runtime, `FLOW` for flows
+- DO give an extension a prefix of its own
+- DO take a code number when the pull request merges
+- DO set severity per code, by build settings and by validator options. The model has error and warning only
 - DO NOT change the meaning of a code, remove it or reuse it. Shipped codes are listed in a file, and removing or
   reusing one fails a test
 

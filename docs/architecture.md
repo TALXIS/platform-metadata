@@ -30,8 +30,10 @@ A part depends only on the parts below it. Core depends on nothing.
 | A format package | its runtime's | its own | only through a file set |
 | A source package | where it must | no | yes, when the caller asks |
 | Rules | only rules that live in a binding | no | no |
-| Protocol packages | no | no | no |
+| Protocol packages | The metadata API and the solution messages use Dataverse's shapes. Language features and the application contract are neutral | no | no |
 | A generator | the SDK its output targets | no | no; it returns text |
+
+Rules are a role, not one package: a rule lives with the type or the package it concerns.
 
 - DO NOT use a type code, a system column, a path, a file name or a folder layout outside the binding or the format
   package that owns it
@@ -53,6 +55,10 @@ solution-aware table with its solution component configuration.
 - DO write readers, rules, operations and queries against the type abstraction, which works the same for every type
 - DO add a type by adding files. Nothing outside its own folder changes
 
+- DO remove a component's parts with it
+- DO choose a merger by component type
+- DO assemble the default registries and rules in one place, for callers that want the defaults
+
 ### Component types in Dataverse
 
 This section applies only to the Dataverse binding and the formats that serialize Dataverse solutions.
@@ -60,8 +66,8 @@ This section applies only to the Dataverse binding and the formats that serializ
 | Kind | Type code | Definition and layout |
 |---|---|---|
 | Platform components | Fixed, well-known | Defined in `customizations.xml`, with static XML schemas. SolutionPackager splits them into one file per component |
-| Canvas apps, environment variables, code components and the like | Fixed | Files of their own |
-| Solution Component Framework components | Declared at run time; can differ between environments, so identity is by name | No static schema. The root element and its children are the table and its columns, so the schema is the table's definition |
+| Code components (66), canvas apps (300), environment variables (380) and the like | Fixed | Files of their own, with dedicated handling |
+| Solution Component Framework components | Declared at run time through the environment's solution component definitions; can differ between environments, so identity is by name | No static schema. The root element and its children are the table and its columns, so the schema is the table's definition. The owner of a type chooses XML or JSON for its records |
 
 Records of solution-aware tables are laid out as their configuration says:
 
@@ -155,6 +161,7 @@ model. No environment is needed: the input is the workspace, dependencies includ
 | Choice | Enumeration | Union or enumeration |
 | Lookup and relationship | Typed reference and navigation | Typed reference and navigation |
 | Custom API and action | Request and response classes | Request and response types |
+| Validation | | Schema for each table's payload, for checks at run time |
 
 - DO generate from the effective metadata, never from files or from an environment directly
 - DO keep the C# output compatible with code written against Microsoft's early-bound classes, and the TypeScript
@@ -165,6 +172,8 @@ model. No environment is needed: the input is the workspace, dependencies includ
 - DO let a project state which tables and messages it uses, and generate those only
 - DO regenerate from a change set only what changed
 - DO NOT edit generated code, and DO NOT let a generator read or write files. A host places the text
+- DO build C# output from syntax nodes, not from text templates or CodeDOM
+- DO emit one C# file for each table
 
 Test: removing or renaming a column fails the build of every plug-in and script that uses it, before any import.
 
@@ -177,7 +186,14 @@ A format package reads a file set into the contributions of one solution and wri
   that unchanged content keeps its bytes, line endings and encoding
 - DO report what the package could not understand as diagnostics, and preserve it
 - DO NOT drop an unknown element or a new component type, or fail a load because of one
-- DO write only what changed
+- DO write only what changed. The model tells a writer which components changed
+- DO write the files of one operation through a transactional file set, so that a failure leaves no half-written
+  solution
+- DO give a format package one generic reader and writer driven by the type's definition. Most component types differ
+  only in element name, folder and file pattern
+- DO add an override only for a type whose layout differs in kind: a table with its forms and views as files, an app
+  with its navigation, a binary beside a data file
+- AVOID a reader or writer class for each component type
 
 The formats, in the order they matter:
 
@@ -193,9 +209,9 @@ A source supplies inputs and never decides what they mean.
 
 | Source | Content |
 |---|---|
-| File set | A directory, a set of files in memory, or a directory overlaid with documents open and unsaved in an editor. Formats read from file sets only |
+| File set | A directory, a set of files in memory, or a directory overlaid with documents open and unsaved in an editor. A transactional file set buffers writes and discards them when one fails. Formats read from file sets only |
 | Solution packages | Packaged solutions in a package cache |
-| Live environment | Definitions, component rows, solutions and their components, read through the environment's API and refreshed the way its change tracking allows |
+| Live environment | Definitions through the metadata-changes message, component rows by query, solutions and their components, and the definitions of declared types. Refreshed incrementally with the version token the environment returns |
 | Snapshot | Effective metadata saved earlier |
 
 A live environment is a complete source: a system never kept in source control is loaded from it into the same model
@@ -266,6 +282,16 @@ with a range in the source it came from. Readers and rules report the same type;
 - DO make a rule declare what it reads, so that after a change only the rules whose inputs changed run again
 - DO add rules from outside through one explicit entry point, the contract the kernel's own rules use
 - DO NOT put code that loads rules in core. It lives in its own package
+- DO report an XML file whose root no schema declares as a warning. A new component type must not fail validation
+- DO NOT check a record of a solution-aware table against an embedded schema. Its schema is its table's definition
+
+### Extensions
+
+- DO write an extension as a library that references core and adds rules, and classes for the types its solutions
+  declare
+- DO register an extension through one entry point that an assembly attribute names
+- DO let each host decide how it finds extensions: a build item, a command line option, a project setting
+- DO NOT let a reused build process lock an extension's assembly or load it twice
 
 ## Portability and performance
 

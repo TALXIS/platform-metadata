@@ -31,6 +31,7 @@ docs/
   runtime-architecture.md             — Layers, effective metadata, dependencies, changes, hosts
   code-rules.md                       — The rules the code follows and the checks that enforce them
   roadmap.md                          — Milestones in order, and the budgets
+  usage.md                            — Examples of the current API
 tests/
   TALXIS.Platform.Metadata.Tests/     — Unit and roundtrip tests
 ```
@@ -38,7 +39,7 @@ tests/
 ## Design Guidelines
 
 ### Roundtrip safety is non-negotiable
-Every serializer must pass: `Load(file) → Save(file) = zero byte diff`. Unknown XML elements and attributes must be preserved, not dropped.
+The SolutionPackager format package must pass: `Load(file) → Save(file) = zero byte diff`. Unknown XML elements and attributes must be preserved, not dropped.
 
 ### No external dependencies
 The metadata model must depend only on `System.*` namespaces. No Dataverse SDK, no HTTP clients, no database drivers. Consumers bring their own I/O.
@@ -47,4 +48,4 @@ The metadata model must depend only on `System.*` namespaces. No Dataverse SDK, 
 The library must target netstandard2.0 for maximum consumer compatibility (MSBuild tasks, template scripts, CLI, runtime services).
 
 ### Component types are extensible
-New component types should be addable without modifying existing code. Use `ComponentDefinitionRegistry` to register type-specific behavior.
+New component types should be addable without modifying existing code. See "Component types" in [docs/architecture.md](docs/architecture.md).

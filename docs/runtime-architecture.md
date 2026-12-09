@@ -111,7 +111,7 @@ the component, applies them when it composes a layer over a managed one, and rep
 | Update | Replaces the solution's layers with the new version's. Components the new version lacks stay |
 | Upgrade | As update, then removes the components the new version no longer contains. Staging holds the new version beside the old one until the upgrade is applied |
 | Patch | Adds or updates components of its parent solution. Removes nothing |
-| Uninstall | Removes the solution's layers. Refused while a component outside it depends on one of its components |
+| Uninstall | Removes the solution's layers. Components left with no layer are deleted; the rest resolve again from the layers that remain. Refused while a component outside it depends on one of its components |
 | Removing unmanaged changes | Drops the unmanaged layer of one component, so the managed layers show through |
 
 Upgrade and patch need the difference between two versions of the same solution. Uninstall needs the dependency
@@ -276,6 +276,7 @@ An import costs time in proportion to the size of the solution. A development en
 - DO record what was delivered to each environment, so that the next comparison needs no capture
 - DO compare that record with the environment before a delivery and report drift
 - CONSIDER delta delivery for development environments only. A release ships whole solution versions
+- CONSIDER changing a definition in a development environment directly through its API where an import is too slow
 - DO NOT rely on how Dataverse treats a partial solution without a fixture recorded from an environment
 
 ## Operations and writing back
@@ -293,6 +294,8 @@ an app. It is the same whether invoked from a library call, a command or a langu
 - DO apply an operation to the model and validate the result in the same workspace before writing
 - DO touch only the files the change requires
 - DO refuse a write when a file changed underneath since it was read
+- DO require the caller to name the solution to write when a workspace holds several
+- DO write a solution from its own contributions, never from the effective state
 
 ## Hosts
 
@@ -385,6 +388,11 @@ or the contributions of one solution, in a form that loads without a parser for 
   versions and cached indefinitely
 - DO include an index of components by type, by table and by app, so that a client fetches only what it needs
 - DO tolerate added fields in the format
+- DO describe a snapshot by a manifest that lists each component with its type, identity, hash and size
+- DO address a snapshot by version, so that a client caches it as immutable
+- DO let a client fetch the manifest, then only the indexes and components it needs, and start before the whole
+  snapshot has arrived
+- DO store components in a compact binary form that needs no XML parser
 - DO NOT treat a snapshot as a source of truth. It is a cache of something that can be rebuilt from sources
 
 ## Behavior notes
@@ -407,7 +415,8 @@ Claims about Dataverse that the design relies on. Each needs a fixture before a 
 
 ### Labels
 
-- The base language label is never removed by an import
+- The base language label is never removed by an import, even when labels are not merged
+- With the localize option SolutionPackager also writes every language to RESX files, while the XML keeps them inline
 - A missing base language label is created from the first label available
 - Labels in languages the target does not have are dropped
 
