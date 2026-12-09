@@ -404,7 +404,7 @@ or the contributions of one solution, in a form that loads without a parser for 
 ## Behavior notes
 
 Claims about Dataverse that the design relies on. [conformance.md](conformance.md) lists each behavior with its
-source, documented, observed or assumed, and where the code stands on it.
+source (documented, observed or assumed) and where the code stands on it.
 
 - DO build on an assumed behavior and say that it is assumed
 - DO record a fixture from an environment for it, in both directions where a difference is involved. Where the fixture
@@ -412,7 +412,7 @@ source, documented, observed or assumed, and where the code stands on it.
 
 ### Open questions
 
-Not documented, and nothing we hold to be true.
+Not documented and not assumed.
 
 - whether the position of a managed layer depends on its publisher
 - how the ribbon differences of several layers combine

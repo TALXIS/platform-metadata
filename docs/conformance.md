@@ -1,6 +1,6 @@
 # Dataverse conformance
 
-Where the kernel stands against Dataverse's behavior, one behavior to a row.
+This document lists Dataverse's behavior, one behavior to a row, and where the kernel stands on each.
 
 This document and [gaps.md](gaps.md) describe the code as it is. Every other document describes the design.
 
@@ -9,8 +9,8 @@ This document and [gaps.md](gaps.md) describe the code as it is. Every other doc
 - DO change a row in the pull request that changes what the row says
 - DO add a row before writing code for a behavior that has none
 - DO give every row a source
-- DO state a behavior that Microsoft does not document, as observed or as assumed. Leaving it out helps nobody. Open
-  is for what is not known
+- DO state a behavior that Microsoft does not document, as observed or as assumed, rather than leave it out. Open is
+  for what is not known
 - DO record a fixture for an observed or assumed row before much is built on it. Where the fixture disagrees, the
   fixture wins and the row changes
 - DO NOT mark a row proven on a test written by hand. A proven row names its fixture

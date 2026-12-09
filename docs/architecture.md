@@ -54,7 +54,6 @@ solution-aware table with its solution component configuration.
 - DO pass the registry of types in. It belongs to a workspace and is not static
 - DO write readers, rules, operations and queries against the type abstraction, which works the same for every type
 - DO add a type by adding files. Nothing outside its own folder changes
-
 - DO remove a component's parts with it
 - DO choose a merger by component type
 - DO assemble the default registries and rules in one place, for callers that want the defaults
@@ -181,7 +180,7 @@ model. No environment is needed: the input is the workspace, dependencies includ
 - DO make the TypeScript output serve a Power Apps code app: the models and data access such an app generates from
   solution files today come from this generator
 - DO regenerate from a change set only what changed
-- DO NOT edit generated code, and DO NOT let a generator read or write files. A host places the text
+- DO NOT edit generated code, or let a generator read or write files. A host places the text
 - DO build C# output from syntax nodes, not from text templates or CodeDOM
 - DO emit one C# file for each table
 

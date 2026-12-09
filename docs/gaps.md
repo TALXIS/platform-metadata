@@ -1,6 +1,6 @@
 # Gaps
 
-What the design asks for and the code does not do, by milestone of the [roadmap](roadmap.md).
+This document lists what the design asks for and the code does not do, by milestone of the [roadmap](roadmap.md).
 
 This document and [conformance.md](conformance.md) describe the code as it is. Every other document describes the
 design. Behavior of Dataverse is in the conformance table, one behavior to a row; a row here points to it and does not
@@ -97,11 +97,11 @@ repeat it.
 
 | Id | Design | Code |
 |---|---|---|
-| G901 | A second format and a second runtime are added without a change to core | G101 to G104 stand in the way |
+| G901 | A second format and a second runtime are added without a change to core | Blocked by G101 to G104 |
 
 ## SolutionPackager format
 
-Defects in reading and writing, apart from any milestone.
+Defects in reading and writing that belong to no milestone.
 
 | Id | Design | Code |
 |---|---|---|

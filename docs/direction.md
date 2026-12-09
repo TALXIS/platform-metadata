@@ -153,7 +153,7 @@ Dataverse's behavior is the specification for layering, merging, dependencies, i
 - DO base behavior on evidence: Microsoft's documentation, or a fixture recorded from a real environment through its
   public API
 - DO state a behavior that has neither as observed or assumed ([conformance.md](conformance.md)), build on it, and
-  replace it by a fixture. A behavior nobody wrote down is the one that gets invented twice
+  replace it with a fixture. A behavior that is not written down is invented a second time
 - DO mark a rule that is not Dataverse's as such
 - DO use the names of Dataverse's SDK and Web API
 - DO go beyond Dataverse by addition only. A solution that uses an addition still imports into Dataverse and behaves
@@ -208,9 +208,9 @@ from its source: the two models agree on everything the source states.
 
 - DO add another runtime as an addition, without a breaking change
 - DO NOT identify a component type by its Dataverse code, or put Dataverse facts in core, rules or merging
-- DO treat Dataverse's formats and wire shapes the same way. They are the contract that joins the pieces today and
-  are supported in full, in the format packages and the protocol packages. A format or a protocol the project
-  controls is one more package over the same model
+- DO treat Dataverse's formats and wire shapes the same way. They are the contract between the parts today and are
+  supported in full, in the format packages and the protocol packages. A format or a protocol the project controls
+  is one more package over the same model
 
 Test: the line under review is true on a runtime other than Dataverse. A line that is not belongs in the Dataverse
 binding or in a format package.
