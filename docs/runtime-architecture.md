@@ -25,7 +25,8 @@ reading.
 The kernel reproduces Dataverse's layering
 ([solution layers](https://learn.microsoft.com/power-platform/alm/solution-layers-alm),
 [how managed solutions are merged](https://learn.microsoft.com/power-platform/alm/how-managed-solutions-merged)). An
-undocumented detail is established by a fixture recorded from an environment before a rule depends on it.
+undocumented detail is stated in [conformance.md](conformance.md) as observed or assumed and built on. A fixture
+recorded from an environment then confirms or corrects it.
 
 ### Kinds and order
 
@@ -69,7 +70,7 @@ defined.
 | Rule | Applies to | Meaning |
 |---|---|---|
 | Top wins | Most component types | The effective component is the one in the topmost layer that has it |
-| Merge | The types Dataverse merges: forms, sitemaps, model-driven apps, ribbons | The layers are combined |
+| Merge | The types Dataverse merges: forms, sitemaps, apps, ribbons | The layers are combined |
 | Combined options | Choices | Every option a managed solution defines is available; uninstalling a solution returns the options to what they were |
 | Role rule | Security roles | A custom role is replaced, a predefined role is merged |
 | By language | Labels | [Labels](#labels) |
@@ -254,7 +255,9 @@ unchanged.
 - DO keep the last readable state of a component whose source became unreadable, and report the diagnostic
 - DO NOT publish a version for a change that leaves the model equal, such as a rewritten file with the same content
 
-Test: after any sequence of changes, the incremental state equals a fresh load of the final sources.
+Test: after any sequence of changes that leaves every source readable, the incremental state equals a fresh load of
+the final sources. A source that became unreadable keeps its last readable state, which a fresh load cannot have;
+that case has a test of its own.
 
 ### State comparison
 
@@ -283,7 +286,8 @@ An import costs time in proportion to the size of the solution. A development en
 - DO compare that record with the environment before a delivery and report drift
 - CONSIDER delta delivery for development environments only. A release ships whole solution versions
 - CONSIDER changing a definition in a development environment directly through its API where an import is too slow
-- DO NOT rely on how Dataverse treats a partial solution without a fixture recorded from an environment
+- DO state how Dataverse treats a partial solution as a row of [conformance.md](conformance.md) before delta delivery
+  depends on it, and record a fixture for it
 
 ## Operations and writing back
 

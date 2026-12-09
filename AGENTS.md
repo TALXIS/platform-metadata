@@ -11,9 +11,10 @@ Instructions for every agent and session in this repository.
 | 3 | [docs/code-rules.md](docs/code-rules.md) | Code rules and the checks that enforce them |
 | 4 | [docs/roadmap.md](docs/roadmap.md) | Milestones in order, budgets |
 | 5 | [docs/conformance.md](docs/conformance.md), [docs/gaps.md](docs/gaps.md) | Where the code stands against Dataverse and against the design |
+| 6 | [docs/usage.md](docs/usage.md), [docs/data-migration.md](docs/data-migration.md), [docs/query.md](docs/query.md) | How to use the packages as they are |
 
-The first four describe the intended design. The last two are the only documents that describe the code as it is.
-What is in progress is in the issue tracker.
+The first four describe the intended design and carry no status. Conformance and gaps say where the code stands
+against it. The usage and package pages document the API as it is. What is in progress is in the issue tracker.
 
 ## Rules
 
@@ -27,15 +28,16 @@ What is in progress is in the issue tracker.
   failing
 - DO move work that belongs across a seam (a command, a template, a process, data storage, rendering) to the
   repository that owns it
-- DO back a claim about how Dataverse layers, merges, imports or validates with Microsoft documentation or a fixture
+- DO back a claim about how Dataverse layers, merges, imports or validates with its documentation or a fixture
   recorded from an environment. A behavior without either goes into `docs/conformance.md` as observed or assumed
   before code depends on it
 - DO list a breaking change to a public API in the pull request, with the matching change for the consumers
 - DO use synthetic test fixtures. The repository is public
 - DO NOT put customer names, project codes or solution content in code, fixtures, issues, pull requests or commit
   messages
-- DO NOT write into `docs/` what is implemented, in progress or planned for a date. What the code does and does not
-  do goes in `docs/conformance.md` and `docs/gaps.md` and nowhere else; who works on it and when goes in issues
+- DO NOT write into a design document what is implemented, in progress or planned for a date. Where the code stands
+  against the design goes in `docs/conformance.md` and `docs/gaps.md`; how to use a package as it is goes in the usage
+  and package pages; who works on what and when goes in issues
 - DO change the rows of `docs/conformance.md` and `docs/gaps.md` in the pull request that changes what they say, and
   name the row in the issue and in the pull request
 - DO update the design document in the same pull request as a change to the design

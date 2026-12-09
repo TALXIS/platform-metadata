@@ -1,7 +1,8 @@
 # Direction
 
 This document states the purpose of the repository, what it owns, its principles and the review checklist for a
-change. It describes the intended design; what is implemented is in the code and the issue tracker.
+change. It describes the intended design. Where the code stands is in [conformance.md](conformance.md) and
+[gaps.md](gaps.md); work in progress is in the issue tracker.
 
 It takes precedence over an issue, a pull request description or another document. An error in it is corrected in a
 pull request of its own.
@@ -18,7 +19,9 @@ pull request of its own.
 ## Purpose
 
 The repository implements the solution framework as a library: what solution components mean, how solutions layer and
-depend on each other, and how new component types are declared. It needs no environment.
+depend on each other, and how new component types are declared. It needs no environment. The solution framework is
+that of Microsoft Dataverse, which the design follows and whose behavior is the specification
+([principle 2](#2-dataverse-behavior)).
 
 Measure: given a workspace, the kernel reports what the whole system amounts to, what is wrong with it and what a
 change would do, within one second and without a network.
@@ -70,7 +73,7 @@ Each capability is usable without the others.
 | Existing systems | A system loads from its repository, or from a live environment if it was never kept in source control, into the same model. An agent then explains its behavior, finds what a change affects and proposes the fix, with no environment provisioned |
 | State comparison | Any two states of a system (working tree, commit, package version, environment) compared by component. Only the difference is delivered to an environment |
 | Typed code | C# and TypeScript types generated from the effective metadata, so that imperative code (plug-ins, scripts, controls, tests) is checked by its compiler against the model, without an environment |
-| Open meta model | Concepts the built-in component types lack, such as declarative business rules, and serializations other than Microsoft's folder layout |
+| Open meta model | Concepts the built-in component types lack, such as declarative business rules, and serializations other than the SolutionPackager folder layout |
 
 ## Ownership
 
@@ -148,9 +151,9 @@ produced by a source that never had files, such as a live environment.
 
 Dataverse's behavior is the specification for layering, merging, dependencies, import, upgrade and uninstall.
 
-- DO load any solution that Microsoft's tools produced
+- DO load any solution that Dataverse's own tools produced
 - DO write an unchanged solution back byte for byte; after a change, touch only the files it requires
-- DO base behavior on evidence: Microsoft's documentation, or a fixture recorded from a real environment through its
+- DO base behavior on evidence: Dataverse's documentation, or a fixture recorded from a real environment through its
   public API
 - DO state a behavior that has neither as observed or assumed ([conformance.md](conformance.md)), build on it, and
   replace it with a fixture. A behavior that is not written down is invented a second time

@@ -9,10 +9,11 @@ and no network. It is the kernel shared by the [TALXIS CLI](https://github.com/T
 [templates](https://github.com/TALXIS/tools-devkit-templates).
 
 - Local: works on unpacked solution folders, offline
-- Exact: an unchanged solution is written back without a diff
+- Exact: an unchanged solution is written back without a diff; the known exceptions are in
+  [docs/gaps.md](docs/gaps.md#solutionpackager-format)
 - Small: the core package has no dependencies
 - Checkable: every problem is a diagnostic with a file, a line and a column
-- Open: MIT, with component types, rules and formats as extension points
+- Open: MIT. Component types, rules and formats as extension points are where it is going
 
 Written for people who would rather read a diff than click through a portal, and for the coding agents that work
 beside them.
@@ -71,7 +72,7 @@ var workspace = new XmlWorkspaceReader().Load("src/Solutions.Sales");
 
 Console.WriteLine($"Tables: {workspace.Entities.Count}");
 
-new XmlWorkspaceWriter().Write(workspace, "artifacts/Solutions.Sales");
+new XmlWorkspaceWriter().WriteSolution(workspace, workspace.Solutions[0].UniqueName, "artifacts/Solutions.Sales");
 ```
 
 ## What it does

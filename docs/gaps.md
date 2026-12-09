@@ -2,9 +2,9 @@
 
 This document lists what the design asks for and the code does not do, by milestone of the [roadmap](roadmap.md).
 
-This document and [conformance.md](conformance.md) describe the code as it is. Every other document describes the
-design. Behavior of Dataverse is in the conformance table, one behavior to a row; a row here points to it and does not
-repeat it.
+This document and [conformance.md](conformance.md) say where the code stands against the design. The design documents
+carry no status, and the usage and package pages document the API as it is. Behavior of Dataverse is in the
+conformance table, one behavior to a row; a row here points to it and does not repeat it.
 
 ## Rules
 
@@ -31,10 +31,10 @@ repeat it.
 | Id | Design | Code |
 |---|---|---|
 | G201 | The dependency closure comes from project and package references | `LoadMany` takes folders and an order chosen by the caller |
-| G202 | The solution zip is a format | `Packaging` runs Microsoft's SolutionPackager. No reader of its own |
+| G202 | The solution zip is a format | `Packaging` runs the SolutionPackager tool. No reader of its own |
 | G203 | The platform's own solutions come in as reference packages | Hard-coded lists of system tables and columns |
 | G204 | A live environment is a source | None |
-| G205 | Every consumer reads the effective metadata | Layer stacks are built on load and nothing reads the resolved result. Validation, the writer and the component lists use the copy loaded last |
+| G205 | A consumer that asks what the system amounts to reads one effective metadata. An export still writes what the named solution owns | No shared effective view. Validation combines the copies of a table through an internal provider, the component lists keep the copy loaded last, and `SolutionLayerManager.Resolve` has no caller |
 | G206 | Effective metadata is read-only, versioned, explains where a value comes from and says what it covers | None of the four |
 | G207 | References between components form a graph, and a rule reports what does not resolve | No reference is extracted. A form control bound to a column that does not exist passes validation |
 | G208 | A declared component type is read from its definition and its records are checked against it | Files of such types pass validation and are written back as text |
@@ -108,6 +108,7 @@ Defects in reading and writing that belong to no milestone.
 | G011 | The date and time behavior of a column is read as exported solutions number it: 1 user local, 2 date only, 3 time zone independent (observed) | The reader takes 1 as date only, 2 as time zone independent and 3 as user local. The writer mirrors it |
 | G012 | The flags of a view are read | `IsQuickFindQuery` and `IsPrivate` are in the model. Nothing sets them |
 | G013 | A lookup column knows its target tables | `Targets` is in the model and the reader does not set it. A resolver from relationships exists inside the data migration package only |
+| G014 | An unchanged solution is written back byte for byte | The root components of the manifest are rebuilt: an omitted `behavior` attribute is added and attributes the model does not know are dropped. A file in another encoding is written as UTF-8 |
 
 ## Code rules
 

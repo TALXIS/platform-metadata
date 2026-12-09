@@ -2,15 +2,15 @@
 
 This document lists Dataverse's behavior, one behavior to a row, and where the kernel stands on each.
 
-This document and [gaps.md](gaps.md) describe the code as it is. Every other document describes the design.
+This document and [gaps.md](gaps.md) say where the code stands. The design documents carry no status.
 
 ## Rules
 
 - DO change a row in the pull request that changes what the row says
 - DO add a row before writing code for a behavior that has none
-- DO give every row a source
-- DO state a behavior that Microsoft does not document, as observed or as assumed, rather than leave it out. Open is
-  for what is not known
+- DO give every row a source. An open row says what is not known and has none
+- DO state a behavior that the documentation does not cover, as observed or as assumed, rather than leave it out. Open
+  is for what is not known
 - DO record a fixture for an observed or assumed row before much is built on it. Where the fixture disagrees, the
   fixture wins and the row changes
 - DO NOT mark a row proven on a test written by hand. A proven row names its fixture
@@ -20,7 +20,8 @@ This document and [gaps.md](gaps.md) describe the code as it is. Every other doc
 
 | Source | Meaning |
 |---|---|
-| A linked page | Microsoft documents it |
+| A linked page | Dataverse's documentation says so |
+| Table reference | The reference of a table in that documentation names the column and its values |
 | Observed | Seen in an environment or in a solution exported from one. Not documented |
 | Assumed | Not documented and not yet shown by a fixture. Held to be true and built on |
 | Design | The kernel decides |
@@ -35,9 +36,10 @@ This document and [gaps.md](gaps.md) describe the code as it is. Every other doc
 | Absent | No code |
 | Open | The behavior is not known |
 
-Layer stacks are built when a workspace loads, and nothing reads the resolved result. Validation, the writer and the
-component lists of the workspace use the copy loaded last ([gaps](gaps.md#2-whole-system-workspace)). A row marked
-built below says the mechanism exists, not that a consumer gets its result.
+Layer stacks are built when a workspace loads. No consumer reads a resolved result: validation combines the copies of
+a table through an internal provider, the component lists keep the copy loaded last, and `Resolve` has no caller
+([gaps](gaps.md#2-whole-system-workspace)). A row marked built below says the mechanism exists, not that a consumer
+gets its result.
 
 ## Layers
 
@@ -51,8 +53,8 @@ built below says the mechanism exists, not that a consumer gets its result.
 | L06 | An import may ask for the place of its layer among the managed layers | Assumed | Absent | |
 | L07 | Whether the publisher of a solution affects the place of its layer | | Open | |
 | L08 | For a top-wins type the top layer decides | [layers] | Built | `LayerStack.ResolveTopWins` |
-| L09 | All unmanaged solutions share one unmanaged layer | [layers] | Built | Each unmanaged project is a snapshot of that layer; the highest order wins |
-| L10 | Layers exist for each component: the columns, forms, views and relationships of a table layer on their own | [layers] | Differs | A table is one unit. A table present in two solutions is not combined |
+| L09 | All unmanaged solutions share one unmanaged layer | [layers] | Differs | Each unmanaged project is a snapshot of that layer. For a top-wins type the highest order wins. For a merged type a later whole form is read as a difference (M20) |
+| L10 | Layers exist for each component: the columns, forms, views and relationships of a table layer on their own | [layers] | Differs | The component lists hold a table as one unit, from the solution loaded last. Validation combines the copies of a table through an internal provider. Nothing layers the parts |
 | L11 | Uninstalling a managed solution brings the layer beneath into effect | [layers] | Built | `RemoveSolutionLayers`, in memory, with no dependency check |
 | L12 | A layer records the properties it changed, apart from all properties of the component | [layer view] | Absent | A layer holds a whole component or a difference tree |
 | L13 | A component has a state: published, unpublished, deleted | Table reference, `componentstate` | Absent | `ComponentState` exists. No reader sets it |
@@ -61,7 +63,7 @@ built below says the mechanism exists, not that a consumer gets its result.
 
 | Id | Behavior | Source | State | Code |
 |---|---|---|---|---|
-| R01 | Forms, sitemaps and model-driven apps are merged. Other types are top wins | [layers] | Built | `FormMerger`, `SiteMapMerger`, `AppModuleMerger` |
+| R01 | Forms, sitemaps and apps are merged | [layers] | Built | `FormMerger`, `SiteMapMerger`, `AppModuleMerger` |
 | R02 | Ribbon customizations are merged. How is not documented | [update]; [layers] names only the types of R01 | Open | `RibbonMerger` merges differences |
 | R03 | The options of a choice from all managed layers are available. Uninstalling a solution restores the options as they were | [merge] | Differs | A choice is top wins |
 | R04 | A custom security role is replaced by an import | [merge] | Built | Top wins |
@@ -77,7 +79,7 @@ built below says the mechanism exists, not that a consumer gets its result.
 | M02 | A mark applies to the node it identifies and to no other | [Design](runtime-architecture.md#solution-actions) | Differs | A single sibling of the same name is matched without comparing keys. A target whose identifier matches nothing falls back to name, ordinal and position: removing an unknown tab removes the only tab |
 | M03 | A node is matched among the siblings of the same element name under a parent already matched. A node moved to another parent is removed from one and added to the other | Assumed | Built | `FindMatchingChild` looks among the children of the matched parent. No test moves a node |
 | M04 | A GUID identifier matches whatever its case and braces | Assumed | Differs | Compared as text. A miss then falls on the first sibling |
-| M05 | An identifier that is not a GUID matches exactly, with case | Assumed | Built | Compared as text |
+| M05 | An identifier that is not a GUID matches exactly, with case | Assumed | Differs | Compared as text, with case. A single sibling of the same name is matched before its key is looked at (M02) |
 | M06 | Keys: tab, section, cell, column and control `id`; label `languagecode`; form library `libraryUniqueId`; event handler `handlerUniqueId`; event its name, attribute, control and relationship; control description `forControl`; sitemap area, group and subarea `Id`; sitemap title and description `LCID` | Assumed | Differs | Labels and sitemap titles have no key and match by position: changing the label of one language overwrites another. A handler matches by library and function name, a library by name, an event by name, application and attribute |
 | M07 | A row has no key. A cell is matched by its identifier across all rows of its section | Assumed | Differs | A cell is matched within its row, a row by position |
 | M08 | Of several siblings of one name without a key none is tracked: a difference neither adds nor removes them. A single one on each side is matched | Assumed | Differs | Matched by position |

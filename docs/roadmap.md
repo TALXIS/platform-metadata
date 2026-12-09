@@ -79,7 +79,8 @@ Exit criteria:
 - completion offers the tables and columns of the whole workspace, dependencies included
 - an operation offered by the server changes the model and returns edits that touch only the files it must
 - a coding agent gets the same diagnostics after each edit that an editor does
-- after any sequence of edits, the incremental state equals a fresh load of the final files
+- after any sequence of edits that leaves every file readable, the incremental state equals a fresh load of the final
+  files
 - an operation that writes several files produces one version
 - an unreadable file leaves the previous state in place and reports a diagnostic
 - a change to one component reaches a development environment as an import of that component alone
@@ -111,8 +112,8 @@ platform-runtime, which supplies the process and the data API; the kernel's part
    that does not exist is reported before the test runs
 7. a packed solution is imported into the local process through Dataverse's import message and uninstalled again, and
    the metadata API reports the result each time
-8. plug-in, script and code app code in the workspace compiles against types generated from the workspace, and a removed
-   column fails that build
+8. plug-in, script and custom application code in the workspace compiles against types generated from the workspace,
+   and a removed column fails that build
 9. given the repository of an existing system and the description of a defect, the agent finds the component, is told
    why it has the value it has and which solution sets it, sees what the fix would affect, makes the change and
    validates it

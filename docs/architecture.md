@@ -171,13 +171,14 @@ model. No environment is needed: the input is the workspace, dependencies includ
 | Data access of a custom application | | Typed models and typed access to the Web API, for the tables the project states |
 
 - DO generate from the effective metadata, never from files or from an environment directly
-- DO keep the C# output compatible with code written against Microsoft's early-bound classes, and the TypeScript
-  output compatible with the Xrm typings in common use, so that existing code compiles
+- DO keep the C# output compatible with code written against the early-bound classes of Dataverse's own tooling, and the
+  TypeScript output compatible with the client API typings in common use, so that existing code compiles
 - DO make output deterministic: stable order, no timestamps, no machine-specific content
 - DO carry the component identity on every generated member, so that a symbol in code maps back to its component for
   impact analysis and rename ([external references](runtime-architecture.md#references-from-outside-a-solution))
 - DO let a project state which tables and messages it uses, and generate those only
-- DO make the TypeScript output serve a Power Apps code app: the models and data access such an app generates from
+- DO make the TypeScript output serve a custom application hosted by the platform: the models and data access such
+  an application generates from
   solution files today come from this generator
 - DO regenerate from a change set only what changed
 - DO NOT edit generated code, or let a generator read or write files. A host places the text
@@ -208,7 +209,7 @@ The formats, in the order they matter:
 
 | Format | Description |
 |---|---|
-| SolutionPackager folder | The layout Microsoft's tools unpack to. Every solution kept in source control is in it, so reading and writing it without noise is a hard constraint |
+| SolutionPackager folder | The layout Dataverse's own tools unpack to. Every solution kept in source control is in it, so reading and writing it without noise is a hard constraint |
 | Solution zip | The packed form that is imported and exported, and in which a packaged solution travels |
 | Others | The source-control format of Dataverse's Git integration, a snapshot format for fast start, and formats defined by this project. A new format is a new package and changes nothing else |
 
