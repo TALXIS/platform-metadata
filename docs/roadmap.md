@@ -90,6 +90,7 @@ An application is built or changed, checked, run and clicked through on one mach
 Scope:
 
 - operations for the components an application usually consists of, invoked through the command line
+- code generation for C# and TypeScript from the effective metadata
 - the metadata API package, and a local process that serves it
 - the first solution messages: import and uninstall of a packed solution into the local process
 - a front end that renders from the metadata API, with sample data behind the data API
@@ -108,7 +109,9 @@ Exit criteria, in a container with no network:
    that does not exist is reported before the test runs
 7. a packed solution is imported into the local process through Dataverse's import message and uninstalled again, and
    the metadata API reports the result each time
-8. given the repository of an existing system and the description of a defect, the agent finds the component, is told
+8. plug-in and script code in the workspace compiles against types generated from the workspace, and a removed
+   column fails that build
+9. given the repository of an existing system and the description of a defect, the agent finds the component, is told
    why it has the value it has and which solution sets it, sees what the fix would affect, makes the change and
    validates it
 

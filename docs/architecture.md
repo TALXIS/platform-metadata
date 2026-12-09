@@ -12,6 +12,7 @@ changes and hosts.
  ---------------------------------------------------------------------------------------------
  protocols        language features, metadata API, solution messages,       no process, no transport
                   application contract
+ generators       typed code for C# and TypeScript
  rules            checks over the model and the effective metadata
  sources          file sets, solution packages, a live environment
  formats          SolutionPackager folder, solution zip, others
@@ -30,6 +31,7 @@ A part depends only on the parts below it. Core depends on nothing.
 | A source package | where it must | no | yes, when the caller asks |
 | Rules | only rules that live in a binding | no | no |
 | Protocol packages | no | no | no |
+| A generator | the SDK its output targets | no | no; it returns text |
 
 - DO NOT use a type code, a system column, a path, a file name or a folder layout outside the binding or the format
   package that owns it
@@ -140,6 +142,31 @@ No surface carries logic of its own. The kernel produces the contract; reading a
 enforcing rules belong to runtime services, which enforce the same rules for every surface. Logic that exists only in
 one front end, such as a script on a form or on a button, is outside the contract. The kernel reports it, so that the
 behavior other surfaces lack is known.
+
+## Code generation
+
+Plug-ins, scripts, controls and tests are imperative code that names tables, columns, choices and messages. A
+generator turns the effective metadata into types for a language, so that the compiler checks that code against the
+model. No environment is needed: the input is the workspace, dependencies included.
+
+| Generated from | C# | TypeScript |
+|---|---|---|
+| Table and its columns | Early-bound class with typed properties | Interface for Web API payloads; attribute and control names of a form |
+| Choice | Enumeration | Union or enumeration |
+| Lookup and relationship | Typed reference and navigation | Typed reference and navigation |
+| Custom API and action | Request and response classes | Request and response types |
+
+- DO generate from the effective metadata, never from files or from an environment directly
+- DO keep the C# output compatible with code written against Microsoft's early-bound classes, and the TypeScript
+  output compatible with the Xrm typings in common use, so that existing code compiles
+- DO make output deterministic: stable order, no timestamps, no machine-specific content
+- DO carry the component identity on every generated member, so that a symbol in code maps back to its component for
+  impact analysis and rename ([external references](runtime-architecture.md#references-from-outside-a-solution))
+- DO let a project state which tables and messages it uses, and generate those only
+- DO regenerate from a change set only what changed
+- DO NOT edit generated code, and DO NOT let a generator read or write files. A host places the text
+
+Test: removing or renaming a column fails the build of every plug-in and script that uses it, before any import.
 
 ## Formats
 

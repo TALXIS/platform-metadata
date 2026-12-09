@@ -67,6 +67,7 @@ Each capability is usable without the others.
 | System and personal metadata | Deployed metadata is enforced for everyone. Where it allows, people adjust forms, views, navigation and commands in personal layers they can reset and switch, without changing the system for others |
 | Existing systems | A system loads from its repository, or from a live environment if it was never kept in source control, into the same model. An agent then explains its behavior, finds what a change affects and proposes the fix, with no environment provisioned |
 | State comparison | Any two states of a system (working tree, commit, package version, environment) compared by component. Only the difference is delivered to an environment |
+| Typed code | C# and TypeScript types generated from the effective metadata, so that imperative code (plug-ins, scripts, controls, tests) is checked by its compiler against the model, without an environment |
 | Open meta model | Concepts the built-in component types lack, such as declarative business rules, and serializations other than Microsoft's folder layout |
 
 ## Ownership
@@ -86,6 +87,7 @@ Owned by this repository:
 | Answers to metadata requests in Dataverse's Web API shapes, without a web server | its own |
 | Answers to Dataverse's solution messages (import, upgrade, uninstall, export), without a server | its own |
 | Description of an application as a contract any surface can present, without a process | its own |
+| Generation of typed code (C#, TypeScript) from the effective metadata | one per language |
 | Analyzers that hold this repository and its consumers to the code rules | their own |
 | Resolution of personal layers over system metadata | core |
 
