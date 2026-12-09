@@ -204,6 +204,11 @@ from its source: the two models agree on everything the source states.
 
 ### 5. Runtime-neutral core
 
+A runtime is what an application is deployed to and does not modify: the code a platform provides to run it. An
+application is the metadata and code in its own repository. Dataverse with its own front end is one runtime.
+platform-runtime and the client, [TALXIS/base-controls](https://github.com/TALXIS/base-controls), are together
+another.
+
 | Belongs to | Content |
 |---|---|
 | The model | Concepts of the solution framework: solutions, publishers, managed and unmanaged layers, component types, dependencies |
