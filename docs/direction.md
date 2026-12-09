@@ -208,6 +208,9 @@ from its source: the two models agree on everything the source states.
 
 - DO add another runtime as an addition, without a breaking change
 - DO NOT identify a component type by its Dataverse code, or put Dataverse facts in core, rules or merging
+- DO treat Dataverse's formats and wire shapes the same way. They are the contract that joins the pieces today and
+  are supported in full, in the format packages and the protocol packages. A format or a protocol the project
+  controls is one more package over the same model
 
 Test: the line under review is true on a runtime other than Dataverse. A line that is not belongs in the Dataverse
 binding or in a format package.
