@@ -436,7 +436,8 @@
 		<xs:sequence>
 			<xs:group ref="ParameterType" minOccurs="0" maxOccurs="unbounded" />
 		</xs:sequence>
-		<xs:attribute name="FunctionName" type="JavaScriptIdentifier" use="required" />
+		<!-- A rule with only Library is how a ribbon loads a script library without calling it; the platform imports it. -->
+		<xs:attribute name="FunctionName" type="JavaScriptIdentifier" use="optional" />
 		<xs:attribute name="Library" type="xs:string" use="required" />
 		<xs:attributeGroup ref="StandardRuleAttributes" />
 	</xs:complexType>

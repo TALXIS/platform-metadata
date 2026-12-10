@@ -451,7 +451,7 @@
 			<xs:element name="NavBarAreas" type="FormNavBarAreasType" minOccurs="0" maxOccurs="1" />
 			<xs:element name="NavBar" type="FormNavBarType" minOccurs="0" maxOccurs="1" />
 		</xs:all>
-
+		<xs:attribute name="solutionaction" type="solutionactionType" />
 	</xs:complexType>
 	<xs:complexType name ="FormParametersType">
 		<xs:choice minOccurs="1" maxOccurs ="100000">
@@ -496,6 +496,7 @@
 				<xs:complexType>
 					<xs:attribute name="name" type="xs:string" use="required" />
 					<xs:attribute name="libraryUniqueId" type="xs:string" use="required" />
+					<xs:attribute name="solutionaction" type="solutionactionType" />
 				</xs:complexType>
 			</xs:element>
 		</xs:sequence>
