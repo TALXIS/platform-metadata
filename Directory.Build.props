@@ -1,10 +1,10 @@
 <Project>
   <PropertyGroup>
     <Company>TALXIS</Company>
-    <RepositoryUrl>https://github.com/TALXIS/platform-metadata</RepositoryUrl>
+    <RepositoryUrl>https://github.com/TALXIS/metadata</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/TALXIS/platform-metadata</PackageProjectUrl>
+    <PackageProjectUrl>https://github.com/TALXIS/metadata</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>package-icon.png</PackageIcon>
   </PropertyGroup>
