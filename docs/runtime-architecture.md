@@ -7,15 +7,15 @@ workspace is assembled.
 
 ## Data flow
 
-```
- resolved graph of solutions                     sources, build adapter
-   -> contributions, one set for each solution   formats
-   -> layers, in import order                    core
-   -> effective metadata, version N              core
-   -> dependency graph and diagnostics           core, rules
+| Step | Done by |
+|---|---|
+| 1. The resolved graph of solutions | Sources, the build adapter |
+| 2. Contributions, one set for each solution | Formats |
+| 3. Layers, in import order | Core |
+| 4. Effective metadata, version N | Core |
+| 5. The dependency graph and diagnostics | Core, rules |
 
- a change -> version N+1 and a change set -> only what depends on it is recomputed
-```
+A change produces version N+1 and a change set, and only what depends on it is recomputed.
 
 Each step is a pure function of the one before it. Nothing downstream reads files, and nothing upstream knows who is
 reading.

@@ -7,19 +7,18 @@ changes and hosts.
 
 ## Structure
 
-```
- hosts            command line, build SDK, editors, servers                 other repositories
- ---------------------------------------------------------------------------------------------
- protocols        language features, metadata API, solution messages,       no process, no transport
-                  application contract
- generators       typed code for C# and TypeScript
- rules            checks over the model and the effective metadata
- sources          file sets, solution packages, a live environment
- formats          SolutionPackager folder, solution zip, others
- bindings         Dataverse: type codes, system tables and columns, styles
- core             component types, model, solutions, layers, dependencies,
-                  effective metadata, changes, operations, diagnostics
-```
+From the top down:
+
+| Part | Holds |
+|---|---|
+| Hosts | The command line, the build SDK, editors, servers. They live in other repositories |
+| Protocols | Language features, the metadata API, solution messages, the application contract. No process, no transport |
+| Generators | Typed code for C# and TypeScript |
+| Rules | Checks over the model and the effective metadata |
+| Sources | File sets, solution packages, a live environment |
+| Formats | The SolutionPackager folder, the solution zip, others |
+| Bindings | Dataverse: type codes, system tables and columns, styles |
+| Core | Component types, the model, solutions, layers, dependencies, effective metadata, changes, operations, diagnostics |
 
 A part depends only on the parts below it. Core depends on nothing.
 

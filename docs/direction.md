@@ -42,16 +42,11 @@ independent of one tool, file layout or runtime, and keeps solutions usable wher
 
 ## Design overview
 
-```
- sources                         kernel (this repository)                   consumers
- ------------------------        ---------------------------------------   ---------------------------------
- solution projects        --+    component types   declared as data         rules: diagnostics
- solution packages        --+    solutions         layers, dependencies     language server: feedback on edit
- a live environment       --+--> effective state   one version at a time -> metadata API: Dataverse's shapes
- other formats            --+    changes           what differs between     application contract: any surface
- edits made in memory     --+                      two versions             writers: any format
-                                                                            runtime services, builds, tools
-```
+| Side | What |
+|---|---|
+| Sources | Solution projects, solution packages, a live environment, other formats, edits made in memory |
+| Kernel (this repository) | Component types declared as data; solutions with their layers and dependencies; the effective state, one version at a time; the changes between two versions |
+| Consumers | Rules and their diagnostics, the language server, the metadata API in Dataverse's shapes, the application contract, writers for any format, the backend, builds and tools |
 
 The kernel produces the effective metadata: what the solutions in a workspace amount to once layered, as an
 environment would see them. Sources feed it; consumers read it. Every change yields a new version and a description of
