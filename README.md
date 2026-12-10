@@ -4,9 +4,9 @@ Business applications as metadata, understood on your own machine.
 
 A Dataverse solution is a set of declarative facts: tables, columns, forms, views, apps, roles, plug-in steps. This
 library reads those facts from source control, checks them and writes them back. It needs no environment, no sign-in
-and no network. It is the kernel shared by the [TALXIS CLI](https://github.com/TALXIS/tools-cli), the
-[build SDK](https://github.com/TALXIS/tools-devkit-build) and the
-[templates](https://github.com/TALXIS/tools-devkit-templates).
+and no network. It is the kernel shared by the [TALXIS CLI](https://github.com/TALXIS/cli), the
+[build SDK](https://github.com/TALXIS/sdk) and the
+[templates](https://github.com/TALXIS/templates).
 
 - Local: works on unpacked solution folders, offline
 - Exact: an unchanged solution is written back without a diff; the known exceptions are in
@@ -116,9 +116,9 @@ Add only the packages you need. The model package has no Dataverse SDK, HTTP, SQ
 
 | Used by | For |
 | --- | --- |
-| [TALXIS CLI](https://github.com/TALXIS/tools-cli) | Workspace validation, component scaffolding, language server |
-| [Build SDK](https://github.com/TALXIS/tools-devkit-build) | Build-time validation, packaging checks, version stamping |
-| [Templates](https://github.com/TALXIS/tools-devkit-templates) | Changes to a workspace from template post-actions |
+| [TALXIS CLI](https://github.com/TALXIS/cli) | Workspace validation, component scaffolding, language server |
+| [Build SDK](https://github.com/TALXIS/sdk) | Build-time validation, packaging checks, version stamping |
+| [Templates](https://github.com/TALXIS/templates) | Changes to a workspace from template post-actions. Scaffolding moves into this repository |
 
 The packages target `netstandard2.0`. The core model and the query package also target `net462` for the Dataverse
 plug-in sandbox. The packaging package targets `net10.0`.

@@ -106,7 +106,7 @@ Owned elsewhere:
 | A local environment: the server, its wire protocols, sign-in, keeping its state | a runtime repository |
 | Storage of business data and personal layers, the data API, database provisioning, security enforcement on data | a data service |
 | Execution of plug-ins, flows and business rules, for every caller | a logic runtime |
-| Presentation of an application: graphical front ends, conversations, servers that agents connect to | the client ([TALXIS/base-controls](https://github.com/TALXIS/base-controls)) and runtime services |
+| Presentation of an application: graphical front ends, conversations, servers that agents connect to | the frontend ([TALXIS/base-controls](https://github.com/TALXIS/base-controls)) and the backend ([TALXIS/backend](https://github.com/TALXIS/backend)) |
 
 A library for a neighboring concern, such as data migration packages or FetchXML, may live in this repository while
 the kernel does not depend on it and it can move out without changing the kernel.
@@ -205,8 +205,8 @@ from its source: the two models agree on everything the source states.
 ### 5. Runtime-neutral core
 
 A runtime is what an application is deployed to and does not modify: the code a platform provides to run it. An
-application is the metadata and code in its own repository. Dataverse with its own front end is one runtime.
-platform-runtime and the client, [TALXIS/base-controls](https://github.com/TALXIS/base-controls), are together
+application is the metadata and code in its own repository. Dataverse with its own front end is one runtime. The
+backend, [TALXIS/backend](https://github.com/TALXIS/backend), and the frontend, [TALXIS/base-controls](https://github.com/TALXIS/base-controls), are together
 another.
 
 | Belongs to | Content |
@@ -233,7 +233,7 @@ configuration.
   plain data until a runtime gives it behavior
 - DO NOT add a built-in type where a declaration suffices, or a registry that accepts only types compiled into the
   kernel
-- DO take the definitions of a front end's components as declared types. The client
+- DO take the definitions of a front end's components as declared types. The frontend
   ([TALXIS/base-controls](https://github.com/TALXIS/base-controls)) publishes a schema for each; the kernel reads,
   checks, layers and serves their records as it does a form or a view, and knows nothing of how they are drawn
 

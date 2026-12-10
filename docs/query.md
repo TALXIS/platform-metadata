@@ -25,7 +25,7 @@ TALXIS.Platform.Metadata.Query (package)
   package so FetchXML users don't carry that library.
 - The package references only the core and the base library, which
   `FetchXmlDocumentTests.QueryPackage_ReferencesOnlyTheBaseLibraryAndTheMetadataCore` checks.
-- The same package serves design time (build validation, tools, an editor) and run time (TALXIS/platform-runtime
+- The same package serves design time (build validation, tools, an editor) and run time (TALXIS/backend
   evaluating stored rules, including in the plug-in sandbox). Nothing in it assumes a file system or a build.
 
 ## Reading FetchXML
@@ -82,7 +82,7 @@ optional `SourceLocation`. At design time the location points into a solution fi
 a record, it points into the query text and the file path is empty. Workspace validation reports them as
 `ValidationResult`s with the diagnostic's code.
 
-- **Callers decide from the code, never the message.** Codes use the `TXQ` prefix (`TXR` belongs to platform-runtime
+- **Callers decide from the code, never the message.** Codes use the `TXQ` prefix (`TXR` belongs to the backend
   and `TXM` to `TALXIS.Platform.Metadata.Validation`) and keep their meaning forever.
 - **Codes are language-neutral.** A problem any query language can have gets one code in `QueryDiagnosticCodes`, and
   every language reports it with that code: invalid syntax (TXQ001), empty (TXQ002), over a limit (TXQ003), not

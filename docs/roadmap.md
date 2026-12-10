@@ -93,12 +93,12 @@ Scope:
 
 - operations for the components an application usually consists of, invoked through the command line
 - code generation for C# and TypeScript from the effective metadata
-- the metadata API package, served by the local process of platform-runtime
+- the metadata API package, served by the local process of the backend
 - the first solution messages: import and uninstall of a packed solution into that process
 - a front end that renders from the metadata API, with sample data behind the data API
 
 Exit criteria, in a container with no network. Criteria 4 to 7 are met together with milestones 1 and 2 of
-platform-runtime, which supplies the process and the data API; the kernel's part is the packages they use.
+the backend, which supplies the process and the data API; the kernel's part is the packages they use.
 
 1. an agent learns from the command line alone what it can build and how
 2. it creates a solution with a table, columns, a relationship, a form, a view, an app with a sitemap entry, a
@@ -225,10 +225,10 @@ components.
 
 | Repository | Role | Meets this repository at |
 |---|---|---|
-| [TALXIS/tools-cli](https://github.com/TALXIS/tools-cli) | commands, the language server process, starting the local environment | the library API and the protocol packages |
-| [TALXIS/tools-devkit-build](https://github.com/TALXIS/tools-devkit-build) | MSBuild SDK: validation, packaging, resolving references | the library API; supplies the resolved graph |
-| [TALXIS/tools-devkit-templates](https://github.com/TALXIS/tools-devkit-templates) | templates | operations, through the command line |
-| TALXIS/platform-runtime | the local environment: wire protocols, the data service, storage | the protocol packages, the change feed, the query library |
-| [TALXIS/base-controls](https://github.com/TALXIS/base-controls) | the client: shell, pages and controls that render an application from its metadata | the metadata API, through a back end; the application contract |
-| [TALXIS/tools-agentbox](https://github.com/TALXIS/tools-agentbox) | the container agents run in | ships the tools and their offline caches |
+| [TALXIS/cli](https://github.com/TALXIS/cli) | commands, the language server process, starting the local environment | the library API and the protocol packages |
+| [TALXIS/sdk](https://github.com/TALXIS/sdk) | MSBuild SDK: validation, packaging, resolving references | the library API; supplies the resolved graph |
+| [TALXIS/templates](https://github.com/TALXIS/templates) | templates, until scaffolding moves into this repository | operations, through the command line |
+| [TALXIS/backend](https://github.com/TALXIS/backend) | the local and self-hosted environment: wire protocols, the data service, storage | the protocol packages, the change feed, the query library |
+| [TALXIS/base-controls](https://github.com/TALXIS/base-controls) | the frontend: shell, pages and controls that render an application from its metadata | the metadata API, through a back end; the application contract |
+| [TALXIS/agentbox](https://github.com/TALXIS/agentbox) | the container agents run in | ships the tools and their offline caches |
 | [TALXIS/lab](https://github.com/TALXIS/lab) | the end-to-end demonstration | its checkpoints are where the exit criteria of the milestones are shown to hold together |

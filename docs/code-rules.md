@@ -98,7 +98,7 @@ The same holds across repositories.
 - DO give every rule the kernel reports one descriptor: its code, title and default severity
 - DO keep a code unique and within its owner's range
 - DO keep the existing families: `TXM` for validation, `TXQ` for queries, `FLOW` for flows. `TXR` is reserved for
-  platform-runtime and is not issued here
+  the backend and is not issued here
 - DO give an extension a prefix of its own
 - DO take a code number when the pull request merges
 - DO set severity per code, by build settings and by validator options. The model has error and warning only
