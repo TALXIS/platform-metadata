@@ -82,7 +82,7 @@ optional `SourceLocation`. At design time the location points into a solution fi
 a record, it points into the query text and the file path is empty. Workspace validation reports them as
 `ValidationResult`s with the diagnostic's code.
 
-- **Callers decide from the code, never the message.** Codes use the `TXQ` prefix (`TXR` belongs to the backend
+- **Callers decide from the code, never the message.** Codes use the `TXQ` prefix (`TXB` belongs to the backend
   and `TXM` to `TALXIS.Platform.Metadata.Validation`) and keep their meaning forever.
 - **Codes are language-neutral.** A problem any query language can have gets one code in `QueryDiagnosticCodes`, and
   every language reports it with that code: invalid syntax (TXQ001), empty (TXQ002), over a limit (TXQ003), not
