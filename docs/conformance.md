@@ -8,7 +8,7 @@ This document and [gaps.md](gaps.md) say where the code stands. The design docum
 
 - DO change a row in the pull request that changes what the row says
 - DO add a row before writing code for a behavior that has none
-- DO give every row a source. An open row says what is not known and has none
+- DO give every row its evidence. An open row says what is not known and has none
 - DO state a behavior that the documentation does not cover, as observed or as assumed, rather than leave it out. Open
   is for what is not known
 - DO record a fixture for an observed or assumed row before much is built on it. Where the fixture disagrees, the
@@ -16,9 +16,9 @@ This document and [gaps.md](gaps.md) say where the code stands. The design docum
 - DO NOT mark a row proven on a test written by hand. A proven row names its fixture
 - DO refer to a row by its identifier in issues, pull requests and tests. An identifier is not reused
 
-## Sources
+## Evidence
 
-| Source | Meaning |
+| Evidence | Meaning |
 |---|---|
 | A linked page | Dataverse's documentation says so |
 | Table reference | The reference of a table in that documentation names the column and its values |
@@ -32,7 +32,7 @@ This document and [gaps.md](gaps.md) say where the code stands. The design docum
 |---|---|
 | Proven | A fixture recorded from an environment passes |
 | Built | Code and hand-written tests exist |
-| Differs | The code does something other than the source says |
+| Differs | The code does something other than the evidence says |
 | Absent | No code |
 | Open | The behavior is not known |
 
@@ -43,7 +43,7 @@ gets its result.
 
 ## Layers
 
-| Id | Behavior | Source | State | Code |
+| Id | Behavior | Evidence | State | Code |
 |---|---|---|---|---|
 | L01 | A component has a stack of layers: the system layer at the base, managed layers above it, one unmanaged layer on top | [layers] | Built | `LayerStack` orders by kind, then by a number |
 | L02 | A managed solution installed later sits above those installed before | [layers] | Built | The caller passes the order as a number |
@@ -61,7 +61,7 @@ gets its result.
 
 ## Resolution by component type
 
-| Id | Behavior | Source | State | Code |
+| Id | Behavior | Evidence | State | Code |
 |---|---|---|---|---|
 | R01 | Forms, sitemaps and apps are merged | [layers] | Built | `FormMerger`, `SiteMapMerger`, `AppModuleMerger` |
 | R02 | Ribbon customizations are merged. How is not documented | [update]; [layers] names only the types of R01 | Open | `RibbonMerger` merges differences |
@@ -73,14 +73,14 @@ gets its result.
 
 ## Form and sitemap differences
 
-| Id | Behavior | Source | State | Code |
+| Id | Behavior | Evidence | State | Code |
 |---|---|---|---|---|
 | M01 | A managed solution holds only the differences of a form. Installing merges them into the form beneath | [merge] | Built | `TreeMergeEngine` applies added, modified and removed nodes |
-| M02 | A mark applies to the node it identifies and to no other | [Design](runtime-architecture.md#solution-actions) | Differs | A single sibling of the same name is matched without comparing keys. A target whose identifier matches nothing falls back to name, ordinal and position: removing an unknown tab removes the only tab |
+| M02 | A mark applies to the node it identifies and to no other | [Design](effective-metadata.md#solution-actions) | Differs | A single sibling of the same name is matched without comparing keys. A target whose identifier matches nothing falls back to name, ordinal and position: removing an unknown tab removes the only tab |
 | M03 | A node is matched among the siblings of the same element name under a parent already matched. A node moved to another parent is removed from one and added to the other | Assumed | Built | `FindMatchingChild` looks among the children of the matched parent. No test moves a node |
 | M04 | A GUID identifier matches whatever its case and braces | Assumed | Differs | Compared as text. A miss then falls on the first sibling |
 | M05 | An identifier that is not a GUID matches exactly, with case | Assumed | Differs | Compared as text, with case. A single sibling of the same name is matched before its key is looked at (M02) |
-| M06 | Keys: tab, section, cell, column and control `id`; label `languagecode`; form library `libraryUniqueId`; event handler `handlerUniqueId`; event its name, attribute, control and relationship; control description `forControl`; sitemap area, group and subarea `Id`; sitemap title and description `LCID` | Assumed | Differs | Labels and sitemap titles have no key and match by position: changing the label of one language overwrites another. A handler matches by library and function name, a library by name, an event by name, application and attribute |
+| M06 | Keys: tab, section, cell, form column and control binding `id`; label `languagecode`; form library `libraryUniqueId`; event handler `handlerUniqueId`; event its name, attribute, control and relationship; control description `forControl`; sitemap area, group and subarea `Id`; sitemap title and description `LCID` | Assumed | Differs | Labels and sitemap titles have no key and match by position: changing the label of one language overwrites another. A handler matches by library and function name, a library by name, an event by name, application and attribute |
 | M07 | A row has no key. A cell is matched by its identifier across all rows of its section | Assumed | Differs | A cell is matched within its row, a row by position |
 | M08 | Of several siblings of one name without a key none is tracked: a difference neither adds nor removes them. A single one on each side is matched | Assumed | Differs | Matched by position |
 | M09 | A modified node carries every attribute of the node. An attribute it does not carry is removed | Assumed | Built | `ApplyModified` replaces the attributes. `ComputeDiff` copies the node |
@@ -107,7 +107,7 @@ gets its result.
 
 ## Managed properties
 
-| Id | Behavior | Source | State | Code |
+| Id | Behavior | Evidence | State | Code |
 |---|---|---|---|---|
 | P01 | A managed component states what may be customized above it. With customization off, nothing may | [properties] | Absent | `IsCustomizable` is read for some component types and written back. Nothing applies it |
 | P02 | A table states more: display name, new forms, new charts, new views, hierarchical relationship, change tracking, search, other properties | [properties] | Absent | Not in the model |
@@ -116,7 +116,7 @@ gets its result.
 
 ## Solution operations
 
-| Id | Behavior | Source | State | Code |
+| Id | Behavior | Evidence | State | Code |
 |---|---|---|---|---|
 | O01 | Importing a managed solution adds its layer | [layers] | Built | `ImportManagedLayer`, in memory |
 | O02 | Update: the solution is replaced by the new version. Components the new version lacks stay | [update] | Differs | A second import of a solution adds a second layer |
@@ -137,7 +137,7 @@ gets its result.
 
 ## Dependencies
 
-| Id | Behavior | Source | State | Code |
+| Id | Behavior | Evidence | State | Code |
 |---|---|---|---|---|
 | D01 | Dependencies between components are tracked, of three kinds: internal, published, unpublished | [dependencies] | Absent | No dependency in the model |
 | D02 | A component cannot be deleted while another depends on it | [dependencies] | Absent | |
@@ -145,16 +145,16 @@ gets its result.
 | D04 | Import fails when a required component is neither in the solution nor in the target | [dependencies] | Absent | |
 | D05 | A managed component depends only on managed components | [dependencies] | Absent | |
 | D06 | A patch depends on its parent solution | [patches] | Absent | |
-| D07 | A form depends on the columns it shows, on the relationships of its lookups, on the views of its subgrids and on its script libraries | [dependencies] | Absent | No reference is extracted. A control bound to a column that does not exist passes validation |
+| D07 | A form depends on the columns it shows, on the relationships of its lookups, on the views of its subgrids and on its script libraries | [dependencies] | Absent | No reference is extracted. A control binding to a column that does not exist passes validation |
 | D08 | A column of a global choice depends on the choice | [dependencies] | Absent | |
 | D09 | A ribbon and a sitemap depend on web resources named through `$webresource:` | [dependencies] | Absent | |
 | D10 | A plug-in step depends on its assembly. A workflow depends on its table and on what it references | [dependencies] | Absent | |
 
 ## Component types
 
-| Id | Behavior | Source | State | Code |
+| Id | Behavior | Evidence | State | Code |
 |---|---|---|---|---|
-| T01 | Component types are the values of the `componenttype` choice | [dependencies] | Built | `ComponentType` lists the codes. Some have a definition, fewer a typed model |
+| T01 | Component types are the values of the `componenttype` choice | [dependencies] | Built | `ComponentType` lists the codes. Some have a type definition, fewer a typed model |
 | T02 | A type declared by solution metadata is named in the manifest by name. Its code differs between environments | Assumed | Absent | A type is a code. Files of such types pass validation and are written back as text |
 | T03 | A declared type is top wins | Assumed | Absent | |
 | T04 | A record of a declared type is identified by the export key of its table, and by its primary key where the table has none | Assumed | Absent | |

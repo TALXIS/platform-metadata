@@ -94,10 +94,10 @@ The same kernel, extended until a whole system can be understood and run without
 | Whole system in the workspace | The solutions being built and everything they depend on, layered as an environment would hold them |
 | Feedback on edit | A language server that reports what an edit broke within a second |
 | Local environment | Solutions imported, served and tested on one machine |
-| One application on every surface | The same rules for a front end, an API client and an agent |
+| One application on every surface | The same rules for a front end, an API caller and an agent |
 
 The design is in [docs/direction.md](docs/direction.md), [docs/architecture.md](docs/architecture.md) and
-[docs/runtime-architecture.md](docs/runtime-architecture.md). The order of work is in
+[docs/effective-metadata.md](docs/effective-metadata.md). The order of work is in
 [docs/roadmap.md](docs/roadmap.md). What the code does not do yet is in [docs/gaps.md](docs/gaps.md), and where it
 differs from Dataverse in [docs/conformance.md](docs/conformance.md).
 
@@ -107,12 +107,12 @@ differs from Dataverse in [docs/conformance.md](docs/conformance.md).
 | --- | --- |
 | `TALXIS.Platform.Metadata` | The model: components, solutions, layers. No dependencies |
 | `TALXIS.Platform.Metadata.Serialization.Xml` | Reader and writer for SolutionPackager folders |
-| `TALXIS.Platform.Metadata.Validation` | Schema and consistency checks |
+| `TALXIS.Platform.Metadata.Validation` | XML schema and consistency checks |
 | `TALXIS.Platform.Metadata.DataMigration` | Configuration Migration packages; tooling only ([docs](docs/data-migration.md)) |
 | `TALXIS.Platform.Metadata.Query` | FetchXML reading and checking, without running it ([docs](docs/query.md)) |
 | `TALXIS.Platform.Metadata.Packaging` | Pack and unpack through SolutionPackager |
 
-Add only the packages you need. The model package has no Dataverse SDK, HTTP, SQL or runtime service dependency.
+Add only the packages you need. The model package has no Dataverse SDK, HTTP, SQL or backend dependency.
 
 | Used by | For |
 | --- | --- |

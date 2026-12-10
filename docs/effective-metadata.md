@@ -1,9 +1,8 @@
-# Runtime architecture
+# Effective metadata
 
-This document describes what the kernel does with loaded metadata: layering, effective metadata, dependencies,
-changes, operations and the protocol packages that hosts expose. It is the intended design.
-[direction.md](direction.md) gives the reasons, and [architecture.md](architecture.md) describes the parts and how a
-workspace is assembled.
+This document describes what the kernel does with loaded metadata: layering, effective metadata, dependencies, changes,
+model operations and the API packages that process hosts expose. It is the intended design. [direction.md](direction.md)
+gives the reasons, and [architecture.md](architecture.md) describes the tiers and how a workspace is assembled.
 
 ## Data flow
 
@@ -49,10 +48,10 @@ Install order is not the only input in Dataverse. The import message can ask for
 a patch or a holding solution sits next to its parent. Other inputs are listed under
 [open questions](#open-questions).
 
-The same solution is unmanaged where it is developed and managed where it is installed. Both views come from the same
-contributions.
+The same solution is unmanaged where it is developed and managed where it is installed. Both projections come from the
+same contributions.
 
-| View | Layers |
+| Projection | Layers |
 |---|---|
 | As developed | Reference solutions are managed layers. The solutions being built share the unmanaged layer, and each project holds its own copy of its components. Copies of one component that disagree are reported, because an environment would hold only one |
 | As installed | Every solution is a managed layer, in import order |
@@ -95,7 +94,7 @@ among their siblings. An unmarked node is only the path to a marked one.
 - DO keep what cannot be merged. As Dataverse does, put form parts that cannot be merged on a tab of their own for
   someone to place, and report it
 - DO put a new sitemap element at the bottom of its container unless the difference places it
-- DO compute the contribution of an unmanaged solution, whose source holds the whole component, as the difference
+- DO compute the contribution of an unmanaged solution, whose source files hold the whole component, as the difference
   from what lies beneath it
 
 Applying a difference and computing one are exact inverses, and both match Dataverse: the computed difference of a
@@ -139,7 +138,7 @@ Solutions reach the layers in two ways, and the layers are the same in both.
 For an environment the kernel keeps the state the next operation needs: for each installed solution its version, its
 layers and the content it was installed from. With it, an import processes only the components that changed since the
 last one, as Dataverse does; an upgrade knows what to remove; an uninstall restores what lies beneath. The state is a
-value that can be saved and loaded, and the host keeps it.
+value that can be saved and loaded, and the process host keeps it.
 
 An environment changes only through solution operations, which is what makes system metadata enforced
 ([layer scopes](#layer-scopes)).
@@ -161,7 +160,7 @@ result.
   A part is enforced, open to a group, or open to each person
 - DO ignore and report a difference that touches an enforced part
 - DO scope presentation only: the layout of a form, the columns, order and filter of a view, navigation, the
-  arrangement of commands, formatting. Schema, security and behavior are system metadata
+  arrangement of commands, formatting. The data model, security and behavior are system metadata
 - DO let a person keep several variants of a component, choose the active one, and reset by removing the layer
 - DO NOT put a scoped layer into a solution. It is data, stored by a data service with the person or group it belongs
   to
@@ -171,11 +170,11 @@ result.
 ## Effective metadata
 
 The effective metadata is the result of resolving every stack: what an environment with these solutions would report.
-Every consumer reads this view, and none combines copies of a component its own way.
+Every consumer reads this result, and none combines copies of a component its own way.
 
 | Property | Meaning |
 |---|---|
-| For a context | The system result is shared by everyone. A request names who is asking and in which application, and gets that result with the scoped layers that apply and without what that person may not see. The shared result is computed once; a context adds only its own differences |
+| For a context | The system result is shared by everyone. A request names who is asking and in which app, and gets that result with the scoped layers that apply and without what that person may not see. The shared result is computed once; a context adds only its own differences |
 | Read-only | Changes go through operations on a solution |
 | Versioned | A reader sees one version, never a mixture. A version is cheap to keep while someone still reads it |
 | Explained | Every value can say which solution and layer it comes from, and what lies beneath it |
@@ -190,9 +189,9 @@ Every consumer reads this view, and none combines copies of a component its own 
 A component depends on another when it refers to it. References are members of the model, so the graph is built from
 the effective metadata and kept up to date with it. Dependency kinds follow Dataverse's.
 
-| Component | Depends on |
+| Component type | Depends on |
 |---|---|
-| Form control | A column |
+| Control binding | A column |
 | View | The columns it shows and filters by |
 | Relationship | Both tables |
 | Sitemap entry | A table |
@@ -208,7 +207,7 @@ dependencies recorded in its manifest.
 
 ### References from outside a solution
 
-Documents outside a solution refer to components. An acceptance test names an app, a tab or a field. A script or a
+Documents outside a solution refer to components. An acceptance test names an app, a tab or a column. A script or a
 plug-in names a table and its columns. A business model names the components that implement a process. A reference
 provider reports each as a document, a position and a component identity, and the kernel resolves it against the
 effective metadata.
@@ -230,7 +229,7 @@ effective metadata.
 
 ## Changes
 
-A change is anything that alters a contribution: an edited file, a document changed in an editor, an operation, a
+A change is anything that alters a contribution: an edited file, a document changed in an editor, a model operation, a
 solution installed or removed, a refreshed capture. It produces a new version of the effective metadata and a change
 set: the components added, changed or removed, and for a changed component what changed in it. Only the stacks the
 change touches are resolved again, only the edges of those components are rebuilt, and only the rules that read them
@@ -242,7 +241,7 @@ The change set is the kernel's change feed.
 |---|---|
 | Language server | Refreshed diagnostics |
 | Metadata API | A new version stamp and the answer to "what changed since" |
-| Data service | Schema changes |
+| Data service | Database schema changes |
 
 The feed follows Dataverse's metadata change tracking: a client presents the version it has and receives what was
 added or changed and the identifiers of what was deleted. A client written against Dataverse's refresh works
@@ -250,14 +249,14 @@ unchanged.
 
 ### Version publication
 
-- DO publish whole versions only. An edit that spans several files, an operation or a branch switch is one version
+- DO publish whole versions only. An edit that spans several files, a model operation or a branch switch is one version
 - DO show a reader one version, never a mixture of two
-- DO keep the last readable state of a component whose source became unreadable, and report the diagnostic
+- DO keep the last readable state of a component whose source file became unreadable, and report the diagnostic
 - DO NOT publish a version for a change that leaves the model equal, such as a rewritten file with the same content
 
-Test: after any sequence of changes that leaves every source readable, the incremental state equals a fresh load of
-the final sources. A source that became unreadable keeps its last readable state, which a fresh load cannot have;
-that case has a test of its own.
+Test: after any sequence of changes that leaves every source file readable, the incremental state equals a fresh load of
+the final source files. A source file that became unreadable keeps its last readable state, which a fresh load cannot
+have; that case has a test of its own.
 
 ### State comparison
 
@@ -272,7 +271,7 @@ not lines of text.
 | Use | States compared |
 |---|---|
 | Review | The base and the head of a pull request |
-| Drift | The source and an environment |
+| Drift | The source files and an environment |
 | Upgrade preview | The installed version of a solution and the next one |
 | Delta delivery | The state to deliver and the state of the target environment |
 
@@ -285,38 +284,38 @@ An import costs time in proportion to the size of the solution. A development en
 - DO record what was delivered to each environment, so that the next comparison needs no capture
 - DO compare that record with the environment before a delivery and report drift
 - CONSIDER delta delivery for development environments only. A release ships whole solution versions
-- CONSIDER changing a definition in a development environment directly through its API where an import is too slow
+- CONSIDER changing metadata in a development environment directly through its API where an import is too slow
 - DO state how Dataverse treats a partial solution as a row of [conformance.md](conformance.md) before delta delivery
   depends on it, and record a fixture for it
 
-## Operations and writing back
+## Model operations and writing back
 
-An operation is a named change to the model: create a table, add a column, place a control on a form, add a table to
-an app. It is the same whether invoked from a library call, a command or a language server.
+A model operation is a named change to the model: create a table, add a column, place a control on a form, add a table
+to an app. It is the same whether invoked from a library call, a command or a language server.
 
-- DO describe an operation as data: the component types it applies to, its parameters and what it produces. A command
-  line or an editor then lists what can be done without code for each type, and declared types get the generic
+- DO describe a model operation as data: the component types it applies to, its parameters and what it produces. A
+  command line or an editor then lists what can be done without code for each type, and declared types get the generic
   operations
-- DO aim an operation at one solution being built in the workspace, never at a reference solution
+- DO aim a model operation at one solution being built in the workspace, never at a reference solution
 - DO extend an inherited component the way Dataverse exports it from an unmanaged solution: a table another solution
   owns appears in the target as a shell with only the target's own columns, and a changed form appears in full
 - DO NOT copy the effective component into the target
-- DO apply an operation to the model and validate the result in the same workspace before writing
+- DO apply a model operation to the model and validate the result in the same workspace before writing
 - DO touch only the files the change requires
 - DO refuse a write when a file changed underneath since it was read
 - DO require the caller to name the solution to write when a workspace holds several
 - DO write a solution from its own contributions, never from the effective state
 
-## Hosts
+## Process hosts
 
-The kernel has no process of its own. Four protocol packages turn it into something a host can expose; none contains
+The kernel has no process of its own. Four API packages turn it into something a process host can expose; none contains
 a transport.
 
 ### Language features
 
 A language server gives an editor or a coding agent feedback while files change, and a way to change the model without
-knowing its file layout. It is the first host of the path from a change to its consequences, and it holds that path to
-its budget.
+knowing its file layout. It is the first process host of the path from a change to its consequences, and it holds that
+path to its budget.
 
 | Feature | Behavior |
 |---|---|
@@ -325,7 +324,7 @@ its budget.
 | Completion | Where a reference is expected: tables, columns, relationships, choices and their values, forms and views, control types |
 | Navigation | From a reference to its definition and from a component to everything that uses it, across solutions and into reference solutions |
 | Hover | The effective value and the layer it comes from |
-| Operations | Offered as actions where they apply; return edits for the client to apply |
+| Model operations | Offered as actions where they apply; return edits for the client to apply |
 | Rename | Follows the dependency graph |
 
 ### Metadata API
@@ -335,8 +334,8 @@ a response; a local process, a service or a browser worker supplies the transpor
 
 | Area | Content |
 |---|---|
-| Definitions | `EntityDefinitions` with attributes, keys and relationships, `RelationshipDefinitions`, `GlobalOptionSetDefinitions`, with Dataverse's property names, derived types and query options |
-| Component rows | The tables whose records are solution components, such as `systemform`, `savedquery`, `appmodule`, `sitemap`, `webresource`, with the columns clients read |
+| Metadata | `EntityDefinitions` with attributes, keys and relationships, `RelationshipDefinitions`, `GlobalOptionSetDefinitions`, with Dataverse's property names, derived types and query options |
+| Component rows | The rows of the tables whose records are solution components, such as `systemform`, `savedquery`, `appmodule`, `sitemap`, `webresource`, with the columns clients read. The data API serves them, projected from the effective metadata |
 | Versions | A metadata version stamp on every answer, and "what changed since" |
 
 ### Solution messages
@@ -352,9 +351,9 @@ state:
 - publish
 - the dependency queries
 
-A message is a name, its parameters and its response, independent of the wire. A host binds the messages to whatever
-its clients speak. Dataverse offers each of these messages through its SOAP organization service and through its Web
-API, and its own .NET client uses the former, so a host that wants existing tools to work needs both.
+A message is a name, its parameters and its response, independent of the wire. A process host binds the messages to
+whatever its clients speak. Dataverse offers each of these messages through its SOAP organization service and through
+its Web API, and its own .NET client uses the former, so a process host that wants existing tools to work needs both.
 
 - DO return results in Dataverse's shapes: an import job with a result for every component, the rows of solutions and
   solution components, and the history of operations
@@ -366,33 +365,33 @@ API, and its own .NET client uses the former, so a host that wants existing tool
 
 With the metadata API, this is what a local stand-in for an environment needs from the kernel: a process that takes a
 solution the way an environment does and reports the resulting metadata. A data API over a database provisioned from
-the change feed completes it for tests. The process, its wire protocols, sign-in and the database are runtime
-services, outside this repository.
+the change feed completes it for tests. The process, its wire protocols, sign-in and the database belong to
+the backend, outside this repository.
 
 ### Application contract
 
-The package produces a description of one application for one context, for any surface to present
+The package produces a description of one app for one context, for any surface to present
 ([applications](architecture.md#applications)).
 
 | Consumer | Receives |
 |---|---|
-| Graphical front end | The contract with layout, served through the metadata API |
-| Conversation or agent | Tables as resources, views as queries, forms as the fields an operation takes, and commands as tools, each with a schema derived from the metadata. An agent works in an application as a person does, without a browser |
-| Any other client | The same definitions through the metadata API, so a front end written from scratch gets the same application |
+| Graphical front end | The contract with layout, served through the metadata API and the data API |
+| Conversation or agent | Tables as resources, views as queries, forms as the columns a create or an update takes, and commands as tools, each with a JSON schema derived from the metadata. An agent works in an app as a person does, without a browser |
+| Any other client | The same metadata through the metadata API and the data API, so a front end written from scratch gets the same app |
 
-A server that agents connect to, the data API and the runtime that enforces the rules are runtime services. They read
-the same contract, so a rule cannot hold on one surface and not on another.
+A server that agents connect to, the data API and the code that enforces the rules belong to the backend. They read the
+same contract, so a rule cannot hold on one surface and not on another.
 
 ### Command line and build
 
-A command line loads a workspace, runs operations and rules, and prints diagnostics. A build does the same for one
+A command line loads a workspace, runs model operations and rules, and prints diagnostics. A build does the same for one
 project and its dependencies, and is the adapter that knows how project and package references resolve. Both are in
 other repositories.
 
 ## Snapshots
 
-Parsing source formats is the slowest step and is not needed to answer a query. A snapshot stores effective metadata,
-or the contributions of one solution, in a form that loads without a parser for the source format.
+Parsing source files is the slowest step and is not needed to answer a query. A snapshot stores effective metadata, or
+the contributions of one solution, in a form that loads without a parser for the format it was read from.
 
 - DO store components independently and address them by content, so that unchanged components are shared between
   versions and cached indefinitely
@@ -408,7 +407,7 @@ or the contributions of one solution, in a form that loads without a parser for 
 ## Behavior notes
 
 Claims about Dataverse that the design relies on. [conformance.md](conformance.md) lists each behavior with its
-source (documented, observed or assumed) and where the code stands on it.
+evidence (documented, observed or assumed) and where the code stands on it.
 
 - DO build on an assumed behavior and say that it is assumed
 - DO record a fixture from an environment for it, in both directions where a difference is involved. Where the fixture
@@ -424,7 +423,7 @@ Not documented and not assumed.
 
 ### Resolution by component type
 
-| Component | Resolution |
+| Component type | Resolution |
 |---|---|
 | Table, column, relationship | Top wins |
 | Choice | Options of all layers combined |

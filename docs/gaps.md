@@ -34,10 +34,10 @@ conformance table, one behavior to a row; a row here points to it and does not r
 | G202 | The solution zip is a format | `Packaging` runs the SolutionPackager tool. No reader of its own |
 | G203 | The platform's own solutions come in as reference packages | Hard-coded lists of system tables and columns |
 | G204 | A live environment is a source | None |
-| G205 | A consumer that asks what the system amounts to reads one effective metadata. An export still writes what the named solution owns | No shared effective view. Validation combines the copies of a table through an internal provider, the component lists keep the copy loaded last, and `SolutionLayerManager.Resolve` has no caller |
+| G205 | A consumer that asks what the system amounts to reads one effective metadata. An export still writes what the named solution owns | No shared effective metadata. Validation combines the copies of a table through an internal provider, the component lists keep the copy loaded last, and `SolutionLayerManager.Resolve` has no caller |
 | G206 | Effective metadata is read-only, versioned, explains where a value comes from and says what it covers | None of the four |
-| G207 | References between components form a graph, and a rule reports what does not resolve | No reference is extracted. A form control bound to a column that does not exist passes validation |
-| G208 | A declared component type is read from its definition and its records are checked against it | Files of such types pass validation and are written back as text |
+| G207 | References between components form a graph, and a rule reports what does not resolve | No reference is extracted. A control binding to a column that does not exist passes validation |
+| G208 | A declared component type is read from its type definition and its records are checked against it | Files of such types pass validation and are written back as text |
 | G209 | Layers, resolution and merge as Dataverse has them | [conformance](conformance.md): layers, resolution by component type, form and sitemap differences |
 | G210 | Behavior is established by fixtures recorded from an environment | No conformance row names a fixture |
 
@@ -55,11 +55,11 @@ conformance table, one behavior to a row; a row here points to it and does not r
 
 | Id | Design | Code |
 |---|---|---|
-| G401 | Operations for the components an application consists of | `Add*` and `Remove*` on the workspace and a few helpers. None for forms, views, apps, sitemaps, roles or plug-in steps |
+| G401 | Model operations for the components an application consists of | `Add*` and `Remove*` on the workspace and a few helpers. None for forms, views, apps, sitemaps, roles or plug-in steps |
 | G402 | C# and TypeScript types generated from the effective metadata | None |
 | G403 | Metadata API package | None. The table, column and relationship models have no metadata identifier, object type code, alternate keys or managed properties |
 | G404 | Solution messages: import and uninstall of a packed solution | None |
-| G405 | The metadata API serves what a front end reads: the app with its sitemap, forms, saved queries, control manifests, commands | None. `layoutjson`, which the client reads, is not produced from `layoutxml` |
+| G405 | The data API serves what a front end reads as rows of their tables, projected from the effective metadata: the app with its sitemap, forms, saved queries, control manifests, commands | None. `layoutjson`, which the client reads, is not produced from `layoutxml` |
 
 ## 5. Solution lifecycle
 
@@ -97,7 +97,7 @@ conformance table, one behavior to a row; a row here points to it and does not r
 
 | Id | Design | Code |
 |---|---|---|
-| G901 | A second format and a second runtime are added without a change to core | Blocked by G101 to G104 |
+| G901 | A second format and a runtime profile for a second runtime are added without a change to core | Blocked by G101 to G104 |
 
 ## SolutionPackager format
 
@@ -114,5 +114,5 @@ Defects in reading and writing that belong to no milestone.
 
 | Id | Design | Code |
 |---|---|---|
-| G001 | Layering, banned dependencies and duplication are checked by the build ([code rules](code-rules.md)) | The Query package has a banned symbol list. No layering check, no duplication check, no architecture test |
+| G001 | Tiers, banned dependencies and duplication are checked by the build ([code rules](code-rules.md)) | The Query package has a banned symbol list. No tier check, no duplication check, no architecture test |
 | G002 | The public API is recorded and a change to it is visible in review | Recorded for the Query package only |

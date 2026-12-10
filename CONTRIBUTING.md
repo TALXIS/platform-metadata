@@ -28,12 +28,13 @@ src/
   TALXIS.Platform.Metadata/           — Core metadata model (netstandard2.0)
 docs/
   direction.md                        — Why this exists, what it owns, how a change is judged
-  architecture.md                     — The parts, component types, formats, sources, the workspace
-  runtime-architecture.md             — Layers, effective metadata, dependencies, changes, hosts
+  architecture.md                     — The tiers, component types, formats, sources, the workspace
+  effective-metadata.md               — Layers, effective metadata, dependencies, changes, process hosts
   code-rules.md                       — The rules the code follows and the checks that enforce them
   roadmap.md                          — Milestones in order, and the budgets
   conformance.md                      — Dataverse behavior, row by row: proven, built, differs, absent, open
   gaps.md                             — What the design asks for and the code does not do, by milestone
+  glossary.md                         — The terms of these documents, one meaning each
   usage.md                            — Examples of the current API
 tests/
   TALXIS.Platform.Metadata.Tests/     — Unit and roundtrip tests
@@ -50,8 +51,8 @@ The metadata model must depend only on `System.*` namespaces. No Dataverse SDK, 
 Consumers bring their own I/O.
 
 ### netstandard2.0
-The library must target netstandard2.0 for maximum consumer compatibility (MSBuild tasks, template scripts, CLI, runtime
-services).
+The library must target netstandard2.0 for maximum consumer compatibility (MSBuild tasks, template scripts, CLI, the
+backend).
 
 ### Component types are extensible
 New component types should be addable without modifying existing code. See "Component types" in

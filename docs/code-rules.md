@@ -20,25 +20,25 @@ it sees and the errors it gets more reliably than a document.
 | Strength | Kind | Mechanism |
 |---|---|---|
 | 1 | Structure | What the compiler cannot reach cannot be misused: project references, visibility, and collaborators that are passed in |
-| 2 | Analyzers | Build errors with a code: banned symbols for each layer, the public API files, the platform's analyzers, and this repository's own analyzers for rules nothing else can express |
+| 2 | Analyzers | Build errors with a code: banned symbols for each tier, the public API files, the platform's analyzers, and this repository's own analyzers for rules nothing else can express |
 | 3 | Conformance tests | One suite for each principle, written once against the registries. Whatever is registered is tested: a new component type, format, source or rule is covered the moment it exists |
 | 4 | Ratchets | For a measure that cannot be zero yet, a checked-in baseline that may only go down |
 
-## Layering
+## Tiers
 
-The layers and what each may know are in [architecture.md](architecture.md#structure).
+The tiers and what each may know are in [architecture.md](architecture.md#structure).
 
 | Rule | Check |
 |---|---|
-| A package references only packages in the layers below it. | Project references; a build check on the reference graph. |
+| A package references only packages in the tiers below it. | Project references; a build check on the reference graph. |
 | Core has no dependencies. | A build check: no package reference that reaches a consumer. |
 | Core touches no files, network, console, environment, clock or random source, and no XML. | Banned symbols for core. |
 | Core is safe for trimming and ahead-of-time compilation. | The trimming and ahead-of-time analyzers, as errors. |
-| A Dataverse type code, system table or system column appears only in the Dataverse binding and in formats of Dataverse solutions. | An analyzer. |
+| A Dataverse type code, system table or system column appears only in the Dataverse runtime profile and in formats of Dataverse solutions. | An analyzer. |
 | A file path, file name, folder layout or element name of a format appears only in that format's package. | Banned symbols outside format packages; an analyzer for path parameters in public APIs. |
 | Files are read and written only through a file set. | Banned symbols: the file system types are available to one class. |
 | Production assemblies do not see each other's internals. What one package needs from another is public contract, the same contract an extension gets. | A test over `InternalsVisibleTo`. |
-| The kernel does not reference the neighboring libraries, a host, a transport, MSBuild or a command line library. | The reference graph check; banned namespaces. |
+| The kernel does not reference the neighboring libraries, a process host, a transport, MSBuild or a command line library. | The reference graph check; banned namespaces. |
 | Nothing is static and mutable. Registries, rule sets, file sets and clocks are passed in. | An analyzer for static state. |
 
 ## Single ownership
@@ -46,15 +46,15 @@ The layers and what each may know are in [architecture.md](architecture.md#struc
 Duplication is the main defect in this code. An agent that cannot find the existing helper writes a new one, and the
 two then drift.
 
-- DO give every piece of knowledge one owner, the lowest layer that may know it: a rule of the solution framework, a
+- DO give every piece of knowledge one owner, the lowest tier that may know it: a rule of the solution framework, a
   fact about Dataverse, a detail of a file layout, a helper
 - DO ban a low-level API that invites a second implementation everywhere but in its one home, and name the home in the
   error. This covers reading files, loading XML, comparing names and keys, normalizing identifiers, resolving labels,
   and detecting line endings and encodings
 - DO NOT clone code. Bodies of code that are the same once names and literals are ignored fail the build within a
   package and the checks across packages
-- DO NOT add a member for each component type. Behavior that depends on the type is reached through its definition or
-  its registry entry; a `switch` or a chain of type tests over component types outside a format package is an error
+- DO NOT add a member for each component type. Behavior that depends on the type is reached through its type definition
+  or its registry entry; a `switch` or a chain of type tests over component types outside a format package is an error
 - DO NOT keep dead code or compatibility shims. An unused member is an error, and code that nothing calls is deleted
 - DO share fixtures and builders between tests. A test states what is particular to it
 
@@ -69,11 +69,11 @@ The same holds across repositories.
 
 | Principle | What it means here | Check |
 |---|---|---|
-| Single responsibility | A package has one layer. A class does one thing for one component type: it reads, or writes, or checks. Each type has one folder in each package, with the same name everywhere. | Limits on the size, complexity and coupling of a type and a method; namespace matches folder. |
-| Open for extension, closed for change | Adding a component type, a rule, a format, a source or a runtime adds files and changes none outside its own folder. | No per-type branching (above); the conformance suites pick up what is registered; a test registers a type the kernel has never seen and runs the suites on it. |
+| Single responsibility | A package has one tier. A class does one thing for one component type: it reads, or writes, or checks. Each type has one folder in each package, with the same name everywhere. | Limits on the size, complexity and coupling of a type and a method; namespace matches folder. |
+| Open for extension, closed for change | Adding a component type, a rule, a format, a source or a runtime profile adds files and changes none outside its own folder. | No per-type branching (above); the conformance suites pick up what is registered; a test registers a type the kernel has never seen and runs the suites on it. |
 | Substitution | Every component type, format and source passes the same conformance suite. No caller asks which kind it has. | The conformance suites; an analyzer for type tests on model classes outside their own folder. |
-| Interface segregation | Contracts are small. What only some types have, such as merging or parts, is a separate interface. A rule receives a read-only view of what it declared, not the workspace. | The public API files; the rule entry point offers nothing else. |
-| Dependency inversion | Core defines the contracts; formats, sources and bindings implement them. Collaborators are passed in, never created or looked up. | The reference graph; the static state analyzer; banned ambient APIs. |
+| Interface segregation | Contracts are small. What only some types have, such as merging or parts, is a separate interface. A rule receives read-only access to what it declared, not the workspace. | The public API files; the rule entry point offers nothing else. |
+| Dependency inversion | Core defines the contracts; formats, sources and runtime profiles implement them. Collaborators are passed in, never created or looked up. | The reference graph; the static state analyzer; banned ambient APIs. |
 
 ## Layout
 

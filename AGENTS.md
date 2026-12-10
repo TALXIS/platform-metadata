@@ -7,11 +7,12 @@ Instructions for every agent and session in this repository.
 | Order | Document | Content |
 |---|---|---|
 | 1 | [docs/direction.md](docs/direction.md) | Purpose, ownership, principles, review checklist. Takes precedence over an issue, a pull request description or another document |
-| 2 | [docs/architecture.md](docs/architecture.md), [docs/runtime-architecture.md](docs/runtime-architecture.md) | Intended design |
-| 3 | [docs/code-rules.md](docs/code-rules.md) | Code rules and the checks that enforce them |
-| 4 | [docs/roadmap.md](docs/roadmap.md) | Milestones in order, budgets |
-| 5 | [docs/conformance.md](docs/conformance.md), [docs/gaps.md](docs/gaps.md) | Where the code stands against Dataverse and against the design |
-| 6 | [docs/usage.md](docs/usage.md), [docs/data-migration.md](docs/data-migration.md), [docs/query.md](docs/query.md) | How to use the packages as they are |
+| 2 | [docs/glossary.md](docs/glossary.md) | One term for each concept, shared with the backend and the frontend |
+| 3 | [docs/architecture.md](docs/architecture.md), [docs/effective-metadata.md](docs/effective-metadata.md) | Intended design |
+| 4 | [docs/code-rules.md](docs/code-rules.md) | Code rules and the checks that enforce them |
+| 5 | [docs/roadmap.md](docs/roadmap.md) | Milestones in order, budgets |
+| 6 | [docs/conformance.md](docs/conformance.md), [docs/gaps.md](docs/gaps.md) | Where the code stands against Dataverse and against the design |
+| 7 | [docs/usage.md](docs/usage.md), [docs/data-migration.md](docs/data-migration.md), [docs/query.md](docs/query.md) | How to use the packages as they are |
 
 The first four describe the intended design and carry no status. Conformance and gaps say where the code stands
 against it. The usage and package pages document the API as it is. What is in progress is in the issue tracker.

@@ -27,7 +27,7 @@ Exit criteria:
 - read, discard the original documents, write, read again gives equal models, for every built-in type
 - a component created in memory is written, and a changed one touches only its own files
 - an unchanged solution is written back without a changed byte
-- no type code, path or Dataverse fact appears outside the binding and the format packages
+- no type code, path or Dataverse fact appears outside the runtime profile and the format packages
 
 ## 2. Whole-system workspace
 
@@ -39,11 +39,11 @@ Scope:
 - the dependency closure from project and package references, resolved by the build's restore
 - the solution zip as a format, so that a packaged solution can be read
 - reference packages for solutions that are not built here, including the platform's own
-- a live environment as a source: for a system that has no source, and to produce reference packages
+- a live environment as a source: for a system that has no source files, and to produce reference packages
 - layers in import order, one stack for each component at Dataverse's granularity, top-wins and merge of differences
 - the effective metadata: read-only, versioned, explained and covered
 - the dependency graph between components and between solutions, and rules that report what does not resolve
-- declared component types, with definitions taken from the whole closure
+- declared component types, with type definitions taken from the whole closure
 
 Exit criteria, offline except where an environment is the source:
 
@@ -52,14 +52,14 @@ Exit criteria, offline except where an environment is the source:
 - a reference that resolves to nothing is an error, and one that cannot be decided is reported as incomplete coverage
 - the effective table has the columns of every solution that adds one
 - forms, sitemaps, apps and ribbons resolve as fixtures recorded from an environment say they do
-- a solution loaded from an environment and the same solution loaded from its source agree on everything the source
-  states
-- a declared type whose definition comes from a dependency is read, checked against its definition and written
-- a system captured from an environment is checked by the same rules as one loaded from source
+- a solution loaded from an environment and the same solution loaded from its source files agree on everything the
+  source files state
+- a declared type whose type definition comes from a dependency is read, checked against its type definition and written
+- a system captured from an environment is checked by the same rules as one loaded from source files
 
 ## 3. Feedback on edit
 
-A language server over the kernel. It is the first host of the path from a change to its consequences, and the
+A language server over the kernel. It is the first process host of the path from a change to its consequences, and the
 milestone at which that path has to meet its budget. Proves principles 9 and 11.
 
 Scope:
@@ -68,7 +68,7 @@ Scope:
 - version publication: whole versions, and the last readable state kept
 - comparison of any two states, and delivery of the difference to a development environment
 - the language features package: documents, diagnostics, completion, navigation, hover
-- operations described as data, offered as actions that return edits
+- model operations described as data, offered as actions that return edits
 - an editor extension, in its own repository, that starts the language server when it finds a solution manifest
 
 Exit criteria:
@@ -77,11 +77,11 @@ Exit criteria:
   budget
 - a broken reference is reported where it is written, with a range
 - completion offers the tables and columns of the whole workspace, dependencies included
-- an operation offered by the server changes the model and returns edits that touch only the files it must
+- a model operation offered by the server changes the model and returns edits that touch only the files it must
 - a coding agent gets the same diagnostics after each edit that an editor does
 - after any sequence of edits that leaves every file readable, the incremental state equals a fresh load of the final
   files
-- an operation that writes several files produces one version
+- a model operation that writes several files produces one version
 - an unreadable file leaves the previous state in place and reports a diagnostic
 - a change to one component reaches a development environment as an import of that component alone
 
@@ -91,24 +91,25 @@ An application is built or changed, checked, run and clicked through on one mach
 
 Scope:
 
-- operations for the components an application usually consists of, invoked through the command line
+- model operations for the components an application usually consists of, invoked through the command line
 - code generation for C# and TypeScript from the effective metadata
 - the metadata API package, served by the local process of the backend
 - the first solution messages: import and uninstall of a packed solution into that process
-- a front end that renders from the metadata API, with sample data behind the data API
+- a front end that renders from the metadata API and from the data API, which serves sample data and the forms and views
+  projected from the effective metadata
 
 Exit criteria, in a container with no network. Criteria 4 to 7 are met together with milestones 1 and 2 of
-the backend, which supplies the process and the data API; the kernel's part is the packages they use.
+the backend, which supplies the process and the data API; the kernel supplies the packages they use.
 
 1. an agent learns from the command line alone what it can build and how
 2. it creates a solution with a table, columns, a relationship, a form, a view, an app with a sitemap entry, a
-   security role and a plug-in step, each as an operation on the model, in one process
+   security role and a plug-in step, each as a model operation, in one process
 3. validation reports every reference that does not resolve, with a code, the component and a position, in a
    machine-readable form
-4. a local process answers the metadata API from the workspace and a front end renders the app from it, with no front
-   end parsing solution files itself
-5. a changed column label in source shows through the API within the budget, without a restart
-6. an acceptance test clicks through the app, and the same test passes against Dataverse; a step that names a field
+4. a local process answers the metadata API and the data API from the workspace and a front end renders the app from
+   them, with no front end parsing solution files itself
+5. a changed column label in a source file shows through the API within the budget, without a restart
+6. an acceptance test clicks through the app, and the same test passes against Dataverse; a step that names a column
    that does not exist is reported before the test runs
 7. a packed solution is imported into the local process through Dataverse's import message and uninstalled again, and
    the metadata API reports the result each time
@@ -152,7 +153,7 @@ Scope:
 Exit criteria:
 
 - a client written against Dataverse's metadata refresh works against the kernel unchanged
-- a consumer of the change feed can derive every schema change between two versions
+- a consumer of the change feed can derive every database schema change between two versions
 - the kernel answers the metadata API in a browser, within the budgets
 
 ## 7. Application contract
@@ -198,7 +199,7 @@ Proves principles 1 and 5 in full.
 Scope:
 
 - a second on-disk format as a format package
-- a binding for a second runtime
+- a runtime profile for a second runtime
 
 Exit criterion: each is added without a change to core.
 
@@ -219,16 +220,16 @@ components.
 | Import of a typical solution into a local environment | under 1 s |
 | Dependencies of core | none |
 | Size of core | a few hundred kilobytes |
-| Browser build of core, the SolutionPackager format and the metadata API | trims with no warnings from this repository's code; under 3 MB compressed with the runtime; ready in under 1 s |
+| Browser build of core, the SolutionPackager format and the metadata API | trims with no warnings from this repository's code; under 3 MB compressed with the .NET runtime; ready in under 1 s |
 
 ## Related repositories
 
 | Repository | Role | Meets this repository at |
 |---|---|---|
-| [TALXIS/cli](https://github.com/TALXIS/cli) | commands, the language server process, starting the local environment | the library API and the protocol packages |
+| [TALXIS/cli](https://github.com/TALXIS/cli) | commands, the language server process, starting the local environment | the library API and the API packages |
 | [TALXIS/sdk](https://github.com/TALXIS/sdk) | MSBuild SDK: validation, packaging, resolving references | the library API; supplies the resolved graph |
 | [TALXIS/templates](https://github.com/TALXIS/templates) | templates, until scaffolding moves into this repository | operations, through the command line |
-| [TALXIS/backend](https://github.com/TALXIS/backend) | the local and self-hosted environment: wire protocols, the data service, storage | the protocol packages, the change feed, the query library |
+| [TALXIS/backend](https://github.com/TALXIS/backend) | the local and self-hosted environment: wire protocols, the data service, storage | the API packages, the change feed, the query library |
 | [TALXIS/base-controls](https://github.com/TALXIS/base-controls) | the frontend: shell, pages and controls that render an application from its metadata | the metadata API, through a back end; the application contract |
 | [TALXIS/agentbox](https://github.com/TALXIS/agentbox) | the container agents run in | ships the tools and their offline caches |
 | [TALXIS/lab](https://github.com/TALXIS/lab) | the end-to-end demonstration | its checkpoints are where the exit criteria of the milestones are shown to hold together |
