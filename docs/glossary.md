@@ -8,8 +8,8 @@ and of [TALXIS/base-controls](https://github.com/TALXIS/base-controls). One term
   used since 2020 (table, column, row, choice) are not used for these concepts
 - DO name code after the term. The column "In code" gives the identifier or its stem
 - DO add a term here before using a new word for a concept that already has one
-- DO run `node eng/check-terms.mjs` before a pull request. It reads the last two tables of this document and reports
-  every use that breaks them. The kernel's tests hold its public type names to the same tables
+- DO keep to the last two tables of this document. In the kernel, `dotnet build` enforces them: the analyzer in
+  `eng/Analyzers` reports a type name that breaks them (TXA001) and a word in a document that breaks them (TXA003)
 
 ## Solutions and metadata
 
@@ -125,8 +125,8 @@ row.
 
 ## Words never used alone
 
-Checked by `eng/check-terms.mjs` in prose and by the kernel's tests in public type names. A word is accepted only inside
-one of the phrases or identifiers listed. Plurals and possessives count.
+Checked by the kernel's analyzer in the documents and in type names. A word is accepted only inside one of the phrases
+or identifiers listed. Plurals and possessives count. A row with no identifiers holds for prose only.
 
 | Word | Allowed only as | In code, allowed only as |
 |---|---|---|

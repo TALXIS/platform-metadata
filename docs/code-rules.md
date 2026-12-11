@@ -81,10 +81,10 @@ The same holds across repositories.
   the concept, in its column "In code"
 - DO follow Dataverse's SDK and Web API where they name the concept: `EntityMetadata`, `AttributeMetadata`,
   `OptionSetMetadata`, `RootComponent`
-- DO NOT use a word of the table "Words never used alone" outside the identifiers that table allows.
-  `GlossaryNamingTests` checks the public type names. `GlossaryBaseline.txt` lists the names that broke the rule when
-  it was introduced, and only shrinks
-- DO keep the documents to the same terms. `eng/check-terms.mjs` checks them in continuous integration
+- DO NOT use a word of the table "Words never used alone" outside the identifiers that table allows. The analyzer in
+  `eng/Analyzers` reports it as TXA001. `eng/GlossaryBaseline.txt` lists the names that broke the rule when it was
+  introduced; it only shrinks, and TXA002 reports a line that no longer matches
+- DO keep the documents to the same terms. The same analyzer reports a document that breaks them as TXA003
 
 ## Layout
 
@@ -108,7 +108,8 @@ The same holds across repositories.
 
 - DO give every validation rule the kernel reports one descriptor: its code, title and default severity
 - DO keep a code unique and within its owner's range
-- DO keep the existing families: `TXM` for validation, `TXQ` for queries, `FLOW` for flows. Other repositories own
+- DO keep the existing families: `TXM` for validation, `TXQ` for queries, `FLOW` for flows, `TXA` for the analyzers of
+  this repository. Other repositories own
   `TXB` (the backend), `TXF` (the frontend) and `TXC` (the command line); none is issued here
 - DO give an extension a prefix of its own
 - DO take a code number when the pull request merges

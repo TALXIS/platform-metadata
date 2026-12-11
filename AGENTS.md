@@ -48,8 +48,7 @@ against it. The usage and package pages document the API as it is. What is in pr
 ```sh
 dotnet build
 dotnet test
-node eng/check-terms.mjs README.md AGENTS.md CONTRIBUTING.md docs --exclude 'docs/reference-*.md' --exclude docs/usage.md --exclude docs/data-migration.md --exclude docs/query.md
 ```
 
-Requires the .NET 10 SDK and Node.js. Continuous integration runs all three on every pull request. The last one checks
-that the documents use the terms of `docs/glossary.md`.
+Requires the .NET 10 SDK. Continuous integration runs both on every pull request. The build also holds type names and
+the documents to `docs/glossary.md` (TXA001 to TXA003).

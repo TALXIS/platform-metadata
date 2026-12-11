@@ -1,6 +1,0 @@
-# Public type names that broke docs/glossary.md when the check was introduced. Read by GlossaryNamingTests.
-# Remove a line when the type is renamed. Do not add lines: name a new type after the glossary.
-TALXIS.Platform.Metadata.ComponentDefinition: Definition
-TALXIS.Platform.Metadata.ComponentDefinitionRegistry: Definition
-TALXIS.Platform.Metadata.Solutions.ComponentSourceSnapshot: Snapshot
-TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor: Layer

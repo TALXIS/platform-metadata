@@ -25,7 +25,7 @@ conformance table, one behavior to a row; a row here points to it and does not r
 | G104 | A component instance is written from the model alone | The writer needs the original documents. A form, view, workflow, app or sitemap created in memory is not written. An attribute added to a loaded entity is dropped |
 | G105 | Only what changed is written | Every file is written on save |
 | G106 | The body of a form, sitemap, app or ribbon is a tree of parts with identities | An untyped tree of nodes. No identity and no address for a part |
-| G107 | Public type names follow the glossary: `ComponentTypeDefinition` and its registry, `ComponentTypeCode` in the Dataverse runtime profile, `ComponentContribution`, `MetadataDelta`, `Diagnostic` for every result of a check | `ComponentDefinition`, `ComponentDefinitionRegistry`, `ComponentSourceSnapshot` and `LayerComponentDescriptor` are in `GlossaryBaseline.txt`. The enum `ComponentType` holds component type codes. Checks return `ValidationResult`, `FlowDiagnostic` and `CmtFindings` beside `Diagnostic` |
+| G107 | Public type names follow the glossary: `ComponentTypeDefinition` and its registry, `ComponentTypeCode` in the Dataverse runtime profile, `ComponentContribution`, `MetadataDelta`, `Diagnostic` for every result of a check | `ComponentDefinition`, `ComponentDefinitionRegistry`, `ComponentSourceSnapshot` and `LayerComponentDescriptor` are in `eng/GlossaryBaseline.txt`. The enum `ComponentType` holds component type codes. Checks return `ValidationResult`, `FlowDiagnostic` and `CmtFindings` beside `Diagnostic` |
 
 ## 2. Whole-system workspace
 

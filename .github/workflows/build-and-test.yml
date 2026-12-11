@@ -20,5 +20,3 @@ jobs:
       - run: dotnet restore
       - run: dotnet build --configuration Release --no-restore
       - run: dotnet test --configuration Release --no-build
-      - name: Terms of the glossary in the documents
-        run: node eng/check-terms.mjs README.md AGENTS.md CONTRIBUTING.md docs --exclude 'docs/reference-*.md' --exclude docs/usage.md --exclude docs/data-migration.md --exclude docs/query.md
