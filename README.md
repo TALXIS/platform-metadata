@@ -2,7 +2,7 @@
 
 Business applications as metadata, understood on your own machine.
 
-A Dataverse solution is a set of declarative facts: tables, columns, forms, views, apps, roles, plug-in steps. This
+A Dataverse solution is a set of declarative facts: entities, attributes, forms, views, apps, roles, plug-in steps. This
 library reads those facts from source control, checks them and writes them back. It needs no environment, no sign-in
 and no network. It is the kernel shared by the [TALXIS CLI](https://github.com/TALXIS/cli), the
 [build SDK](https://github.com/TALXIS/sdk) and the
@@ -13,7 +13,7 @@ and no network. It is the kernel shared by the [TALXIS CLI](https://github.com/T
   [docs/gaps.md](docs/gaps.md#solutionpackager-format)
 - Small: the core package has no dependencies
 - Checkable: every problem is a diagnostic with a file, a line and a column
-- Open: MIT. Component types, rules and formats as extension points are where it is going
+- Open: MIT. Component types, validation rules and formats as extension points are where it is going
 
 Written for people who would rather read a diff than click through a portal, and for the coding agents that work
 beside them.
@@ -24,10 +24,10 @@ beside them.
 src/Solutions.Sales/
   Other/Solution.xml                  solution manifest, publisher, root components
   Other/Relationships/*.xml           relationships
-  Entities/acme_order/Entity.xml      table and its columns
+  Entities/acme_order/Entity.xml      entity and its attributes
   Entities/acme_order/FormXml/        forms
   Entities/acme_order/SavedQueries/   views, with their FetchXML checked
-  OptionSets/                         global choices
+  OptionSets/                         global option sets
   AppModules/, AppModuleSiteMaps/     apps and navigation
   Roles/                              security roles
   PluginAssemblies/, SdkMessageProcessingSteps/
@@ -62,7 +62,7 @@ foreach (var result in report.Results)
 }
 ```
 
-Load a solution, look at it, write it back. More examples, with several solutions and layers, are in
+Load a solution, look at it, write it back. More examples, with several solutions and solution layers, are in
 [docs/usage.md](docs/usage.md):
 
 ```csharp
@@ -70,7 +70,7 @@ using TALXIS.Platform.Metadata.Serialization.Xml;
 
 var workspace = new XmlWorkspaceReader().Load("src/Solutions.Sales");
 
-Console.WriteLine($"Tables: {workspace.Entities.Count}");
+Console.WriteLine($"Entities: {workspace.Entities.Count}");
 
 new XmlWorkspaceWriter().WriteSolution(workspace, workspace.Solutions[0].UniqueName, "artifacts/Solutions.Sales");
 ```
@@ -79,8 +79,8 @@ new XmlWorkspaceWriter().WriteSolution(workspace, workspace.Solutions[0].UniqueN
 
 | Area | Capability |
 | --- | --- |
-| Model | Typed tables, columns, relationships, choices, forms, views, apps, sitemaps, roles, plug-in registrations, workflows and flows |
-| Solutions | Manifests, publishers, root component instances, several solutions in one workspace, solution layers |
+| Model | Typed entities, attributes, relationships, option sets, forms, views, apps, sitemaps, roles, plug-in registrations, workflows and flows |
+| Solutions | Manifests, publishers, root components, several solutions in one workspace, solution layers |
 | Reading and writing | SolutionPackager folders, with unknown content preserved |
 | Validation | XML schemas, flow JSON, FetchXML in views, duplicate GUIDs, solution manifests, relationships |
 | Data packages | Configuration Migration packages: read, write, build from metadata, validate against metadata |
@@ -94,7 +94,7 @@ The same kernel, extended until a whole system can be understood and run without
 | Whole system in the workspace | The solutions being built and everything they depend on, layered as an environment would hold them |
 | Feedback on edit | A language server that reports what an edit broke within a second |
 | Local environment | Solutions imported, served and tested on one machine |
-| One application on every surface | The same rules for a front end, an API caller and an agent |
+| One application on every channel | The same business rules for a front end, an API caller and an agent |
 
 The design is in [docs/direction.md](docs/direction.md), [docs/architecture.md](docs/architecture.md) and
 [docs/effective-metadata.md](docs/effective-metadata.md). The order of work is in
@@ -105,7 +105,7 @@ differs from Dataverse in [docs/conformance.md](docs/conformance.md).
 
 | Package | Purpose |
 | --- | --- |
-| `TALXIS.Platform.Metadata` | The model: component instances, solutions, layers. No dependencies |
+| `TALXIS.Platform.Metadata` | The model: component instances, solutions, solution layers. No dependencies |
 | `TALXIS.Platform.Metadata.Serialization.Xml` | Reader and writer for SolutionPackager folders |
 | `TALXIS.Platform.Metadata.Validation` | XML schema and consistency checks |
 | `TALXIS.Platform.Metadata.DataMigration` | Configuration Migration packages; tooling only ([docs](docs/data-migration.md)) |

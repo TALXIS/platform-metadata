@@ -4,7 +4,7 @@ This document lists the milestones by which the [direction](direction.md) is rea
 principles it proves and its exit criteria. It also holds the budgets. It carries no dates and no status. What each
 milestone still lacks is in [gaps.md](gaps.md); work in flight is in the issue tracker.
 
-- DO reach every milestone through a thin slice first: one table, one form and one view through the whole path, then
+- DO reach every milestone through a thin slice first: one entity, one form and one view through the whole path, then
   wider
 
 Milestones 1 to 4 build on each other. Milestones 5 to 9 are ordered by what they depend on and can overlap.
@@ -19,7 +19,7 @@ Scope:
 - the workspace in core, with no path in it
 - readers and writers that work on file sets, with an in-memory implementation
 - writing a component instance from the model alone, and writing only what changed
-- one diagnostic model for readers and rules
+- one diagnostic model for readers and validation rules
 
 Exit criteria:
 
@@ -27,7 +27,7 @@ Exit criteria:
 - read, discard the original documents, write, read again gives equal models, for every built-in type
 - a component instance created in memory is written, and a changed one touches only its own files
 - an unchanged solution is written back without a changed byte
-- no type code, path or Dataverse fact appears outside the runtime profile and the format packages
+- no component type code, path or Dataverse fact appears outside the runtime profile and the format packages
 
 ## 2. Whole-system workspace
 
@@ -37,26 +37,27 @@ them. Proves principles 2, 3, 4 and 6.
 Scope:
 
 - the dependency closure from project and package references, resolved by the build's restore
-- the solution zip as a format, so that a packaged solution can be read
+- the solution zip as a format, so that a solution package can be read
 - reference packages for solutions that are not built here, including the platform's own
 - a live environment as a source: for a system that has no source files, and to produce reference packages
-- layers in import order, one stack for each component instance at Dataverse's granularity, top-wins and merge of
-  differences
+- solution layers in import order, one stack for each component instance at Dataverse's granularity, top-wins and
+  merge of differences
 - the effective metadata: read-only, versioned, explained and covered
-- the dependency graph between component instances and between solutions, and rules that report what does not resolve
+- the dependency graph between component instances and between solutions, and validation rules that report what does not
+  resolve
 - declared component types, with type definitions taken from the whole closure
 
 Exit criteria, offline except where an environment is the source:
 
 - loading one solution loads its transitive dependencies, once each, from projects and from the package cache
-- a solution that extends a platform table and another vendor's table validates with every reference resolved
+- a solution that extends a platform entity and another vendor's entity validates with every reference resolved
 - a reference that resolves to nothing is an error, and one that cannot be decided is reported as incomplete coverage
-- the effective table has the columns of every solution that adds one
+- the effective entity has the attributes of every solution that adds one
 - forms, sitemaps, apps and ribbons resolve as fixtures recorded from an environment say they do
 - a solution loaded from an environment and the same solution loaded from its source files agree on everything the
   source files state
 - a declared type whose type definition comes from a dependency is read, checked against its type definition and written
-- a system captured from an environment is checked by the same rules as one loaded from source files
+- a system captured from an environment is checked by the same validation rules as one loaded from source files
 
 ## 3. Feedback on edit
 
@@ -65,11 +66,11 @@ milestone at which that path has to meet its budget. Proves principles 9 and 11.
 
 Scope:
 
-- versions and change sets, with only the affected stacks, edges and rules recomputed
+- versions and metadata deltas, with only the affected stacks, edges and validation rules recomputed
 - version publication: whole versions, and the last readable state kept
 - comparison of any two states, and delivery of the difference to a development environment
 - the language features package: documents, diagnostics, completion, navigation, hover
-- model operations described as data, offered as actions that return edits
+- model operations described as data, offered where they apply, returning edits
 - an editor extension, in its own repository, that starts the language server when it finds a solution manifest
 
 Exit criteria:
@@ -77,7 +78,7 @@ Exit criteria:
 - an edit to a file, saved or not, refreshes its diagnostics and those of every file that depends on it within the
   budget
 - a broken reference is reported where it is written, with a range
-- completion offers the tables and columns of the whole workspace, dependencies included
+- completion offers the entities and attributes of the whole workspace, dependencies included
 - a model operation offered by the server changes the model and returns edits that touch only the files it must
 - a coding agent gets the same diagnostics after each edit that an editor does
 - after any sequence of edits that leaves every file readable, the incremental state equals a fresh load of the final
@@ -95,7 +96,7 @@ Scope:
 - model operations for the component instances an application usually consists of, invoked through the command line
 - code generation for C# and TypeScript from the effective metadata
 - the metadata API package, served by the local process of the backend
-- the first solution messages: import and uninstall of a packed solution into that process
+- the first solution messages: import and uninstall of a solution zip into that process
 - a front end that renders from the metadata API and from the data API, which serves sample data and the forms and views
   projected from the effective metadata
 
@@ -103,19 +104,19 @@ Exit criteria, in a container with no network. Criteria 4 to 7 are met together 
 the backend, which supplies the process and the data API; the kernel supplies the packages they use.
 
 1. an agent learns from the command line alone what it can build and how
-2. it creates a solution with a table, columns, a relationship, a form, a view, an app with a sitemap entry, a
+2. it creates a solution with an entity, attributes, a relationship, a form, a view, an app with a sitemap entry, a
    security role and a plug-in step, each as a model operation, in one process
 3. validation reports every reference that does not resolve, with a code, the component instance and a position, in a
    machine-readable form
 4. a local process answers the metadata API and the data API from the workspace and a front end renders the app from
    them, with no front end parsing solution files itself
-5. a changed column label in a source file shows through the API within the budget, without a restart
-6. an acceptance test clicks through the app, and the same test passes against Dataverse; a step that names a column
+5. a changed attribute label in a source file shows through the API within the budget, without a restart
+6. an acceptance test clicks through the app, and the same test passes against Dataverse; a step that names an attribute
    that does not exist is reported before the test runs
-7. a packed solution is imported into the local process through Dataverse's import message and uninstalled again, and
+7. a solution zip is imported into the local process through Dataverse's import message and uninstalled again, and
    the metadata API reports the result each time
 8. plug-in, script and custom application code in the workspace compiles against types generated from the workspace,
-   and a removed column fails that build
+   and a removed attribute fails that build
 9. given the repository of an existing system and the description of a defect, the agent finds the component instance,
    is told why it has the value it has and which solution sets it, sees what the fix would affect, makes the change and
    validates it
@@ -131,7 +132,7 @@ Scope:
 - the difference between two versions of a solution, so that an import processes only what changed
 - the full set of solution messages, with Dataverse's results and refusals, and export
 - deployment packages as a sequence of messages
-- a conformance suite of fixtures recorded from environments
+- Dataverse conformance fixtures recorded from environments
 
 Exit criteria:
 
@@ -147,7 +148,7 @@ Scope:
 
 - the change feed as a contract that a data service and a client cache can rely on
 - a live environment kept current through its change tracking
-- snapshots for fast start
+- metadata snapshots for fast start
 - the browser build answering the metadata API
 - what a local environment needs to be complete: a database provisioned from the change feed, behind a data API
 
@@ -170,28 +171,29 @@ Scope:
 
 Exit criteria:
 
-- a rule declared once refuses the same input from the graphical front end, from a call to the API and from an agent
+- a business rule declared once refuses the same input from the graphical front end, from a call to the API and from an
+  agent
 - an agent uses an application through its contract, without a browser, and can do there what a person can
 - a front end written against the API alone gets the same application
-- for an existing system, the kernel lists the logic that other surfaces will not have
+- for an existing system, the kernel lists the logic that other channels will not have
 
-## 8. System and personal metadata
+## 8. Deployed and personal metadata
 
 Proves principle 8.
 
 Scope:
 
-- layers with a scope above the solutions, for a group and for one person
-- what a scoped layer may change, declared in system metadata and enforced when layers are resolved
+- scoped layers above the solution layers, for a group and for one person
+- what a scoped layer may change, declared in deployed metadata and enforced in resolution
 - variants a person can switch between, and reset
-- effective metadata for a context
+- effective metadata for a resolution context
 
 Exit criteria:
 
 - a person's change to a form, a view, navigation or commands is seen by that person only
-- a part the system metadata enforces cannot be changed by a scoped layer, and the attempt is reported
+- a property or a part that deployed metadata enforces cannot be changed by a scoped layer, and the attempt is reported
 - a deployment that changes the component instance beneath keeps the personal change where it still applies
-- removing the layer restores what lies beneath, and resolving without scoped layers gives Dataverse's result
+- removing the scoped layer restores what lies beneath, and resolving without scoped layers gives Dataverse's result
 
 ## 9. Additional formats and runtimes
 
@@ -217,7 +219,7 @@ component instances.
 | Full validation of a large workspace, in a warm process | under 1 s |
 | One operation from a new process, written to disk | under 1 s |
 | Comparison of two states of a large workspace | under 1 s |
-| Cold load of a snapshot of a typical solution (about 200 component instances) | under 100 ms |
+| Cold load of a metadata snapshot of a typical solution (about 200 component instances) | under 100 ms |
 | Import of a typical solution into a local environment | under 1 s |
 | Dependencies of core | none |
 | Size of core | a few hundred kilobytes |
@@ -229,7 +231,7 @@ component instances.
 |---|---|---|
 | [TALXIS/cli](https://github.com/TALXIS/cli) | commands, the language server process, starting the local environment | the library API and the API packages |
 | [TALXIS/sdk](https://github.com/TALXIS/sdk) | MSBuild SDK: validation, packaging, resolving references | the library API; supplies the resolved graph |
-| [TALXIS/templates](https://github.com/TALXIS/templates) | templates, until scaffolding moves into this repository | operations, through the command line |
+| [TALXIS/templates](https://github.com/TALXIS/templates) | templates, until scaffolding moves into this repository | model operations, through the command line |
 | [TALXIS/backend](https://github.com/TALXIS/backend) | the local and self-hosted environment: wire protocols, the data service, storage | the API packages, the change feed, the query library |
 | [TALXIS/base-controls](https://github.com/TALXIS/base-controls) | the frontend: shell, pages and controls that render an application from its metadata | the metadata API, through a back end; the application contract |
 | [TALXIS/agentbox](https://github.com/TALXIS/agentbox) | the container agents run in | ships the tools and their offline caches |

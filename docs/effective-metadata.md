@@ -8,18 +8,18 @@ gives the reasons, and [architecture.md](architecture.md) describes the tiers an
 
 | Step | Done by |
 |---|---|
-| 1. The resolved graph of solutions | Sources, the build adapter |
+| 1. The resolved graph of solutions | Sources, the build integration |
 | 2. Contributions, one set for each solution | Formats |
-| 3. Layers, in import order | Core |
+| 3. Solution layers, in import order | Core |
 | 4. Effective metadata, version N | Core |
-| 5. The dependency graph and diagnostics | Core, rules |
+| 5. The dependency graph and diagnostics | Core, validation rules |
 
-A change produces version N+1 and a change set, and only what depends on it is recomputed.
+A change produces version N+1 and a metadata delta, and only what depends on it is recomputed.
 
 Each step is a pure function of the one before it. Nothing downstream reads files, and nothing upstream knows who is
 reading.
 
-## Layers
+## Solution layers
 
 The kernel reproduces Dataverse's layering
 ([solution layers](https://learn.microsoft.com/power-platform/alm/solution-layers-alm),
@@ -29,11 +29,11 @@ recorded from an environment then confirms or corrects it.
 
 ### Kinds and order
 
-| Position | Layer | Content |
+| Position | Solution layer | Content |
 |---|---|---|
 | Bottom | System layer | What the platform itself defines |
 | Middle | Managed layers | One for each managed solution, in the order the solutions were installed |
-| Top | Unmanaged layer | One layer, shared by every unmanaged solution |
+| Top | Unmanaged layer | One unmanaged layer, shared by every unmanaged solution |
 
 In a workspace the order comes from what would decide it in an environment:
 
@@ -51,38 +51,38 @@ a patch or a holding solution sits next to its parent. Other inputs are listed u
 The same solution is unmanaged where it is developed and managed where it is installed. Both projections come from the
 same contributions.
 
-| Projection | Layers |
+| Projection | Solution layers |
 |---|---|
-| As developed | Reference solutions are managed layers. The solutions being built share the unmanaged layer, and each project holds its own copy of its component instances. Copies of one component instance that disagree are reported, because an environment would hold only one |
+| As developed | Reference solutions are managed layers. The solutions being built share the unmanaged layer, and each solution project holds its own copy of its component instances. Copies of one component instance that disagree are reported, because an environment would hold only one |
 | As installed | Every solution is a managed layer, in import order |
 
 ### Component instance stacks
 
-Layering is per component instance, at Dataverse's granularity: a table, each of its columns, relationships and keys,
-and each of its forms and views have stacks of their own. A solution can include a table without its columns, or with
-only some of them, so the effective table is assembled: table-level properties from the table's stack, and every column,
-relationship, key, form and view from its own. A partial table in an upper layer never removes what a lower layer
-defined.
+Layering is per component instance, at Dataverse's granularity: an entity, each of its attributes, relationships and
+alternate keys, and each of its forms and views have stacks of their own. A solution can include an entity without its
+attributes, or with only some of them, so the effective entity is assembled: entity-level properties from the entity's
+stack, and every attribute, relationship, alternate key, form and view from its own. A partial entity in an upper
+solution layer never removes what a lower solution layer defined.
 
 ### Resolution
 
-| Rule | Applies to | Meaning |
+| Merge behavior | Applies to | Meaning |
 |---|---|---|
-| Top wins | Most component types | The effective component instance is the one in the topmost layer that has it |
-| Merge | The types Dataverse merges: forms, sitemaps, apps, ribbons | The layers are combined |
-| Combined options | Choices | Every option a managed solution defines is available; uninstalling a solution returns the options to what they were |
-| Role rule | Security roles | A custom role is replaced, a predefined role is merged |
+| Top wins | Most component types | The effective component instance is the one in the topmost solution layer that has it |
+| Merged | The types Dataverse merges: forms, sitemaps, apps, ribbons | The solution layers are combined |
+| Combined options | Option sets | Every option a managed solution defines is available; uninstalling a solution returns the options to what they were |
+| By kind of role | Security roles | A custom role is replaced, a predefined role is merged |
 | By language | Labels | [Labels](#labels) |
 
 ### Solution actions
 
-A merged component instance travels in a managed solution as a difference: one layer brings a form, another only the
-section it adds to that form. The difference marks each node as added, modified or removed, and carries ordinals that
-place nodes among their siblings. An unmarked node is only the path to a marked one.
+A merged component instance travels in a managed solution as a difference: one solution layer brings a form, another
+only the section it adds to that form. The difference marks each node as added, modified or removed, and carries
+ordinals that place nodes among their siblings. An unmarked node is only the path to a marked one.
 
 | Step | Effect |
 |---|---|
-| Packaging | Computes the difference between the solution's component instance and the component instance it was built on |
+| Packaging | Computes the difference between the component instance in the solution and the one it was built on |
 | Installing | Applies the difference to what the environment has |
 | Uninstalling | Removes what that solution added and nothing else |
 
@@ -100,24 +100,24 @@ place nodes among their siblings. An unmarked node is only the path to a marked 
 Applying a difference and computing one are exact inverses, and both match Dataverse: the computed difference of a
 managed solution is the one Dataverse exports, and applying a difference gives the component instance Dataverse shows.
 Fixtures recorded from an environment prove this for every case above, in both directions. Both directions are needed:
-to resolve layers, to write a managed solution, and to say what an edit to an inherited component instance adds to the
-solution being edited.
+to resolve solution layers, to write a managed solution, and to say what an edit to an inherited component instance adds
+to the solution being edited.
 
 ### Managed properties
 
-A managed component instance says which of its parts a layer above may change. The kernel reads managed properties as
-part of the component instance and applies them when it composes a layer over a managed one. A change they forbid has
-the effect it has in Dataverse, and the kernel reports it.
+A managed component instance says which of its properties a solution layer above may change. The kernel reads managed
+properties with the component instance and applies them when it composes a solution layer over a managed layer. A change
+they forbid has the effect it has in Dataverse, and the kernel reports it.
 
 ### Solution operations
 
-| Operation | Effect on the layers |
+| Operation | Effect on the solution layers |
 |---|---|
-| Install | Adds a layer for every component instance of the solution, above what is installed |
+| Install | Adds a solution layer for every component instance of the solution, above what is installed |
 | Update | Replaces the solution's layers with the new version's. Component instances the new version lacks stay |
 | Upgrade | As update, then removes the component instances the new version no longer contains. Staging holds the new version beside the old one until the upgrade is applied |
 | Patch | Adds or updates component instances of its parent solution. Removes nothing |
-| Uninstall | Removes the solution's layers. Component instances left with no layer are deleted; the rest resolve again from the layers that remain. Refused while a component instance outside it depends on one of its component instances |
+| Uninstall | Removes the solution's layers. Component instances left with no solution layer are deleted; the rest resolve again from the solution layers that remain. Refused while a component instance outside it depends on one of its component instances |
 | Removing unmanaged changes | Drops the unmanaged layer of one component instance, so the managed layers show through |
 
 Upgrade and patch need the difference between two versions of the same solution. Uninstall needs the dependency
@@ -128,44 +128,45 @@ graph.
 
 ### Workspace and environment
 
-Solutions reach the layers in two ways, and the layers are the same in both.
+Solutions reach the solution layers in two ways, and the solution layers are the same in both.
 
-| Origin | Layers |
+| Origin | Solution layers |
 |---|---|
-| Workspace | Declared: solutions and their order follow from projects, packages and references, and the layers are computed from them afresh |
-| Environment | A history: solutions were installed, upgraded and removed one after another, and the layers are what that history left |
+| Workspace | Declared: solutions and their order follow from projects, packages and references, and the solution layers are computed from them afresh |
+| Environment | A history: solutions were installed, upgraded and removed one after another, and the solution layers are what that history left |
 
 For an environment the kernel keeps the state the next operation needs: for each installed solution its version, its
-layers and the content it was installed from. With it, an import processes only the component instances that changed
-since the last one, as Dataverse does; an upgrade knows what to remove; an uninstall restores what lies beneath. The
-state is a value that can be saved and loaded, and the process host keeps it.
+solution layers and the content it was installed from. With it, an import processes only the component instances that
+changed since the last one, as Dataverse does; an upgrade knows what to remove; an uninstall restores what lies beneath.
+The state is a value that can be saved and loaded, and the process host keeps it.
 
-An environment changes only through solution operations, which is what makes system metadata enforced
-([layer scopes](#layer-scopes)).
+An environment changes only through solution operations, which is what makes deployed metadata enforced
+([scoped layers](#scoped-layers)).
 
-### Layer scopes
+### Scoped layers
 
-Dataverse's stack ends at the unmanaged layer, and everyone sees the same result. The model allows layers above it for
-a group or for one person. Nothing beneath changes: a stack resolved without such layers gives exactly Dataverse's
-result.
+Dataverse's stack ends at the unmanaged layer, and everyone sees the same result. The model allows scoped layers above
+it for a group or for one person. Nothing beneath changes: a stack resolved without scoped layers gives exactly
+Dataverse's result.
 
 | Term | Meaning |
 |---|---|
-| System metadata | Everything the solutions amount to: the same for everyone, enforced, changed only through a deployment |
+| Deployed metadata | Everything the solutions amount to: the same for everyone, enforced, changed only through a deployment |
 | Scoped layer | A difference against what lies beneath, in the form a managed layer of a merged component instance uses |
 
 - DO apply a scoped layer again after a deployment changes the component instance beneath it. A part that no longer has
-  an anchor is dropped and reported to the owner of the layer
-- DO let system metadata decide what a scoped layer may change, as managed properties do for the layers of solutions.
-  A part is enforced, open to a group, or open to each person
-- DO ignore and report a difference that touches an enforced part
-- DO scope presentation only: the layout of a form, the columns, order and filter of a view, navigation, the
-  arrangement of commands, formatting. The data model, security and behavior are system metadata
-- DO let a person keep several variants of a component instance, choose the active one, and reset by removing the layer
+  an anchor is dropped and reported to the owner of the scoped layer
+- DO let deployed metadata decide what a scoped layer may change, as managed properties do for solution layers. A
+  property or a part is enforced, open to a group, or open to each person
+- DO ignore and report a difference that touches an enforced property or part
+- DO scope presentation only: the layout of a form, the attributes, order and filter of a view, navigation, the
+  arrangement of commands, formatting. The data model, security and behavior are deployed metadata
+- DO let a person keep several variants of a component instance, choose the active one, and reset by removing the
+  scoped layer
 - DO NOT put a scoped layer into a solution. It is data, stored by a data service with the person or group it belongs
   to
 - DO resolve scoped layers in the kernel, which receives them as contributions with a scope. Resolution also runs in a
-  browser, so a front end can apply a person's layer where the runtime knows nothing about it
+  browser, so a front end can apply a personal layer where the runtime knows nothing about it
 
 ## Effective metadata
 
@@ -174,12 +175,12 @@ Every consumer reads this result, and none combines copies of a component instan
 
 | Property | Meaning |
 |---|---|
-| For a context | The system result is shared by everyone. A request names who is asking and in which app, and gets that result with the scoped layers that apply and without what that person may not see. The shared result is computed once; a context adds only its own differences |
+| For a resolution context | The deployed metadata is shared by everyone. A request names who is asking and in which app, and gets the deployed metadata with the scoped layers that apply and without what that person may not see. The deployed metadata is computed once; a resolution context adds only its own differences |
 | Read-only | Changes go through operations on a solution |
 | Versioned | A reader sees one version, never a mixture. A version is cheap to keep while someone still reads it |
-| Explained | Every value can say which solution and layer it comes from, and what lies beneath it |
+| Explained | Every value can say which solution layer it comes from, and what lies beneath it |
 | Covered | A lookup answers found, not found or unknown ([coverage](architecture.md#coverage)) |
-| Indexed | By identity and by the relations queries follow: a table's columns, forms and views, an app's component instances, everything a solution contains |
+| Indexed | By identity and by the relations queries follow: an entity's attributes, forms and views, an app's component instances, everything a solution contains |
 | Complete for the metadata API | Values that Dataverse derives are filled in, such as a lookup's targets from its relationships |
 
 ## Dependencies
@@ -191,30 +192,30 @@ from the effective metadata and kept up to date with it. Dependency kinds follow
 
 | Component type | Depends on |
 |---|---|
-| Control binding | A column |
-| View | The columns it shows and filters by |
-| Relationship | Both tables |
-| Sitemap entry | A table |
+| Control binding | An attribute |
+| View | The attributes it shows and filters by |
+| Relationship | Both entities |
+| Sitemap entry | An entity |
 | App | Its component instances |
-| Plug-in step | Its message, table and plug-in type |
-| Column | A global choice |
+| Plug-in step | Its message, entity and plug-in type |
+| Attribute | A global option set |
 
 ### Between solutions
 
-Solution dependencies are derived: a solution depends on another when one of its component instances needs a component
-instance the other provides. They are compared with what the solution declares: the references of its project, and the
-missing dependencies recorded in its manifest.
+Solution dependencies are derived: a solution depends on another when one of its component instances needs a
+component instance the other provides. They are compared with what the solution declares: the references of its
+solution project, and the missing dependencies recorded in its manifest.
 
 ### References from outside a solution
 
-Documents outside a solution refer to component instances. An acceptance test names an app, a tab or a column. A script
-or a plug-in names a table and its columns. A business model names the component instances that implement a process. A
-reference provider reports each as a document, a position and a component instance identity, and the kernel resolves it
-against the effective metadata.
+Documents outside a solution refer to component instances. An acceptance test names an app, a tab or an attribute. A
+script or a plug-in names an entity and its attributes. A business model names the component instances that implement a
+process. Code outside the kernel finds each such reference and reports it as a document, a position and a
+component instance identity, and the kernel resolves it against the effective metadata.
 
 - DO report an external reference that resolves to nothing as a diagnostic at its position
 - DO include external references in impact analysis and in rename
-- DO NOT make the kernel read the format of such a document. A provider outside the kernel does
+- DO NOT make the kernel read the format of such a document. Code outside the kernel does
 
 ### Uses of the graph
 
@@ -230,14 +231,14 @@ against the effective metadata.
 ## Changes
 
 A change is anything that alters a contribution: an edited file, a document changed in an editor, a model operation, a
-solution installed or removed, a refreshed capture. It produces a new version of the effective metadata and a change
-set: the component instances added, changed or removed, and for a changed component instance what changed in it. Only
+solution installed or removed, a refreshed capture. It produces a new version of the effective metadata and a metadata
+delta: the component instances added, changed or removed, and for a changed component instance what changed in it. Only
 the stacks the change touches are resolved again, only the edges of those component instances are rebuilt, and only the
-rules that read them run again.
+validation rules that read them run again.
 
-The change set is the kernel's change feed.
+Metadata deltas make up the kernel's change feed.
 
-| Consumer | Turns the change set into |
+| Consumer | Turns the metadata delta into |
 |---|---|
 | Language server | Refreshed diagnostics |
 | Metadata API | A new version stamp and the answer to "what changed since" |
@@ -260,9 +261,9 @@ have; that case has a test of its own.
 
 ### State comparison
 
-A state is anything that resolves to effective metadata: the working tree of a workspace, a commit, a package version,
-an environment, a snapshot. Any two states are compared. The result is a change set in component instances and their
-parts, not lines of text.
+Anything that resolves to effective metadata can be compared with anything else that does: the working tree of a
+workspace, a commit, a package version, an environment, a metadata snapshot. The result is a metadata delta in
+component instances and their parts, not lines of text.
 
 - DO give every component instance a content hash of its model, independent of format, so that equal component instances
   are found without a structural comparison
@@ -279,7 +280,7 @@ parts, not lines of text.
 
 An import costs time in proportion to the size of the solution. A development environment needs only what changed.
 
-- DO produce, from a change set, a solution that holds only the changed component instances, in the shape Dataverse
+- DO produce, from a metadata delta, a solution that holds only the changed component instances, in the shape Dataverse
   accepts for an update, with the list of component instances to delete and the list to publish
 - DO record what was delivered to each environment, so that the next comparison needs no capture
 - DO compare that record with the environment before a delivery and report drift
@@ -290,21 +291,22 @@ An import costs time in proportion to the size of the solution. A development en
 
 ## Model operations and writing back
 
-A model operation is a named change to the model: create a table, add a column, place a control on a form, add a table
-to an app. It is the same whether invoked from a library call, a command or a language server.
+A model operation is a named change to the model: create an entity, add an attribute, place a control on a form, add
+an entity to an app. It is the same whether invoked from a library call, a command or a language server.
 
 - DO describe a model operation as data: the component types it applies to, its parameters and what it produces. A
   command line or an editor then lists what can be done without code for each type, and declared types get the generic
   operations
 - DO aim a model operation at one solution being built in the workspace, never at a reference solution
-- DO extend an inherited component instance the way Dataverse exports it from an unmanaged solution: a table another
-  solution owns appears in the target as a shell with only the target's own columns, and a changed form appears in full
+- DO extend an inherited component instance the way Dataverse exports it from an unmanaged solution: an entity another
+  solution owns appears in the target as a shell with only the target's own attributes, and a changed form appears in
+  full
 - DO NOT copy the effective component instance into the target
 - DO apply a model operation to the model and validate the result in the same workspace before writing
 - DO touch only the files the change requires
 - DO refuse a write when a file changed underneath since it was read
 - DO require the caller to name the solution to write when a workspace holds several
-- DO write a solution from its own contributions, never from the effective state
+- DO write a solution from its own contributions, never from the effective metadata
 
 ## Process hosts
 
@@ -320,11 +322,11 @@ path to its budget.
 | Feature | Behavior |
 |---|---|
 | Documents | Open documents overlay the file set, saved or not. Every edit is a change |
-| Diagnostics | Arrive for the edited file and for every file whose diagnostics depend on it: renaming a column in a table reports the forms and views that still use the old name |
-| Completion | Where a reference is expected: tables, columns, relationships, choices and their values, forms and views, control types |
-| Navigation | From a reference to its definition and from a component instance to everything that uses it, across solutions and into reference solutions |
-| Hover | The effective value and the layer it comes from |
-| Model operations | Offered as actions where they apply; return edits for the client to apply |
+| Diagnostics | Arrive for the edited file and for every file whose diagnostics depend on it: renaming an attribute of an entity reports the forms and views that still use the old name |
+| Completion | Where a reference is expected: entities, attributes, relationships, option sets and their values, forms and views, control types |
+| Navigation | From a reference to what it names and from a component instance to everything that uses it, across solutions and into reference solutions |
+| Hover | The effective value and the solution layer it comes from |
+| Model operations | Offered where they apply; return edits for the client to apply |
 | Rename | Follows the dependency graph |
 
 ### Metadata API
@@ -334,8 +336,8 @@ a response; a local process, a service or a browser worker supplies the transpor
 
 | Area | Content |
 |---|---|
-| Metadata | `EntityDefinitions` with attributes, keys and relationships, `RelationshipDefinitions`, `GlobalOptionSetDefinitions`, with Dataverse's property names, derived types and query options |
-| Component instance rows | The rows of the tables whose rows are component instances, such as `systemform`, `savedquery`, `appmodule`, `sitemap`, `webresource`, with the columns clients read. The data API serves them, projected from the effective metadata |
+| Metadata | `EntityDefinitions` with attributes, alternate keys and relationships, `RelationshipDefinitions`, `GlobalOptionSetDefinitions`, with Dataverse's property names, derived types and query options |
+| Component instance records | The records of the entities whose records are component instances, such as `systemform`, `savedquery`, `appmodule`, `sitemap`, `webresource`, with the attributes clients read. The data API serves them, projected from the effective metadata |
 | Versions | A metadata version stamp on every answer, and "what changed since" |
 
 ### Solution messages
@@ -355,8 +357,8 @@ A message is a name, its parameters and its response, independent of the wire. A
 whatever its clients speak. Dataverse offers each of these messages through its SOAP organization service and through
 its Web API, and its own .NET client uses the former, so a process host that wants existing tools to work needs both.
 
-- DO return results in Dataverse's shapes: an import job with a result for every component instance, the rows of
-  solutions and their component instances, and the history of operations
+- DO return results in Dataverse's shapes: an import job with a result for every component instance, the records
+  of solutions and their component instances, and the history of operations
 - DO refuse for the same causes as Dataverse: a missing dependency, a lower version, a component instance that something
   else depends on
 - DO use Dataverse's error code where Dataverse documents one
@@ -370,39 +372,41 @@ the backend, outside this repository.
 
 ### Application contract
 
-The package produces a description of one app for one context, for any surface to present
-([applications](architecture.md#applications)).
+The package produces the application contract of one application for one resolution context, for any channel to
+present ([applications](architecture.md#applications)).
 
 | Consumer | Receives |
 |---|---|
 | Graphical front end | The contract with layout, served through the metadata API and the data API |
-| Conversation or agent | Tables as resources, views as queries, forms as the columns a create or an update takes, and commands as tools, each with a JSON schema derived from the metadata. An agent works in an app as a person does, without a browser |
-| Any other client | The same metadata through the metadata API and the data API, so a front end written from scratch gets the same app |
+| Conversation or agent | Entities as resources, views as queries, forms as the attributes a create or an update takes, and commands as tools, each with a JSON schema derived from the metadata. An agent works in an app as a person does, without a browser |
+| Any other client | The same metadata through the metadata API and the data API, so a front end written from scratch gets the same application |
 
-A server that agents connect to, the data API and the code that enforces the rules belong to the backend. They read the
-same contract, so a rule cannot hold on one surface and not on another.
+A server that agents connect to, the data API and the code that enforces the business rules belong to the backend. They
+read the same contract, so a business rule cannot hold on one channel and not on another.
 
 ### Command line and build
 
-A command line loads a workspace, runs model operations and rules, and prints diagnostics. A build does the same for one
-project and its dependencies, and is the adapter that knows how project and package references resolve. Both are in
-other repositories.
+A command line loads a workspace, runs model operations and validation rules, and prints diagnostics. A build does the
+same for one project and its dependencies; its build integration knows how project and package references resolve. Both
+are in other repositories.
 
-## Snapshots
+## Metadata snapshots
 
-Parsing source files is the slowest step and is not needed to answer a query. A snapshot stores effective metadata, or
-the contributions of one solution, in a form that loads without a parser for the format it was read from.
+Parsing source files is the slowest step and is not needed to answer a query. A metadata snapshot stores
+effective metadata, or the contributions of one solution, in a form that loads without a parser for the format it was
+read from.
 
 - DO store component instances independently and address them by content, so that unchanged component instances are
   shared between versions and cached indefinitely
-- DO include an index of component instances by type, by table and by app, so that a client fetches only what it needs
-- DO tolerate added fields in the format
-- DO describe a snapshot by a manifest that lists each component instance with its type, identity, hash and size
-- DO address a snapshot by version, so that a client caches it as immutable
+- DO include an index of component instances by type, by entity and by app, so that a client fetches only what it needs
+- DO tolerate additions to the format that a reader does not know
+- DO describe a metadata snapshot by a manifest that lists each component instance with its type, identity, hash and
+  size
+- DO address a metadata snapshot by version, so that a client caches it as immutable
 - DO let a client fetch the manifest, then only the indexes and component instances it needs, and start before the whole
-  snapshot has arrived
+  metadata snapshot has arrived
 - DO store component instances in a compact binary form that needs no XML parser
-- DO NOT treat a snapshot as a source of truth. It is a cache of something that can be rebuilt from sources
+- DO NOT treat a metadata snapshot as a source of truth. It is a cache of something that can be rebuilt from sources
 
 ## Behavior notes
 
@@ -418,15 +422,15 @@ evidence (documented, observed or assumed) and where the code stands on it.
 Not documented and not assumed.
 
 - whether the position of a managed layer depends on its publisher
-- how the ribbon differences of several layers combine
-- which component types take part when an upgrade skips unchanged component instances
+- how the ribbon differences of several solution layers combine
+- which component types an upgrade compares when it skips unchanged component instances
 
 ### Resolution by component type
 
 | Component type | Resolution |
 |---|---|
-| Table, column, relationship | Top wins |
-| Choice | Options of all layers combined |
+| Entity, attribute, relationship | Top wins |
+| Option set | Options of all solution layers combined |
 | Plug-in assembly, plug-in step | Top wins |
 | Web resource, workflow | Top wins |
 | Security role | A custom role is replaced; a predefined role is merged |
@@ -446,9 +450,9 @@ Label elements differ between component types in the SolutionPackager format:
 
 | Pattern | Elements | Used by |
 |---|---|---|
-| Pascal case | `<LocalizedNames>/<LocalizedName>` | tables, solutions, publishers, apps |
-| Lower case | `<labels>/<label>` | form tabs, sections and cells; choice options |
-| Lower case | `<displaynames>/<displayname>` | columns, choice display names |
+| Pascal case | `<LocalizedNames>/<LocalizedName>` | entities, solutions, publishers, apps |
+| Lower case | `<labels>/<label>` | form tabs, sections and cells; options of option sets |
+| Lower case | `<displaynames>/<displayname>` | attributes, display names of option sets |
 | Titles | `<Titles>/<Title LCID="" Title="">` | sitemap groups |
 
 ### Declared component types

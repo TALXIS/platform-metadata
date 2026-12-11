@@ -1,7 +1,7 @@
 # Code rules
 
 This document lists the rules the code in this repository follows and the check that enforces each.
-[direction.md](direction.md) states what the project is for and [architecture.md](architecture.md) how it is put
+[direction.md](direction.md) states what this repository is for and [architecture.md](architecture.md) how it is put
 together.
 
 ## Enforcement
@@ -21,7 +21,7 @@ it sees and the errors it gets more reliably than a document.
 |---|---|---|
 | 1 | Structure | What the compiler cannot reach cannot be misused: project references, visibility, and collaborators that are passed in |
 | 2 | Analyzers | Build errors with a code: banned symbols for each tier, the public API files, the platform's analyzers, and this repository's own analyzers for rules nothing else can express |
-| 3 | Conformance tests | One suite for each principle, written once against the registries. Whatever is registered is tested: a new component type, format, source or rule is covered the moment it exists |
+| 3 | Contract tests | One suite for each principle, written once against the registries. Whatever is registered is tested: a new component type, format, source or validation rule is covered the moment it exists |
 | 4 | Ratchets | For a measure that cannot be zero yet, a checked-in baseline that may only go down |
 
 ## Tiers
@@ -34,7 +34,7 @@ The tiers and what each may know are in [architecture.md](architecture.md#struct
 | Core has no dependencies. | A build check: no package reference that reaches a consumer. |
 | Core touches no files, network, console, environment, clock or random source, and no XML. | Banned symbols for core. |
 | Core is safe for trimming and ahead-of-time compilation. | The trimming and ahead-of-time analyzers, as errors. |
-| A Dataverse type code, system table or system column appears only in the Dataverse runtime profile and in formats of Dataverse solutions. | An analyzer. |
+| A Dataverse component type code, system entity or system attribute appears only in the Dataverse runtime profile and in formats of Dataverse solutions. | An analyzer. |
 | A file path, file name, folder layout or element name of a format appears only in that format's package. | Banned symbols outside format packages; an analyzer for path parameters in public APIs. |
 | Files are read and written only through a file set. | Banned symbols: the file system types are available to one class. |
 | Production assemblies do not see each other's internals. What one package needs from another is public contract, the same contract an extension gets. | A test over `InternalsVisibleTo`. |
@@ -49,8 +49,8 @@ two then drift.
 - DO give every piece of knowledge one owner, the lowest tier that may know it: a rule of the solution framework, a
   fact about Dataverse, a detail of a file layout, a helper
 - DO ban a low-level API that invites a second implementation everywhere but in its one home, and name the home in the
-  error. This covers reading files, loading XML, comparing names and keys, normalizing identifiers, resolving labels,
-  and detecting line endings and encodings
+  error. This covers reading files, loading XML, comparing names and object ids, normalizing identifiers, resolving
+  labels, and detecting line endings and encodings
 - DO NOT clone code. Bodies of code that are the same once names and literals are ignored fail the build within a
   package and the checks across packages
 - DO NOT add a member for each component type. Behavior that depends on the type is reached through its type definition
@@ -70,10 +70,21 @@ The same holds across repositories.
 | Principle | What it means here | Check |
 |---|---|---|
 | Single responsibility | A package has one tier. A class does one thing for one component type: it reads, or writes, or checks. Each type has one folder in each package, with the same name everywhere. | Limits on the size, complexity and coupling of a type and a method; namespace matches folder. |
-| Open for extension, closed for change | Adding a component type, a rule, a format, a source or a runtime profile adds files and changes none outside its own folder. | No per-type branching (above); the conformance suites pick up what is registered; a test registers a type the kernel has never seen and runs the suites on it. |
-| Substitution | Every component type, format and source passes the same conformance suite. No caller asks which kind it has. | The conformance suites; an analyzer for type tests on model classes outside their own folder. |
-| Interface segregation | Contracts are small. What only some types have, such as merging or parts, is a separate interface. A rule receives read-only access to what it declared, not the workspace. | The public API files; the rule entry point offers nothing else. |
+| Open for extension, closed for change | Adding a component type, a validation rule, a format, a source or a runtime profile adds files and changes none outside its own folder. | No per-type branching (above); the contract tests pick up what is registered; a test registers a type the kernel has never seen and runs them on it. |
+| Substitution | Every component type, format and source passes the same contract tests. No caller asks which kind it has. | The contract tests; an analyzer for type tests on model classes outside their own folder. |
+| Interface segregation | Contracts are small. What only some types have, such as merging or parts, is a separate interface. A validation rule receives read-only access to what it declared, not the workspace. | The public API files; the rule entry point offers nothing else. |
 | Dependency inversion | Core defines the contracts; formats, sources and runtime profiles implement them. Collaborators are passed in, never created or looked up. | The reference graph; the static state analyzer; banned ambient APIs. |
+
+## Names
+
+- DO name a type, a member, a namespace, a folder and a package after the term [glossary.md](glossary.md) gives for
+  the concept, in its column "In code"
+- DO follow Dataverse's SDK and Web API where they name the concept: `EntityMetadata`, `AttributeMetadata`,
+  `OptionSetMetadata`, `RootComponent`
+- DO NOT use a word of the table "Words never used alone" outside the identifiers that table allows.
+  `GlossaryNamingTests` checks the public type names. `GlossaryBaseline.txt` lists the names that broke the rule when
+  it was introduced, and only shrinks
+- DO keep the documents to the same terms. `eng/check-terms.mjs` checks them in continuous integration
 
 ## Layout
 
@@ -95,7 +106,7 @@ The same holds across repositories.
 
 ## Diagnostics
 
-- DO give every rule the kernel reports one descriptor: its code, title and default severity
+- DO give every validation rule the kernel reports one descriptor: its code, title and default severity
 - DO keep a code unique and within its owner's range
 - DO keep the existing families: `TXM` for validation, `TXQ` for queries, `FLOW` for flows. Other repositories own
   `TXB` (the backend), `TXF` (the frontend) and `TXC` (the command line); none is issued here
@@ -123,7 +134,7 @@ always exact.
   their owner's review
 - DO change the design when a check blocks a change; the check is probably right. If it is wrong, say so in the pull
   request and leave it failing for the owner to decide
-- DO add a new rule together with its check, in the same change
+- DO add a new code rule together with its check, in the same change
 
 ## Advice
 

@@ -21,7 +21,7 @@ This document and [gaps.md](gaps.md) say where the code stands. The design docum
 | Evidence | Meaning |
 |---|---|
 | A linked page | Dataverse's documentation says so |
-| Table reference | The reference of a table in that documentation names the column and its values |
+| Entity reference | The reference of an entity in that documentation names the attribute and its values |
 | Observed | Seen in an environment or in a solution exported from one. Not documented |
 | Assumed | Not documented and not yet shown by a fixture. Held to be true and built on |
 | Design | The kernel decides |
@@ -36,39 +36,39 @@ This document and [gaps.md](gaps.md) say where the code stands. The design docum
 | Absent | No code |
 | Open | The behavior is not known |
 
-Layer stacks are built when a workspace loads. No consumer reads a resolved result: validation combines the copies of a
-table through an internal provider, the component instance lists keep the copy loaded last, and `Resolve` has no caller
-([gaps](gaps.md#2-whole-system-workspace)). A row marked built below says the mechanism exists, not that a consumer gets
-its result.
+Stacks of solution layers are built when a workspace loads. No consumer reads a resolved result: validation combines the
+copies of an entity in the internal `WorkspaceEntityMetadataProvider`, the component instance lists keep the copy loaded
+last, and `Resolve` has no caller ([gaps](gaps.md#2-whole-system-workspace)). A row marked built below says the
+mechanism exists, not that a consumer gets its result.
 
-## Layers
+## Solution layers
 
 | Id | Behavior | Evidence | State | Code |
 |---|---|---|---|---|
-| L01 | A component instance has a stack of layers: the system layer at the base, managed layers above it, one unmanaged layer on top | [layers] | Built | `LayerStack` orders by kind, then by a number |
-| L02 | A managed solution installed later sits above those installed before | [layers] | Built | The caller passes the order as a number |
+| L01 | A component instance has a stack of solution layers: the system layer at the base, managed layers above it, one unmanaged layer on top | [solution layers] | Built | `LayerStack` orders by kind, then by a number |
+| L02 | A managed solution installed later sits above those installed before | [solution layers] | Built | The caller passes the order as a number |
 | L03 | A patch sits with its parent, below solutions installed after the parent | [patches] | Absent | No notion of a patch |
-| L04 | A pending upgrade sits above the base and its patches | [layers] | Absent | No notion of a pending upgrade |
-| L05 | An update keeps the layer of the solution where it is | Assumed | Differs | A second import adds a second layer, at the order passed |
-| L06 | An import may ask for the place of its layer among the managed layers | Assumed | Absent | |
-| L07 | Whether the publisher of a solution affects the place of its layer | | Open | |
-| L08 | For a top-wins type the top layer decides | [layers] | Built | `LayerStack.ResolveTopWins` |
-| L09 | All unmanaged solutions share one unmanaged layer | [layers] | Differs | Each unmanaged project is a snapshot of that layer. For a top-wins type the highest order wins. For a merged type a later whole form is read as a difference (M20) |
-| L10 | Layers exist for each component instance: the columns, forms, views and relationships of a table layer on their own | [layers] | Differs | The component instance lists hold a table as one unit, from the solution loaded last. Validation combines the copies of a table through an internal provider. Nothing layers the parts |
-| L11 | Uninstalling a managed solution brings the layer beneath into effect | [layers] | Built | `RemoveSolutionLayers`, in memory, with no dependency check |
-| L12 | A layer records the properties it changed, apart from all properties of the component instance | [layer view] | Absent | A layer holds a whole component instance or a difference tree |
-| L13 | A component instance has a state: published, unpublished, deleted | Table reference, `componentstate` | Absent | `ComponentState` exists. No reader sets it |
+| L04 | A pending upgrade sits above the base and its patches | [solution layers] | Absent | No notion of a pending upgrade |
+| L05 | An update keeps the solution's layer where it is | Assumed | Differs | A second import adds a second solution layer, at the order passed |
+| L06 | An import may ask for the place of its managed layer among the others | Assumed | Absent | |
+| L07 | Whether the publisher of a solution affects the place of its managed layer | | Open | |
+| L08 | For a top-wins type the top solution layer decides | [solution layers] | Built | `LayerStack.ResolveTopWins` |
+| L09 | All unmanaged solutions share one unmanaged layer | [solution layers] | Differs | Each unmanaged solution project is a separate copy of that unmanaged layer. For a top-wins type the highest order wins. For a merged type a later whole form is read as a difference (M20) |
+| L10 | Solution layers exist for each component instance: the attributes, forms, views and relationships of an entity have solution layers of their own | [solution layers] | Differs | The component instance lists hold an entity as one unit, from the solution loaded last. Validation combines the copies of an entity in the internal `WorkspaceEntityMetadataProvider`. No subcomponent has solution layers of its own |
+| L11 | Uninstalling a managed solution brings the solution layer beneath into effect | [solution layers] | Built | `RemoveSolutionLayers`, in memory, with no dependency check |
+| L12 | A solution layer records the properties it changed, apart from all properties of the component instance | [solution layer view] | Absent | A solution layer holds a whole component instance or a difference tree |
+| L13 | A component instance has a state: published, unpublished, deleted | Entity reference, `componentstate` | Absent | `ComponentState` exists. No reader sets it |
 
 ## Resolution by component type
 
 | Id | Behavior | Evidence | State | Code |
 |---|---|---|---|---|
-| R01 | Forms, sitemaps and apps are merged | [layers] | Built | `FormMerger`, `SiteMapMerger`, `AppModuleMerger` |
-| R02 | Ribbon customizations are merged. How is not documented | [update]; [layers] names only the types of R01 | Open | `RibbonMerger` merges differences |
-| R03 | The options of a choice from all managed layers are available. Uninstalling a solution restores the options as they were | [merge] | Differs | A choice is top wins |
+| R01 | Forms, sitemaps and apps are merged | [solution layers] | Built | `FormMerger`, `SiteMapMerger`, `AppModuleMerger` |
+| R02 | Ribbon customizations are merged. How is not documented | [update]; [solution layers] names only the types of R01 | Open | `RibbonMerger` merges differences |
+| R03 | The options of an option set from all managed layers are available. Uninstalling a solution restores the options as they were | [merge] | Differs | An option set is top wins |
 | R04 | A custom security role is replaced by an import | [merge] | Built | Top wins |
 | R05 | A predefined security role is merged: manually added privileges are removed, changed privilege levels are kept | [merge] | Absent | Every role is top wins |
-| R06 | Each label has its own layers | [layer view] | Absent | Labels travel with their component instance |
+| R06 | Each label has its own solution layers | [solution layer view] | Absent | Labels travel with their component instance |
 | R07 | An import never removes the base language label, creates a missing one from the first label available, and drops labels in languages the target does not have | Assumed | Absent | |
 
 ## Form and sitemap differences
@@ -76,13 +76,13 @@ its result.
 | Id | Behavior | Evidence | State | Code |
 |---|---|---|---|---|
 | M01 | A managed solution holds only the differences of a form. Installing merges them into the form beneath | [merge] | Built | `TreeMergeEngine` applies added, modified and removed nodes |
-| M02 | A mark applies to the node it identifies and to no other | [Design](effective-metadata.md#solution-actions) | Differs | A single sibling of the same name is matched without comparing keys. A target whose identifier matches nothing falls back to name, ordinal and position: removing an unknown tab removes the only tab |
+| M02 | A mark applies to the node it identifies and to no other | [Design](effective-metadata.md#solution-actions) | Differs | A single sibling of the same name is matched without comparing identity keys. A target whose identifier matches nothing falls back to name, ordinal and position: removing an unknown tab removes the only tab |
 | M03 | A node is matched among the siblings of the same element name under a parent already matched. A node moved to another parent is removed from one and added to the other | Assumed | Built | `FindMatchingChild` looks among the children of the matched parent. No test moves a node |
 | M04 | A GUID identifier matches whatever its case and braces | Assumed | Differs | Compared as text. A miss then falls on the first sibling |
-| M05 | An identifier that is not a GUID matches exactly, with case | Assumed | Differs | Compared as text, with case. A single sibling of the same name is matched before its key is looked at (M02) |
-| M06 | Keys: tab, section, cell, form column and control binding `id`; label `languagecode`; form library `libraryUniqueId`; event handler `handlerUniqueId`; event its name, attribute, control and relationship; control description `forControl`; sitemap area, group and subarea `Id`; sitemap title and description `LCID` | Assumed | Differs | Labels and sitemap titles have no key and match by position: changing the label of one language overwrites another. A handler matches by library and function name, a library by name, an event by name, application and attribute |
-| M07 | A row has no key. A cell is matched by its identifier across all rows of its section | Assumed | Differs | A cell is matched within its row, a row by position |
-| M08 | Of several siblings of one name without a key none is tracked: a difference neither adds nor removes them. A single one on each side is matched | Assumed | Differs | Matched by position |
+| M05 | An identifier that is not a GUID matches exactly, with case | Assumed | Differs | Compared as text, with case. A single sibling of the same name is matched before its identity key is looked at (M02) |
+| M06 | Identity keys: tab, section, cell, form column and control binding `id`; label `languagecode`; form library `libraryUniqueId`; event handler `handlerUniqueId`; event its name, attribute, control and relationship; control description `forControl`; sitemap area, group and subarea `Id`; sitemap title and description `LCID` | Assumed | Differs | Labels and sitemap titles have no key and match by position: changing the label of one language overwrites another. A handler matches by library and function name, a library by name, an event by name, application and attribute |
+| M07 | A form row has no identity key. A cell is matched by its identifier across all form rows of its section | Assumed | Differs | A cell is matched within its form row, a form row by position |
+| M08 | Of several siblings of one name without an identity key none is tracked: a difference neither adds nor removes them. A single one on each side is matched | Assumed | Differs | Matched by position |
 | M09 | A modified node carries every attribute of the node. An attribute it does not carry is removed | Assumed | Built | `ApplyModified` replaces the attributes. `ComputeDiff` copies the node |
 | M10 | A removed node carries its attributes and no children | Assumed | Built | `ComputeDiff` |
 | M11 | A node added where its identity exists replaces the attributes of the existing node and adds its children to it | Assumed | Differs | The node appears twice |
@@ -91,17 +91,17 @@ its result.
 | M14 | Before a difference is computed, tabs, sections, event handlers and sitemap elements get their position among siblings as an ordinal, and a cell its place in the grid | Assumed | Absent | `ComputeDiff` writes no ordinal |
 | M15 | A node whose position alone changed is marked modified | Assumed | Absent | |
 | M16 | After a merge siblings are sorted by ordinal. At the same ordinal a node of the difference goes before a node without a mark | Assumed | Differs | Children with an ordinal sort before all children without one. A section added at ordinal 1 lands before the existing section |
-| M17 | Ordinals and marks are not part of the merged component instance | Assumed | Differs | `ordinalvalue` stays on the merged node |
-| M18 | A form is whole when it carries no marks and no ordinals on tabs, sections and cells | Assumed | Absent | The lowest layer is taken as whole, every other as a difference |
+| M17 | The merged component instance carries no ordinals and no marks | Assumed | Differs | `ordinalvalue` stays on the merged node |
+| M18 | A form is whole when it carries no marks and no ordinals on tabs, sections and cells | Assumed | Absent | The lowest solution layer is taken as whole, every other as a difference |
 | M19 | An unmanaged import takes whole forms only | Assumed | Absent | |
-| M20 | The form in the unmanaged layer is the form in effect | [merge] | Differs | A whole form without marks above the lowest layer changes nothing |
-| M21 | The difference of a managed layer is taken against the form of the managed layers beneath it | Assumed | Absent | `ComputeDiff` takes two trees. Nothing calls it with the layers beneath |
-| M22 | An exported difference holds only what changed | [merge] | Differs | `ComputeDiff` reports an unchanged label as added and removed, and one added row as two added and one removed |
-| M23 | When a layer changes, the layers above it are merged onto it again | Assumed | Built | `Resolve` merges the whole stack each time |
+| M20 | The form in the unmanaged layer is the form in effect | [merge] | Differs | A whole form without marks above the lowest solution layer changes nothing |
+| M21 | The difference of a managed layer is taken against the form of the managed layers beneath it | Assumed | Absent | `ComputeDiff` takes two trees. Nothing calls it with the solution layers beneath |
+| M22 | An exported difference holds only what changed | [merge] | Differs | `ComputeDiff` reports an unchanged label as added and removed, and one added form row as two added and one removed |
+| M23 | When a solution layer changes, the solution layers above it are merged onto it again | Assumed | Built | `Resolve` merges the whole stack each time |
 | M24 | Form merge is section by section. An unmanaged change to a section conceals managed changes to that section | [merge] | Absent | |
-| M25 | Uninstalling a managed solution removes only the form elements it brought | [merge] | Built | Follows from merging the layers that remain. No test with a form |
+| M25 | Uninstalling a managed solution removes only the form elements it brought | [merge] | Built | Follows from merging the solution layers that remain. No test with a form |
 | M26 | Overwriting customizations on import does not apply to merged types | [merge], [update] | Absent | No import options |
-| M27 | The new forms of a table are interleaved with the existing ones in its list of forms | [merge] | Absent | The order of forms is not modeled |
+| M27 | The new forms of an entity are interleaved with the existing ones in its list of forms | [merge] | Absent | The order of forms is not modeled |
 | M28 | Sitemap differences hold changed, moved, added and removed items | [merge] | Built | `SiteMapMerger` on the same engine |
 | M29 | A new sitemap element goes to the bottom of its container | [merge] | Built | An added node without an ordinal is appended |
 
@@ -110,7 +110,7 @@ its result.
 | Id | Behavior | Evidence | State | Code |
 |---|---|---|---|---|
 | P01 | A managed component instance states what may be customized above it. With customization off, nothing may | [properties] | Absent | `IsCustomizable` is read for some component types and written back. Nothing applies it |
-| P02 | A table states more: display name, new forms, new charts, new views, hierarchical relationship, change tracking, search, other properties | [properties] | Absent | Not in the model |
+| P02 | An entity states more: display name, new forms, new charts, new views, hierarchical relationship, change tracking, search, other properties | [properties] | Absent | Not in the model |
 | P03 | Managed properties take effect in a managed layer and change only by an update from the publisher | [properties] | Absent | |
 | P04 | An unmanaged change to a component instance that is not customizable is left out without an error. For a component instance of a declared type from another publisher it is refused | Assumed | Absent | |
 
@@ -118,22 +118,22 @@ its result.
 
 | Id | Behavior | Evidence | State | Code |
 |---|---|---|---|---|
-| O01 | Importing a managed solution adds its layer | [layers] | Built | `ImportManagedLayer`, in memory |
-| O02 | Update: the solution is replaced by the new version. Component instances the new version lacks stay | [update] | Differs | A second import of a solution adds a second layer |
+| O01 | Importing a managed solution adds its managed layer | [solution layers] | Built | `ImportManagedLayer`, in memory |
+| O02 | Update: the solution is replaced by the new version. Component instances the new version lacks stay | [update] | Differs | A second import of a solution adds a second solution layer |
 | O03 | Upgrade: as update, and component instances the new version lacks are deleted. Patches are rolled up | [update] | Absent | |
 | O04 | Stage for upgrade: the new version is installed beside the old one, named with the suffix `_Upgrade`. Applying it deletes the old version and its patches | [update], [patches] | Absent | |
 | O05 | A new version has a higher version number | [update] | Absent | |
 | O06 | A patch needs its parent, the parent's major and minor version and a higher build or revision. It adds and changes, and removes nothing | [patches] | Absent | |
 | O07 | Deleting a parent solution deletes its patches, in one transaction | [patches] | Absent | |
 | O08 | Overwriting customizations on import removes unmanaged changes to the solution's top-wins component instances | [update] | Absent | |
-| O09 | Removing the unmanaged layer of a component instance, refused when it is the only layer | [layer view] | Absent | |
+| O09 | Removing the unmanaged layer of a component instance, refused when it is the only solution layer | [solution layer view] | Absent | |
 | O10 | Managed component instances arrive published. Unmanaged changes to publishable component instances take effect on publish | [update], [dependencies] | Absent | L13 |
-| O11 | Uninstalling deletes the component instances of a solution, refused while something depends on them | [update], [dependencies] | Differs | Layers are removed with no check |
-| O12 | A root component instance is included with all its parts, with selected parts, or as a shell | Table reference, `rootcomponentbehavior` | Built | Read from the manifest and used when writing. No effect on layers |
-| O13 | An import processes the component instances and parts present in the solution and leaves the others as they are | Assumed | Built | A layer is added for each component instance present. Parts of a table are L10 |
-| O14 | An import runs in one transaction. A failure leaves nothing behind | Assumed | Absent | Layers are added one component instance after another |
+| O11 | Uninstalling deletes the component instances of a solution, refused while something depends on them | [update], [dependencies] | Differs | Solution layers are removed with no check |
+| O12 | A root component is included with all its subcomponents, with selected subcomponents, or as a shell | Entity reference, `rootcomponentbehavior` | Built | Read from the manifest and used when writing. No effect on solution layers |
+| O13 | An import processes the component instances present in the solution, subcomponents included, and leaves the others as they are | Assumed | Built | A solution layer is added for each component instance present. Subcomponents of an entity are L10 |
+| O14 | An import runs in one transaction. A failure leaves nothing behind | Assumed | Absent | Solution layers are added one component instance after another |
 | O15 | An upgrade compares the new version with the previous one, which the environment keeps, and processes only the component instances that changed. Not when overwriting customizations is asked for, and not when the previous package is missing | Assumed | Absent | |
-| O16 | Which component types take part in that comparison | | Open | |
+| O16 | Which component types that comparison covers | | Open | |
 
 ## Dependencies
 
@@ -145,34 +145,34 @@ its result.
 | D04 | Import fails when a required component instance is neither in the solution nor in the target | [dependencies] | Absent | |
 | D05 | A managed component instance depends only on managed component instances | [dependencies] | Absent | |
 | D06 | A patch depends on its parent solution | [patches] | Absent | |
-| D07 | A form depends on the columns it shows, on the relationships of its lookups, on the views of its subgrids and on its script libraries | [dependencies] | Absent | No reference is extracted. A control binding to a column that does not exist passes validation |
-| D08 | A column of a global choice depends on the choice | [dependencies] | Absent | |
+| D07 | A form depends on the attributes it shows, on the relationships of its lookups, on the views of its subgrids and on its script libraries | [dependencies] | Absent | No reference is extracted. A control binding to an attribute that does not exist passes validation |
+| D08 | An attribute that uses a global option set depends on the option set | [dependencies] | Absent | |
 | D09 | A ribbon and a sitemap depend on web resources named through `$webresource:` | [dependencies] | Absent | |
-| D10 | A plug-in step depends on its assembly. A workflow depends on its table and on what it references | [dependencies] | Absent | |
+| D10 | A plug-in step depends on its assembly. A workflow depends on its entity and on what it references | [dependencies] | Absent | |
 
 ## Component types
 
 | Id | Behavior | Evidence | State | Code |
 |---|---|---|---|---|
-| T01 | Component types are the values of the `componenttype` choice | [dependencies] | Built | `ComponentType` lists the codes. Some have a type definition, fewer a typed model |
+| T01 | Component types are the values of the `componenttype` option set | [dependencies] | Built | `ComponentType` lists the codes. Some have a type definition, fewer a typed model |
 | T02 | A type declared by solution metadata is named in the manifest by name. Its code differs between environments | Assumed | Absent | A type is a code. Files of such types pass validation and are written back as text |
 | T03 | A declared type is top wins | Assumed | Absent | |
-| T04 | A record of a declared type is identified by the export key of its table, and by its primary key where the table has none | Assumed | Absent | |
+| T04 | A component instance of a declared type is identified by the export key of its entity, and by its primary key where the entity has none | Assumed | Absent | |
 
 ## Documentation
 
 | Key | Page |
 |---|---|
-| [layers] | Solution layers, application lifecycle guide |
-| [layer view] | Solution layers, maker guide: viewing layers, removing the unmanaged layer |
+| [solution layers] | Solution layers, application lifecycle guide |
+| [solution layer view] | Solution layers, maker guide: viewing solution layers, removing the unmanaged layer |
 | [merge] | Understand how managed solutions are merged |
 | [update] | Upgrade or update a solution |
 | [patches] | Create patches to simplify solution updates |
 | [properties] | Managed properties |
-| [dependencies] | Dependency tracking for solution components (Dataverse's page title) |
+| [dependencies] | Dependency tracking, application lifecycle guide |
 
-[layers]: https://learn.microsoft.com/power-platform/alm/solution-layers-alm
-[layer view]: https://learn.microsoft.com/power-apps/maker/data-platform/solution-layers
+[solution layers]: https://learn.microsoft.com/power-platform/alm/solution-layers-alm
+[solution layer view]: https://learn.microsoft.com/power-apps/maker/data-platform/solution-layers
 [merge]: https://learn.microsoft.com/power-platform/alm/how-managed-solutions-merged
 [update]: https://learn.microsoft.com/power-apps/maker/data-platform/update-solutions
 [patches]: https://learn.microsoft.com/power-platform/alm/create-patches-simplify-solution-updates

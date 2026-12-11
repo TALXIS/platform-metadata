@@ -29,7 +29,7 @@ src/
 docs/
   direction.md                        — Why this exists, what it owns, how a change is judged
   architecture.md                     — The tiers, component types, formats, sources, the workspace
-  effective-metadata.md               — Layers, effective metadata, dependencies, changes, process hosts
+  effective-metadata.md               — Solution layers, effective metadata, dependencies, changes, process hosts
   code-rules.md                       — The rules the code follows and the checks that enforce them
   roadmap.md                          — Milestones in order, and the budgets
   conformance.md                      — Dataverse behavior, row by row: proven, built, differs, absent, open

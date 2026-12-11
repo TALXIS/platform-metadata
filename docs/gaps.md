@@ -19,12 +19,13 @@ conformance table, one behavior to a row; a row here points to it and does not r
 
 | Id | Design | Code |
 |---|---|---|
-| G101 | A component type is identified by name. The registry belongs to the workspace | A type is a Dataverse type code. `ComponentDefinitionRegistry` is static; the reader and the writer do not consult it |
+| G101 | A component type is identified by name. The registry belongs to the workspace | A type is a Dataverse component type code. `ComponentDefinitionRegistry` is static; the reader and the writer do not consult it |
 | G102 | The workspace is in core and holds no path | `Workspace` is in the XML package and holds the original documents and a root path |
 | G103 | Readers and writers work on file sets, one of them in memory | One way in: `XmlWorkspaceReader.Load(path)`, from disk |
-| G104 | A component instance is written from the model alone | The writer needs the original documents. A form, view, workflow, app or sitemap created in memory is not written. A column added to a loaded table is dropped |
+| G104 | A component instance is written from the model alone | The writer needs the original documents. A form, view, workflow, app or sitemap created in memory is not written. An attribute added to a loaded entity is dropped |
 | G105 | Only what changed is written | Every file is written on save |
 | G106 | The body of a form, sitemap, app or ribbon is a tree of parts with identities | An untyped tree of nodes. No identity and no address for a part |
+| G107 | Public type names follow the glossary: `ComponentTypeDefinition` and its registry, `ComponentTypeCode` in the Dataverse runtime profile, `ComponentContribution`, `MetadataDelta`, `Diagnostic` for every result of a check | `ComponentDefinition`, `ComponentDefinitionRegistry`, `ComponentSourceSnapshot` and `LayerComponentDescriptor` are in `GlossaryBaseline.txt`. The enum `ComponentType` holds component type codes. Checks return `ValidationResult`, `FlowDiagnostic` and `CmtFindings` beside `Diagnostic` |
 
 ## 2. Whole-system workspace
 
@@ -32,23 +33,23 @@ conformance table, one behavior to a row; a row here points to it and does not r
 |---|---|---|
 | G201 | The dependency closure comes from project and package references | `LoadMany` takes folders and an order chosen by the caller |
 | G202 | The solution zip is a format | `Packaging` runs the SolutionPackager tool. No reader of its own |
-| G203 | The platform's own solutions come in as reference packages | Hard-coded lists of system tables and columns |
+| G203 | The platform's own solutions come in as reference packages | Hard-coded lists of system entities and attributes |
 | G204 | A live environment is a source | None |
-| G205 | A consumer that asks what the system amounts to reads one effective metadata. An export still writes what the named solution owns | No shared effective metadata. Validation combines the copies of a table through an internal provider, the component instance lists keep the copy loaded last, and `SolutionLayerManager.Resolve` has no caller |
+| G205 | A consumer that asks what the system amounts to reads one effective metadata. An export still writes what the named solution owns | No shared effective metadata. Validation combines the copies of an entity in the internal `WorkspaceEntityMetadataProvider`, the component instance lists keep the copy loaded last, and `SolutionLayerManager.Resolve` has no caller |
 | G206 | Effective metadata is read-only, versioned, explains where a value comes from and says what it covers | None of the four |
-| G207 | References between component instances form a graph, and a rule reports what does not resolve | No reference is extracted. A control binding to a column that does not exist passes validation |
-| G208 | A declared component type is read from its type definition and its records are checked against it | Files of such types pass validation and are written back as text |
-| G209 | Layers, resolution and merge as Dataverse has them | [conformance](conformance.md): layers, resolution by component type, form and sitemap differences |
+| G207 | References between component instances form a graph, and a validation rule reports what does not resolve | No reference is extracted. A control binding to an attribute that does not exist passes validation |
+| G208 | A declared component type is read from its type definition and its component instances are checked against it | Files of such types pass validation and are written back as text |
+| G209 | Solution layers, resolution and merge as Dataverse has them | [conformance](conformance.md): solution layers, resolution by component type, form and sitemap differences |
 | G210 | Behavior is established by fixtures recorded from an environment | No conformance row names a fixture |
 
 ## 3. Feedback on edit
 
 | Id | Design | Code |
 |---|---|---|
-| G301 | A change produces a version and a change set, and only what it affects is recomputed | Mutable model, full reload, linear lookups, no change tracking |
+| G301 | A change produces a version and a metadata delta, and only what it affects is recomputed | Mutable model, full reload, linear lookups, no change tracking |
 | G302 | Any two states can be compared, and the difference delivered to an environment | None |
 | G303 | Language features package | None |
-| G304 | Operations are described as data and return edits | None |
+| G304 | Model operations are described as data and return edits | None |
 | G305 | From a change to its diagnostics within the budget | Validation compiles the XSD set on every call and opens each file several times |
 
 ## 4. Offline loop
@@ -57,9 +58,9 @@ conformance table, one behavior to a row; a row here points to it and does not r
 |---|---|---|
 | G401 | Model operations for the component instances an application consists of | `Add*` and `Remove*` on the workspace and a few helpers. None for forms, views, apps, sitemaps, roles or plug-in steps |
 | G402 | C# and TypeScript types generated from the effective metadata | None |
-| G403 | Metadata API package | None. The table, column and relationship models have no metadata identifier, object type code, alternate keys or managed properties |
-| G404 | Solution messages: import and uninstall of a packed solution | None |
-| G405 | The data API serves what a front end reads as rows of their tables, projected from the effective metadata: the app with its sitemap, forms, saved queries, control manifests, commands | None. `layoutjson`, which the client reads, is not produced from `layoutxml` |
+| G403 | Metadata API package | None. The entity, attribute and relationship models have no metadata identifier, object type code, alternate keys or managed properties |
+| G404 | Solution messages: import and uninstall of a solution zip | None |
+| G405 | The data API serves what a front end reads as records of their entities, projected from the effective metadata: the app with its sitemap, forms, saved queries, control manifests, commands | None. `layoutjson`, which the client reads, is not produced from `layoutxml` |
 
 ## 5. Solution lifecycle
 
@@ -75,7 +76,7 @@ conformance table, one behavior to a row; a row here points to it and does not r
 | Id | Design | Code |
 |---|---|---|
 | G601 | A change feed that a data service and a client cache rely on | None |
-| G602 | Snapshots for fast start | None |
+| G602 | Metadata snapshots for fast start | None |
 | G603 | The browser build answers the metadata API | Core and the XML package run in a browser. The reader takes only a path |
 
 ## 7. Application contract
@@ -86,12 +87,12 @@ conformance table, one behavior to a row; a row here points to it and does not r
 | G702 | Behavior told apart from presentation in forms, views and commands | No model |
 | G703 | Application contract package | None |
 
-## 8. System and personal metadata
+## 8. Deployed and personal metadata
 
 | Id | Design | Code |
 |---|---|---|
-| G801 | Layer scopes above the solutions, declared, not a fixed set | `SolutionLayerKind` is an enumeration of four kinds |
-| G802 | What a scoped layer may change is declared in system metadata | None |
+| G801 | Scoped layers above the solution layers, with declared scopes rather than a fixed set | `SolutionLayerKind` is an enumeration of four kinds |
+| G802 | What a scoped layer may change is declared in deployed metadata | None |
 
 ## 9. Additional formats and runtimes
 
@@ -105,10 +106,10 @@ Defects in reading and writing that belong to no milestone.
 
 | Id | Design | Code |
 |---|---|---|
-| G011 | The date and time behavior of a column is read as exported solutions number it: 1 user local, 2 date only, 3 time zone independent (observed) | The reader takes 1 as date only, 2 as time zone independent and 3 as user local. The writer mirrors it |
+| G011 | The date and time behavior of an attribute is read as exported solutions number it: 1 user local, 2 date only, 3 time zone independent (observed) | The reader takes 1 as date only, 2 as time zone independent and 3 as user local. The writer mirrors it |
 | G012 | The flags of a view are read | `IsQuickFindQuery` and `IsPrivate` are in the model. Nothing sets them |
-| G013 | A lookup column knows its target tables | `Targets` is in the model and the reader does not set it. A resolver from relationships exists inside the data migration package only |
-| G014 | An unchanged solution is written back byte for byte | The root component instances of the manifest are rebuilt: an omitted `behavior` attribute is added and attributes the model does not know are dropped. A file in another encoding is written as UTF-8 |
+| G013 | A lookup attribute knows its target entities | `Targets` is in the model and the reader does not set it. A resolver from relationships exists inside the data migration package only |
+| G014 | An unchanged solution is written back byte for byte | The root components of the manifest are rebuilt: an omitted `behavior` attribute is added and XML attributes the model does not know are dropped. A file in another encoding is written as UTF-8 |
 
 ## Code rules
 

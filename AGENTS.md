@@ -21,17 +21,17 @@ against it. The usage and package pages document the API as it is. What is in pr
 
 - DO answer in the pull request description the items of the review checklist in `docs/direction.md` that apply. If
   the change does not serve the direction but a consumer is blocked, say so and name what will replace it
-- DO search before adding a helper, a type or a rule, and use or extend the one that exists. Writing again what exists
-  is the most common defect in this repository
+- DO search before adding a helper, a type or a validation rule, and use or extend the one that exists. Writing again
+  what exists is the most common defect in this repository
 - DO NOT weaken a check to pass it: no suppressions, no edits to banned symbol lists, baselines or analyzer
   configuration
 - DO change the design when a check blocks a change. If the check seems wrong, say so in the pull request and leave it
   failing
 - DO move work that belongs across a seam (a command, a template, a process, data storage, rendering) to the
   repository that owns it
-- DO back a claim about how Dataverse layers, merges, imports or validates with its documentation or a fixture
-  recorded from an environment. A behavior without either goes into `docs/conformance.md` as observed or assumed
-  before code depends on it
+- DO back a claim about how Dataverse orders solution layers, merges, imports or validates with its documentation or a
+  fixture recorded from an environment. A behavior without either goes into `docs/conformance.md` as observed or
+  assumed before code depends on it
 - DO list a breaking change to a public API in the pull request, with the matching change for the consumers
 - DO use synthetic test fixtures. The repository is public
 - DO NOT put customer names, project codes or solution content in code, fixtures, issues, pull requests or commit
@@ -48,6 +48,8 @@ against it. The usage and package pages document the API as it is. What is in pr
 ```sh
 dotnet build
 dotnet test
+node eng/check-terms.mjs README.md AGENTS.md CONTRIBUTING.md docs --exclude 'docs/reference-*.md' --exclude docs/usage.md --exclude docs/data-migration.md --exclude docs/query.md
 ```
 
-Requires the .NET 10 SDK. Continuous integration runs both on every pull request.
+Requires the .NET 10 SDK and Node.js. Continuous integration runs all three on every pull request. The last one checks
+that the documents use the terms of `docs/glossary.md`.
