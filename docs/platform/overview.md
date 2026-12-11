@@ -108,7 +108,7 @@ frontend are the TALXIS runtime.
 <!-- B033 -->
 The frontend is a third repository with a direction of its own, in
 [TALXIS/base-controls](https://github.com/TALXIS/base-controls). Where the backend and the frontend meet is described
-in [architecture.md](https://github.com/TALXIS/backend/blob/master/docs/design/hosting/frontend-requests.md).
+in [frontend-requests.md](https://github.com/TALXIS/backend/blob/master/docs/design/hosting/frontend-requests.md).
 
 <!-- B034 -->
 A runtime is what a workload is deployed to and does not modify: the code a platform provides to run it.

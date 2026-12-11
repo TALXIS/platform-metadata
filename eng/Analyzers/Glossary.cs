@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace TALXIS.Platform.Metadata.Analyzers;
 
-/// <summary>The checked tables of docs/glossary.md: "Words never used alone" and "Words not used".</summary>
+/// <summary>The checked tables of docs/platform/glossary.md: "Words never used alone" and "Words not used".</summary>
 internal sealed class Glossary
 {
     public const string AloneHeading = "Words never used alone";

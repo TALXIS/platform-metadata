@@ -11,10 +11,10 @@ using Microsoft.CodeAnalysis.Text;
 namespace TALXIS.Platform.Metadata.Analyzers;
 
 /// <summary>
-/// Holds type names and documents to docs/glossary.md. The glossary, the baseline and the documents to check arrive as
-/// additional files (see Directory.Build.props). TXA001: a type name uses a word of "Words never used alone" outside the
-/// identifiers it allows. TXA002: a line of eng/GlossaryBaseline.txt no longer matches. TXA003: a document breaks
-/// "Words never used alone" or "Words not used".
+/// Holds type names and documents to docs/platform/glossary.md. The glossary, the baseline and the documents to check
+/// arrive as additional files (see Directory.Build.props). TXA001: a type name uses a word of "Words never used alone"
+/// outside the identifiers it allows. TXA002: a line of eng/GlossaryBaseline.txt no longer matches. TXA003: a document
+/// breaks "Words never used alone" or "Words not used".
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class GlossaryAnalyzer : DiagnosticAnalyzer
@@ -26,7 +26,7 @@ public sealed class GlossaryAnalyzer : DiagnosticAnalyzer
 
     public static readonly DiagnosticDescriptor TypeName = new(
         "TXA001", "A type name breaks the glossary",
-        "'{0}' uses '{1}' outside the identifiers docs/glossary.md allows for it: {2}. Name the type after the term in the glossary's column \"In code\".",
+        "'{0}' uses '{1}' outside the identifiers docs/platform/glossary.md allows for it: {2}. Name the type after the term in the glossary's column \"In code\".",
         "Naming", DiagnosticSeverity.Error, isEnabledByDefault: true);
 
     public static readonly DiagnosticDescriptor StaleBaseline = new(
@@ -36,7 +36,7 @@ public sealed class GlossaryAnalyzer : DiagnosticAnalyzer
 
     public static readonly DiagnosticDescriptor DocumentTerm = new(
         "TXA003", "A document breaks the glossary",
-        "{0} (docs/glossary.md)",
+        "{0} (docs/platform/glossary.md)",
         "Terms", DiagnosticSeverity.Error, isEnabledByDefault: true, customTags: WellKnownDiagnosticTags.CompilationEnd);
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
