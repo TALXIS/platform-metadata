@@ -35,7 +35,8 @@ It says:
   dependencies;
 - whether, when several solutions change one component instance, the top [solution layer](../../glossary.md#layers) wins
   or all the changes are merged ([Merging](../layering/merging.md));
-- whether an import that overwrites customizations replaces its component instances;
+- whether an import with the option Overwrite Customizations, which discards changes made directly in an environment,
+  replaces its component instances;
 - how its component instances are stored in each file format, such as the unpacked source files of SolutionPackager.
 
 ### Built-in and configured component types
@@ -66,24 +67,24 @@ by hand.
 
 Each workspace keeps a component type registry: the list of component types it knows, built-in and configured, with
 their component type definitions. Two workspaces can know different configured component types, because their solutions
-differ. So the registry belongs to its workspace and is passed to the code that needs it.
+differ.
 
 ## Rules
 
 - <a id="ct-1"></a>CT-1 DO identify a component type by its name. Dataverse gives a configured component type a
   different code in each environment
 - <a id="ct-2"></a>CT-2 DO NOT use a component type code outside the Dataverse
-  [runtime profile](../../glossary.md#solutions-and-metadata). The code is a fact about Dataverse, and the kernel serves
-  other runtimes too
+  [runtime profile](../../glossary.md#solutions-and-metadata). The code is a fact about Dataverse, while the rest of the
+  metadata is the same on every runtime
 - <a id="ct-3"></a>CT-3 DO take component type definitions from the whole workspace, dependencies included. A
   configured component type is usually defined in another solution than its component instances
 - <a id="ct-4"></a>CT-4 DO write readers, validation rules, workspace edits and queries against the C# classes of
   component instances, not against XML or files. They then work for every file format
 - <a id="ct-5"></a>CT-5 DO give a class of its own only to a built-in component type that many others depend on, or
-  whose solution layers are merged. Every other component type, configured ones included, works through the general
-  class, so a new kind of thing needs no new release of the kernel
-- <a id="ct-6"></a>CT-6 DO let the component type definition win where a C# class disagrees with it, as when Dataverse
-  adds a property that the class lacks. Report the difference as a diagnostic, so that the class gets updated
+  whose solution layers are merged. Every other component type works through the general class
+- <a id="ct-6"></a>CT-6 DO keep a value that a C# class does not know, such as a property Dataverse added after the
+  class was written, and report it as a diagnostic. The general class reads it by its attribute name, so nothing is
+  lost, and the diagnostic tells us to update the class
 - <a id="ct-7"></a>CT-7 DO NOT branch on the component type outside its own class or the code of one file format, as a
   `switch` over component types does. Adding a component type would then change code everywhere
 - <a id="ct-8"></a>CT-8 DO keep everything about one built-in component type in its folder, so that adding or changing
@@ -93,15 +94,15 @@ differ. So the registry belongs to its workspace and is passed to the code that 
 - <a id="ct-10"></a>CT-10 DO introduce a new concept as a configured component type, not a built-in one. The solution
   still imports into Dataverse, where its component instances are plain records
 - <a id="ct-11"></a>CT-11 DO support creating the component instances of every component type the kernel reads.
-  Otherwise an agent could read a solution but not change it
-- <a id="ct-12"></a>CT-12 DO delete the subcomponents and component elements of a component instance with it, so that no
-  attribute outlives its entity
+  Otherwise a person or an AI agent could read a solution but not change it
+- <a id="ct-12"></a>CT-12 DO delete the subcomponents of a component instance with it, so that no attribute outlives its
+  entity
 - <a id="ct-13"></a>CT-13 DO merge the solution layers of a component instance as its component type definition says.
-  Dataverse merges forms and sitemaps but lets the top solution layer win for most component types, and the kernel must
-  match it
-- <a id="ct-14"></a>CT-14 DO treat a composite definition of a front end, such as a map in the TALXIS frontend, as a
-  component instance of a configured component type that the front end ships in its own solution. The kernel then checks
-  and merges it like a form, and needs no change for a new composite
+  Dataverse merges app modules, forms and sitemaps and lets the top solution layer win for every other component type
+  (T07), and the kernel must match it
+- <a id="ct-14"></a>CT-14 DO treat a [composite definition](../../glossary.md#user-interface), such as the
+  composite definition of a map control, as a component instance of a configured component type that its front end ships
+  in a solution. The kernel then checks and merges it like a form, and needs no change for a new kind of control
 
 ## How Dataverse does it
 
@@ -115,12 +116,14 @@ recording must confirm it before much code depends on it).
 | T03 | The top solution layer of a component instance of a configured component type wins | Assumed |
 | T04 | A component instance of a configured component type is identified by an alternate key of its entity, or by its primary key where the entity has none | Assumed |
 | T05 | A `solutioncomponentconfiguration` record makes an entity a configured component type. It points at the entity and says whether its component instances are stored as XML or JSON | Documentation: [solutioncomponentconfiguration](https://learn.microsoft.com/power-apps/developer/data-platform/reference/entities/solutioncomponentconfiguration) |
-| T06 | A configured component type has no XML schema. Its root XML element is named after its entity, and the child XML elements after that entity's attributes | Assumed |
+| T06 | A configured component type has no XML schema. Stored as XML, its root XML element is named after its entity, and the child XML elements after that entity's attributes | Assumed |
+| T07 | App modules, forms and sitemaps merge the changes of every solution layer. Every other component type takes its top solution layer | Documentation: [solution layers](https://learn.microsoft.com/power-platform/alm/solution-layers-alm#merge-behavior) |
+| T08 | Overwrite Customizations does not apply to forms: an imported form is merged with the solution layers it has | Documentation: [how managed solutions are merged](https://learn.microsoft.com/power-platform/alm/how-managed-solutions-merged#merge-form-customizations) |
 
 ## Acceptance
 
 - A configured component type with no C# class in this repository is read, checked against its
-  component type definition, merged, written and served
+  component type definition, merged, written, and answered through the [metadata API](../serving/metadata-api.md)
 - A configured component type whose component type definition comes from a dependency is read, checked and written
 - Two workspaces whose solutions define different configured component types load side by side in one process, and each
   knows only its own
