@@ -83,7 +83,7 @@ new XmlWorkspaceWriter().WriteSolution(workspace, workspace.Solutions[0].UniqueN
 | Solutions | Manifests, publishers, root components, several solutions in one workspace, solution layers |
 | Reading and writing | SolutionPackager folders, with unknown content preserved |
 | Validation | XML schemas, flow JSON, FetchXML in views, duplicate GUIDs, solution manifests, relationships |
-| Data packages | Configuration Migration packages: read, write, build from metadata, validate against metadata |
+| Data packages | The Configuration Migration tool's data files: read, write, build from metadata, validate against metadata |
 
 ## Where it is going
 
@@ -101,18 +101,18 @@ The design is in [docs/direction.md](docs/direction.md), [docs/architecture.md](
 [docs/roadmap.md](docs/roadmap.md). What the code does not do yet is in [docs/gaps.md](docs/gaps.md), and where it
 differs from Dataverse in [docs/conformance.md](docs/conformance.md).
 
-## Packages
+## Nupkgs
 
-| Package | Purpose |
+| Nupkg | Purpose |
 | --- | --- |
 | `TALXIS.Platform.Metadata` | The model: component instances, solutions, solution layers. No dependencies |
 | `TALXIS.Platform.Metadata.Serialization.Xml` | Reader and writer for SolutionPackager folders |
 | `TALXIS.Platform.Metadata.Validation` | XML schema and consistency checks |
-| `TALXIS.Platform.Metadata.DataMigration` | Configuration Migration packages; tooling only ([docs](docs/data-migration.md)) |
+| `TALXIS.Platform.Metadata.DataMigration` | Data packages; tooling only ([docs](docs/data-migration.md)) |
 | `TALXIS.Platform.Metadata.Query` | FetchXML reading and checking, without running it ([docs](docs/query.md)) |
 | `TALXIS.Platform.Metadata.Packaging` | Pack and unpack through SolutionPackager |
 
-Add only the packages you need. The model package has no Dataverse SDK, HTTP, SQL or backend dependency.
+Add only the nupkgs you need. The core package has no Dataverse SDK, HTTP, SQL or backend dependency.
 
 | Used by | For |
 | --- | --- |
@@ -120,8 +120,8 @@ Add only the packages you need. The model package has no Dataverse SDK, HTTP, SQ
 | [Build SDK](https://github.com/TALXIS/sdk) | Build-time validation, packaging checks, version stamping |
 | [Templates](https://github.com/TALXIS/templates) | Changes to a workspace from template post-actions. Scaffolding moves into this repository |
 
-The packages target `netstandard2.0`. The core model and the query package also target `net462` for the Dataverse
-plug-in sandbox. The packaging package targets `net10.0`.
+The nupkgs target `netstandard2.0`. The core package and `TALXIS.Platform.Metadata.Query` also target `net462` for the
+Dataverse plug-in sandbox. `TALXIS.Platform.Metadata.Packaging` targets `net10.0`.
 
 ## Contributing
 

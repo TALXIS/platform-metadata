@@ -32,9 +32,9 @@ and of [TALXIS/base-controls](https://github.com/TALXIS/base-controls). One term
 | Metadata delta | The component instances added, changed or removed between two versions of the effective metadata | `MetadataDelta` | An OData change set |
 | Metadata snapshot | The effective metadata of one version, stored so that it loads fast | `MetadataSnapshot` | An environment snapshot |
 | Workspace | The solutions a repository builds, loaded together with the solutions they depend on | `Workspace` | |
-| Source | A loader of metadata into a workspace: a folder, a solution zip, a package, a live environment | `…Source` | Source files |
+| Source | A loader of metadata into a workspace: a folder, a solution zip, a solution nupkg, a live environment | `…Source` | Source files |
 | Format | A file layout the model is read from and written to, such as the SolutionPackager folder | `…Format` | |
-| Runtime profile | The facts that belong to one runtime rather than to the model: component type codes, system entities and attributes, a base language. The Dataverse runtime profile is a package of the kernel | `TALXIS.Platform.Metadata.Dataverse` | A protocol binding, a control binding, a connection profile of the command line |
+| Runtime profile | The facts that belong to one runtime rather than to the model: component type codes, system entities and attributes, a base language. The Dataverse runtime profile is a nupkg of the kernel | `TALXIS.Platform.Metadata.Dataverse` | A protocol binding, a control binding, a connection profile of the command line |
 | Solution operation | Import, upgrade, update, stage, patch, uninstall, export | | A model operation |
 | Model operation | One edit to the model, such as adding an attribute, that the kernel performs and writes back | | |
 | Diagnostic | A problem the kernel reports, with a code, a severity, the component instance and a position | `Diagnostic` | |
@@ -78,8 +78,8 @@ row.
 |---|---|---|---|
 | Data API | The Web API and the organization service over records. Forms, views and other component instances are read here as records of their entities, projected from the effective metadata | | The metadata API |
 | Metadata API | The requests about entities, attributes, relationships and option sets, such as `EntityDefinitions` | | The data API |
-| API package | A package of the kernel with the shapes of one API: the metadata API package, the solution messages package, the application contract package. No process, no transport | `…Protocols.…` | A protocol binding |
-| Protocol binding | A package of the backend that receives requests in one protocol and turns them into messages: the Web API, the organization service, an in-process call, the agent server | `…Binding` | An API package, a control binding |
+| API package | A nupkg of the kernel with the shapes of one API: the metadata API, the solution messages or the application contract. No process, no transport | `…Protocols.…` | A protocol binding |
+| Protocol binding | A nupkg of the backend that receives requests in one protocol and turns them into messages: the Web API, the organization service, an in-process call, the agent server | `…Binding` | An API package, a control binding |
 | Message | One request in the backend's pipeline, with its name, parameters and caller | | |
 | Pipeline stage | One step of a message: PreValidation, PreOperation, MainOperation, PostOperation, and the authorization between the first two | | |
 | OData change set | The requests of a `$batch` that succeed or fail together | | A metadata delta |
@@ -117,11 +117,13 @@ row.
 | Term | Meaning | In code | Not to be confused with |
 |---|---|---|---|
 | Tier | A level of a repository's structure that may use the tiers below it and none above | | A solution layer |
-| Package | A NuGet or npm package | | A solution zip |
-| Solution zip | A packed solution, the file Dataverse imports | | A package |
-| Solution package | A NuGet package that carries one solution zip, built by the build SDK | | A solution zip |
-| Deployment package | A package for Dataverse's Package Deployer, with solutions and data | | |
+| Solution zip | A packed solution, the file Dataverse imports | | A solution nupkg |
+| Nupkg | A NuGet package, the `.nupkg` file | `NuPkg` | A solution zip, a PD package |
+| Solution nupkg | A nupkg that carries one solution zip, built by the build SDK | | A solution zip |
+| npm package | A package of the npm registry | `NpmPackage` | |
+| PD package | A package for Dataverse's Package Deployer, with solution zips and data | `PdPackage` | A nupkg |
 | Data package | The data files of Dataverse's Configuration Migration tool | `CmtPackage` | |
+| Core package, format package, source package, API package, rules package, storage package, compatibility package | The nupkgs of the kernel and the backend, each named after what it holds | | |
 
 ## Words never used alone
 
@@ -137,6 +139,7 @@ or identifiers listed. Plurals and possessives count. A row with no identifiers 
 | snapshot | metadata snapshot, environment snapshot | `MetadataSnapshot`, `EnvironmentSnapshot` |
 | change set | OData change set | |
 | provider | data provider, metadata provider, entity provider, identity provider, storage provider | `DataProvider`, `MetadataProvider`, `EntityProvider`, `IdentityProvider`, `StorageProvider` |
+| package | PD package, npm package, data package, core package, format package, source package, API package, rules package, storage package, compatibility package, generator package, Package Deployer, package manager | `PdPackage`, `CmtPackage`, `NpmPackage` |
 
 ## Words not used
 
@@ -153,7 +156,10 @@ or identifiers listed. Plurals and possessives count. A row with no identifiers 
 | system metadata | deployed metadata | |
 | effective state | effective metadata | |
 | packed solution | solution zip | |
-| packaged solution | solution package | |
+| packaged solution | solution nupkg | |
+| solution package | solution zip, or solution nupkg for a nupkg | |
+| deployment package | PD package | |
+| NuGet package | nupkg | |
 | runtime architecture | effective metadata | |
 | data layer | data tier | |
 | widget | composite | |

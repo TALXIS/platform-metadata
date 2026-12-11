@@ -30,14 +30,14 @@ The tiers and what each may know are in [architecture.md](architecture.md#struct
 
 | Rule | Check |
 |---|---|
-| A package references only packages in the tiers below it. | Project references; a build check on the reference graph. |
-| Core has no dependencies. | A build check: no package reference that reaches a consumer. |
+| A nupkg references only nupkgs in the tiers below it. | Project references; a build check on the reference graph. |
+| Core has no dependencies. | A build check: no reference to a nupkg that reaches a consumer. |
 | Core touches no files, network, console, environment, clock or random source, and no XML. | Banned symbols for core. |
 | Core is safe for trimming and ahead-of-time compilation. | The trimming and ahead-of-time analyzers, as errors. |
 | A Dataverse component type code, system entity or system attribute appears only in the Dataverse runtime profile and in formats of Dataverse solutions. | An analyzer. |
-| A file path, file name, folder layout or element name of a format appears only in that format's package. | Banned symbols outside format packages; an analyzer for path parameters in public APIs. |
+| A file path, file name, folder layout or element name of a format appears only in the format package of that format. | Banned symbols outside format packages; an analyzer for path parameters in public APIs. |
 | Files are read and written only through a file set. | Banned symbols: the file system types are available to one class. |
-| Production assemblies do not see each other's internals. What one package needs from another is public contract, the same contract an extension gets. | A test over `InternalsVisibleTo`. |
+| Production assemblies do not see each other's internals. What one nupkg needs from another is public contract, the same contract an extension gets. | A test over `InternalsVisibleTo`. |
 | The kernel does not reference the neighboring libraries, a process host, a transport, MSBuild or a command line library. | The reference graph check; banned namespaces. |
 | Nothing is static and mutable. Registries, rule sets, file sets and clocks are passed in. | An analyzer for static state. |
 
@@ -52,7 +52,7 @@ two then drift.
   error. This covers reading files, loading XML, comparing names and object ids, normalizing identifiers, resolving
   labels, and detecting line endings and encodings
 - DO NOT clone code. Bodies of code that are the same once names and literals are ignored fail the build within a
-  package and the checks across packages
+  nupkg and the checks across nupkgs
 - DO NOT add a member for each component type. Behavior that depends on the type is reached through its type definition
   or its registry entry; a `switch` or a chain of type tests over component types outside a format package is an error
 - DO NOT keep dead code or compatibility shims. An unused member is an error, and code that nothing calls is deleted
@@ -62,14 +62,14 @@ The same holds across repositories.
 
 - DO ask the kernel for what a consumer needs from the model. What the kernel lacks, the kernel gains; the consumer
   does not derive it from the files
-- DO NOT parse or patch solution files outside the kernel. The kernel publishes its analyzers as a package, so that a
+- DO NOT parse or patch solution files outside the kernel. The kernel publishes its analyzers as a nupkg, so that a
   build SDK, a command line tool or a template pack can hold itself to this rule
 
 ## SOLID
 
 | Principle | What it means here | Check |
 |---|---|---|
-| Single responsibility | A package has one tier. A class does one thing for one component type: it reads, or writes, or checks. Each type has one folder in each package, with the same name everywhere. | Limits on the size, complexity and coupling of a type and a method; namespace matches folder. |
+| Single responsibility | A nupkg has one tier. A class does one thing for one component type: it reads, or writes, or checks. Each type has one folder in each nupkg, with the same name everywhere. | Limits on the size, complexity and coupling of a type and a method; namespace matches folder. |
 | Open for extension, closed for change | Adding a component type, a validation rule, a format, a source or a runtime profile adds files and changes none outside its own folder. | No per-type branching (above); the contract tests pick up what is registered; a test registers a type the kernel has never seen and runs them on it. |
 | Substitution | Every component type, format and source passes the same contract tests. No caller asks which kind it has. | The contract tests; an analyzer for type tests on model classes outside their own folder. |
 | Interface segregation | Contracts are small. What only some types have, such as merging or parts, is a separate interface. A validation rule receives read-only access to what it declared, not the workspace. | The public API files; the rule entry point offers nothing else. |
@@ -77,7 +77,7 @@ The same holds across repositories.
 
 ## Names
 
-- DO name a type, a member, a namespace, a folder and a package after the term [glossary.md](glossary.md) gives for
+- DO name a type, a member, a namespace, a folder and a nupkg after the term [glossary.md](glossary.md) gives for
   the concept, in its column "In code"
 - DO follow Dataverse's SDK and Web API where they name the concept: `EntityMetadata`, `AttributeMetadata`,
   `OptionSetMetadata`, `RootComponent`
@@ -90,15 +90,15 @@ The same holds across repositories.
 
 - DO name the folder and namespace of a component type in the plural, after the type
 - DO keep child types and parts in the folder of their parent
-- DO use the same folder name for a type in every package
+- DO use the same folder name for a type in every nupkg
 - DO NOT use static abstract members in core
 
 ## Public API
 
 - DO keep a member internal unless it is meant to be used. Everything public is a promise to consumers
-- DO list the public surface of every package in a file in the repository, so that a change to it is a line in a diff
+- DO list the public surface of every nupkg in a file in the repository, so that a change to it is a line in a diff
   that a reviewer sees
-- DO declare a breaking change. A released package is compared with the previous release, and an undeclared
+- DO declare a breaking change. A released nupkg is compared with the previous release, and an undeclared
   incompatible change fails
 - DO document every public member. A missing documentation comment is an error
 - DO label every public API as stable, preview or experimental. The compatibility check covers stable APIs

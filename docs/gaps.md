@@ -3,7 +3,7 @@
 This document lists what the design asks for and the code does not do, by milestone of the [roadmap](roadmap.md).
 
 This document and [conformance.md](conformance.md) say where the code stands against the design. The design documents
-carry no status, and the usage and package pages document the API as it is. Behavior of Dataverse is in the
+carry no status, and the usage and nupkg pages document the API as it is. Behavior of Dataverse is in the
 conformance table, one behavior to a row; a row here points to it and does not repeat it.
 
 ## Rules
@@ -20,7 +20,7 @@ conformance table, one behavior to a row; a row here points to it and does not r
 | Id | Design | Code |
 |---|---|---|
 | G101 | A component type is identified by name. The registry belongs to the workspace | A type is a Dataverse component type code. `ComponentDefinitionRegistry` is static; the reader and the writer do not consult it |
-| G102 | The workspace is in core and holds no path | `Workspace` is in the XML package and holds the original documents and a root path |
+| G102 | The workspace is in core and holds no path | `Workspace` is in `TALXIS.Platform.Metadata.Serialization.Xml` and holds the original documents and a root path |
 | G103 | Readers and writers work on file sets, one of them in memory | One way in: `XmlWorkspaceReader.Load(path)`, from disk |
 | G104 | A component instance is written from the model alone | The writer needs the original documents. A form, view, workflow, app or sitemap created in memory is not written. An attribute added to a loaded entity is dropped |
 | G105 | Only what changed is written | Every file is written on save |
@@ -31,9 +31,9 @@ conformance table, one behavior to a row; a row here points to it and does not r
 
 | Id | Design | Code |
 |---|---|---|
-| G201 | The dependency closure comes from project and package references | `LoadMany` takes folders and an order chosen by the caller |
+| G201 | The dependency closure comes from references to projects and solution nupkgs | `LoadMany` takes folders and an order chosen by the caller |
 | G202 | The solution zip is a format | `Packaging` runs the SolutionPackager tool. No reader of its own |
-| G203 | The platform's own solutions come in as reference packages | Hard-coded lists of system entities and attributes |
+| G203 | The platform's own solutions come in as reference solution nupkgs | Hard-coded lists of system entities and attributes |
 | G204 | A live environment is a source | None |
 | G205 | A consumer that asks what the system amounts to reads one effective metadata. An export still writes what the named solution owns | No shared effective metadata. Validation combines the copies of an entity in the internal `WorkspaceEntityMetadataProvider`, the component instance lists keep the copy loaded last, and `SolutionLayerManager.Resolve` has no caller |
 | G206 | Effective metadata is read-only, versioned, explains where a value comes from and says what it covers | None of the four |
@@ -48,7 +48,7 @@ conformance table, one behavior to a row; a row here points to it and does not r
 |---|---|---|
 | G301 | A change produces a version and a metadata delta, and only what it affects is recomputed | Mutable model, full reload, linear lookups, no change tracking |
 | G302 | Any two states can be compared, and the difference delivered to an environment | None |
-| G303 | Language features package | None |
+| G303 | API package for language features | None |
 | G304 | Model operations are described as data and return edits | None |
 | G305 | From a change to its diagnostics within the budget | Validation compiles the XSD set on every call and opens each file several times |
 
@@ -69,7 +69,7 @@ conformance table, one behavior to a row; a row here points to it and does not r
 | G501 | Managed properties, install, update, upgrade, patch, uninstall | [conformance](conformance.md): managed properties, solution operations, dependencies |
 | G502 | The difference between two versions of a solution | None |
 | G503 | The full set of solution messages with Dataverse's results and refusals, and export | None |
-| G504 | A deployment package as a sequence of messages | The data package of a deployment is read, checked and built ([data migration](data-migration.md)). Nothing models the sequence |
+| G504 | A PD package as a sequence of messages | The data package of a deployment is read, checked and built ([data migration](data-migration.md)). Nothing models the sequence |
 
 ## 6. Metadata as a service
 
@@ -77,7 +77,7 @@ conformance table, one behavior to a row; a row here points to it and does not r
 |---|---|---|
 | G601 | A change feed that a data service and a client cache rely on | None |
 | G602 | Metadata snapshots for fast start | None |
-| G603 | The browser build answers the metadata API | Core and the XML package run in a browser. The reader takes only a path |
+| G603 | The browser build answers the metadata API | Core and `TALXIS.Platform.Metadata.Serialization.Xml` run in a browser. The reader takes only a path |
 
 ## 7. Application contract
 
@@ -85,7 +85,7 @@ conformance table, one behavior to a row; a row here points to it and does not r
 |---|---|---|
 | G701 | Declarative business rules with one meaning for every caller | No model |
 | G702 | Behavior told apart from presentation in forms, views and commands | No model |
-| G703 | Application contract package | None |
+| G703 | API package for the application contract | None |
 
 ## 8. Deployed and personal metadata
 
@@ -108,12 +108,12 @@ Defects in reading and writing that belong to no milestone.
 |---|---|---|
 | G011 | The date and time behavior of an attribute is read as exported solutions number it: 1 user local, 2 date only, 3 time zone independent (observed) | The reader takes 1 as date only, 2 as time zone independent and 3 as user local. The writer mirrors it |
 | G012 | The flags of a view are read | `IsQuickFindQuery` and `IsPrivate` are in the model. Nothing sets them |
-| G013 | A lookup attribute knows its target entities | `Targets` is in the model and the reader does not set it. A resolver from relationships exists inside the data migration package only |
+| G013 | A lookup attribute knows its target entities | `Targets` is in the model and the reader does not set it. A resolver from relationships exists inside `TALXIS.Platform.Metadata.DataMigration` only |
 | G014 | An unchanged solution is written back byte for byte | The root components of the manifest are rebuilt: an omitted `behavior` attribute is added and XML attributes the model does not know are dropped. A file in another encoding is written as UTF-8 |
 
 ## Code rules
 
 | Id | Design | Code |
 |---|---|---|
-| G001 | Tiers, banned dependencies and duplication are checked by the build ([code rules](code-rules.md)) | The Query package has a banned symbol list. No tier check, no duplication check, no architecture test |
-| G002 | The public API is recorded and a change to it is visible in review | Recorded for the Query package only |
+| G001 | Tiers, banned dependencies and duplication are checked by the build ([code rules](code-rules.md)) | `TALXIS.Platform.Metadata.Query` has a banned symbol list. No tier check, no duplication check, no architecture test |
+| G002 | The public API is recorded and a change to it is visible in review | Recorded for `TALXIS.Platform.Metadata.Query` only |

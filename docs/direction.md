@@ -47,7 +47,7 @@ independent of one tool, file layout or runtime, and keeps solutions usable wher
 
 | Side | What |
 |---|---|
-| Sources | Solution projects, solution packages, a live environment, other formats, edits made in memory |
+| Sources | Solution projects, solution nupkgs, a live environment, other formats, edits made in memory |
 | Kernel (this repository) | Component types declared as data; solutions with their solution layers and dependencies; the effective metadata, one version at a time; the metadata delta between two versions |
 | Consumers | Validation rules and their diagnostics, the language server, the metadata API in Dataverse's shapes, the application contract, writers for any format, the backend, builds and tools |
 
@@ -64,12 +64,12 @@ Each capability is usable without the others.
 | Whole system from source files | A workspace with the solutions being built and every solution they depend on, read, checked and changed without an environment |
 | Feedback on edit | Within one second of a file change, a language server tells an editor or an agent what is wrong. It also offers the kernel's model operations |
 | Metadata API | The REST API Dataverse exposes for metadata, answered by the kernel from source control, a live environment or both. Small enough to compile to WebAssembly for a browser or the edge; otherwise usable as small separate libraries |
-| Local environment | A process that takes solutions and deployment packages through an environment's messages, then answers the same metadata API. A deployment is rehearsed and tests run on one machine in seconds. The kernel supplies everything about solutions and metadata |
+| Local environment | A process that takes solutions and PD packages through an environment's messages, then answers the same metadata API. A deployment is rehearsed and tests run on one machine in seconds. The kernel supplies everything about solutions and metadata |
 | Backend services | Separate services that provision storage and serve data from the effective metadata and its metadata deltas. With a data API over a small database, the local environment is a complete stand-in for tests |
 | Application on every channel | One application for a graphical front end, a conversation, an API and an agent. Its business rules are declared once and hold for every caller |
 | Deployed and personal metadata | Deployed metadata is enforced for everyone. Where it allows, people adjust forms, views, navigation and commands in personal layers they can reset and switch, without changing the system for others |
 | Existing systems | A system loads from its repository, or from a live environment if it was never kept in source control, into the same model. An agent then explains its behavior, finds what a change affects and proposes the fix, with no environment provisioned |
-| State comparison | Any two states of a system (working tree, commit, package version, environment) compared by component instance. Only the difference is delivered to an environment |
+| State comparison | Any two states of a system (working tree, commit, solution nupkg version, environment) compared by component instance. Only the difference is delivered to an environment |
 | Typed code | C# and TypeScript types generated from the effective metadata, so that imperative code (plug-ins, scripts, controls, tests) is checked by its compiler against the model, without an environment |
 | Open meta model | Concepts the built-in component types lack, such as declarative business rules, and serializations other than the SolutionPackager folder layout |
 
@@ -77,15 +77,15 @@ Each capability is usable without the others.
 
 Owned by this repository:
 
-| Concern | Package |
+| Concern | Nupkg |
 |---|---|
 | Component types and their type definitions; the model of component instances, solutions, solution layers and dependencies | core |
 | Effective metadata, its versions and its metadata deltas | core |
 | Model operations that create and change component instances in memory | core |
 | Facts about one runtime, such as Dataverse's component type codes and system attributes | its runtime profile |
 | Reading and writing a format, such as a SolutionPackager folder or a solution zip | one per format |
-| Loading metadata from a live environment or from solution packages | one per source |
-| Validation rules that check metadata | with the type or package they concern |
+| Loading metadata from a live environment or from solution nupkgs | one per source |
+| Validation rules that check metadata | with the type or nupkg they concern |
 | Language features (diagnostics, completions, model operations over open documents), without a process | its own |
 | Answers to metadata requests in Dataverse's Web API shapes, without a web server | its own |
 | Answers to Dataverse's solution messages (import, upgrade, uninstall, export), without a server | its own |
@@ -100,14 +100,14 @@ Owned elsewhere:
 |---|---|
 | Processes, commands, sign-in, starting a local environment, mapping of templates to model operations | command line tool |
 | Template content | template pack |
-| Build-time validation, packaging, resolution of project and package references | build SDK |
+| Build-time validation, packaging, resolution of references to projects and nupkgs | build SDK |
 | A local environment: the server, its wire protocols, sign-in, keeping its state | the backend |
 | Storage of business data and personal layers, the data API, database provisioning, security enforcement on data | a data service |
 | Execution of plug-ins, flows and business rules, for every caller | a logic engine |
 | Presentation of an application: graphical front ends, conversations, servers that agents connect to | the frontend ([TALXIS/base-controls](https://github.com/TALXIS/base-controls)) and the backend ([TALXIS/backend](https://github.com/TALXIS/backend)) |
 
-A library for a neighboring concern, such as data migration packages or FetchXML, may live in this repository while
-the kernel does not depend on it and it can move out without changing the kernel.
+A library for a neighboring concern, such as data packages or FetchXML, may live in this repository while the kernel
+does not depend on it and it can move out without changing the kernel.
 
 ### Seams
 
@@ -172,8 +172,8 @@ the acceptance test for a feature of the model.
 A solution is meaningful only with what it builds on: the platform's own solutions, other vendors' solutions and the
 other solutions of the same application.
 
-- DO bring every dependency into the workspace through a declared project or package reference, in the solution layers
-  below its dependents
+- DO bring every dependency into the workspace through a declared project reference or reference to a solution nupkg, in
+  the solution layers below its dependents
 - DO treat a dependency not built in the workspace as read-only
 - DO distinguish "does not exist" from "not in the loaded metadata"
 - DO NOT certify a system as sound from partial metadata, or report a component instance as missing because a dependency
@@ -182,13 +182,13 @@ other solutions of the same application.
 - DO NOT leave the choice of solutions and their order to each consumer. A test may state them explicitly
 - DO NOT pass an integrity check because nothing was loaded to check against
 
-Test: a solution that extends an entity from another vendor's package and a platform entity validates offline, with
-every reference resolved.
+Test: a solution that extends an entity from another vendor's solution nupkg and a platform entity validates offline,
+with every reference resolved.
 
 ### 4. Pluggable sources and formats
 
-- DO keep the kernel unaware of where metadata came from: a folder, a zip, a package, a live environment, a
-  metadata snapshot or an edit made in memory
+- DO keep the kernel unaware of where metadata came from: a folder, a solution zip, a solution nupkg, a live
+  environment, a metadata snapshot or an edit made in memory
 - DO write readers and writers against a file set abstraction with an in-memory implementation, so that the same code
   serves a command line, a test, an editor and a browser
 - DO treat a live environment as a complete source: a system never kept in source control loads from its environment
@@ -216,7 +216,7 @@ another.
 - DO NOT identify a component type by its Dataverse code, or put Dataverse facts in core, validation rules or merging
 - DO treat Dataverse's formats and wire shapes the same way. They are the contract between the repositories today and
   are supported in full, in the format packages and the API packages. A format or an API that TALXIS controls is one
-  more package over the same model
+  more format package or API package over the same model
 
 Test: the line under review is true on a runtime other than Dataverse. A line that is not belongs in the Dataverse
 runtime profile or in a format package.
@@ -291,12 +291,12 @@ Test: resolution with no scoped layers gives exactly what Dataverse gives. A new
 The budgets are numbers in [roadmap.md](roadmap.md#budgets), checked by tests. A simple implementation that meets them
 is enough.
 
-### 10. Package and repository responsibilities
+### 10. Nupkg and repository responsibilities
 
 The solution framework stays apart from everything that uses it: a build SDK orchestrates a build, a template pack
 holds content, a command line tool hosts commands.
 
-- DO make a package depend only on what it needs, and keep validation rules about a neighboring concern with that
+- DO make a nupkg depend only on what it needs, and keep validation rules about a neighboring concern with that
   concern
 - DO give every piece of knowledge one home, in code as in documents ([code rules](code-rules.md))
 - DO add to the kernel what a consumer needs and the kernel lacks
@@ -334,7 +334,7 @@ concerned.
 |---|---|---|---|
 | 1 | Milestone | The milestone of [roadmap.md](roadmap.md) it serves; if none, the consumer blocked without it | |
 | 2 | Meaning or bytes | Whether it puts a fact into the model or only moves text between files | 1 |
-| 3 | Second source, second format | Whether it works for metadata from a package or a live environment, and for a format other than the SolutionPackager folder | 1, 4 |
+| 3 | Second source, second format | Whether it works for metadata from a solution nupkg or a live environment, and for a format other than the SolutionPackager folder | 1, 4 |
 | 4 | Evidence | The documentation, recorded fixture or conformance row for a claim about Dataverse's behavior | 2 |
 | 5 | Whole system | Whether it holds for a component instance from a dependency, and tells unknown from absent | 3 |
 | 6 | Runtime | Whether anything specific to Dataverse is outside the runtime profile and the format packages | 5 |

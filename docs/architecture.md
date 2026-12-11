@@ -14,7 +14,7 @@ From the top down:
 | API packages | Language features, the metadata API, solution messages, the application contract. No process, no transport |
 | Generators | Typed code for C# and TypeScript |
 | Validation rules | Checks over the model and the effective metadata |
-| Sources | File sets, solution packages, a live environment |
+| Sources | File sets, solution nupkgs, a live environment |
 | Formats | The SolutionPackager folder, the solution zip, others |
 | Runtime profiles | Dataverse: component type codes, system entities and attributes, styles |
 | Core | Component types, the model, solutions, solution layers, dependencies, effective metadata, metadata deltas, model operations, diagnostics |
@@ -31,7 +31,7 @@ A tier depends only on the tiers below it. Core depends on nothing.
 | API packages | The metadata API and the solution messages use Dataverse's shapes. Language features and the application contract are neutral | no | no |
 | A generator | the SDK its output targets | no | no; it returns text |
 
-Validation rules are a role, not one package: a rule lives with the type or the package it concerns.
+Validation rules are a role, not one nupkg: a rule lives with the type or the nupkg it concerns.
 
 - DO NOT use a component type code, a system attribute, a path, a file name or a folder layout outside the runtime
   profile or the format package that owns it
@@ -195,9 +195,9 @@ Test: removing or renaming an attribute fails the build of every plug-in and scr
 A format package reads a file set into the contributions of one solution and writes them back.
 
 - DO write a component instance from the model alone
-- DO keep byte preservation private to the package. It may keep the original document of a component instance and patch
-  it, so that unchanged content keeps its bytes, line endings and encoding
-- DO report what the package could not understand as diagnostics, and preserve it
+- DO keep byte preservation private to the format package. It may keep the original document of a component instance and
+  patch it, so that unchanged content keeps its bytes, line endings and encoding
+- DO report what the format package could not understand as diagnostics, and preserve it
 - DO NOT drop an unknown element or a new component type, or fail a load because of one
 - DO write only what changed. The model tells a writer which component instances changed
 - DO write the files of one model operation through a transactional file set, so that a failure leaves no half-written
@@ -213,8 +213,8 @@ The formats, in the order they matter:
 | Format | Description |
 |---|---|
 | SolutionPackager folder | The layout Dataverse's own tools unpack to. Every solution kept in source control is in it, so reading and writing it without noise is a hard constraint |
-| Solution zip | The packed form that is imported and exported, and that a solution package carries |
-| Others | The source-control format of Dataverse's Git integration, a metadata snapshot format for fast start, and formats defined by TALXIS. A new format is a new package and changes nothing else |
+| Solution zip | The packed form that is imported and exported, and that a solution nupkg carries |
+| Others | The source-control format of Dataverse's Git integration, a metadata snapshot format for fast start, and formats defined by TALXIS. A new format is a new format package and changes nothing else |
 
 ## Sources
 
@@ -223,14 +223,14 @@ A source supplies inputs and never decides what they mean.
 | Source | Content |
 |---|---|
 | File set | A directory, a set of files in memory, or a directory overlaid with documents open and unsaved in an editor. A transactional file set buffers writes and discards them when one fails. Formats read from file sets only |
-| Solution packages | Packages in a package cache, each carrying one solution zip |
+| Solution nupkgs | Nupkgs in a NuGet cache, each carrying one solution zip |
 | Live environment | Metadata through the metadata-changes message, component instances as records by query, solutions and their component instances, and the type definitions of declared types. Refreshed incrementally with the version token the environment returns |
 | Metadata snapshot | Effective metadata saved earlier |
 
 A live environment is a complete source: a system never kept in source control is loaded from it into the same model and
 can be written out as source files. A capture records what it covers, and whether it holds the solution layers or only
-their result. The same source produces reference packages for solutions that cannot be obtained any other way, and
-source files are compared with it to find drift.
+their result. The same source produces reference solution nupkgs for solutions that cannot be obtained any other way,
+and source files are compared with it to find drift.
 
 - DO NOT trigger a restore, a download or an environment call from a load. The caller names every input
 - DO NOT send any request when offline
@@ -250,33 +250,33 @@ depend on.
 ### Dependency declaration
 
 A solution project declares its direct dependencies the way any project does: a project reference to a solution in the
-same repository, or a package reference to a solution package. It does not list what its dependencies depend on.
+same repository, or a reference to a solution nupkg. It does not list what its dependencies depend on.
 
 - DO load the transitive closure of a solution, each dependency once however many paths lead to it, and nothing else
-- DO NOT evaluate project files or talk to a package feed in the kernel. The build's restore resolves packages; the
-  build integration reads that graph, with versions and locations in the package cache, and hands it to the kernel
-- DO declare the dependencies of a package in the package. The graph does not reach beyond a package that omits them
-- DO accept a deployment package as another entry point. It names the solutions it installs and their order
+- DO NOT evaluate project files or talk to a NuGet feed in the kernel. The build's restore resolves nupkgs; the build
+  integration reads that graph, with versions and locations in the NuGet cache, and hands it to the kernel
+- DO declare the dependencies of a solution nupkg in it. The graph stops at a solution nupkg that omits them
+- DO accept a PD package as another entry point. It names the solutions it installs and their order
 - DO report as an error a component instance that needs something from a solution that is not referenced, and a cycle
 
 The declared references and the component instance dependencies are two graphs. References say which solutions are
 available; component instance dependencies say what is used.
 
-### Solution packages
+### Solution nupkgs
 
-A solution package carries one solution: its identity and version, the solutions it depends on, and its content. With
-every dependency available as a package, the whole system is loaded and checked from the package cache, offline.
+A solution nupkg carries one solution: its identity and version, the solutions it depends on, and its content. With
+every dependency available as a solution nupkg, the whole system is loaded and checked from the NuGet cache, offline.
 
 | Kind | Content | Use |
 |---|---|---|
-| Full package | The solution as it is deployed | A dependency to check against, and the thing to install |
-| Reference package | Only the metadata needed to resolve and check references against the solution, as a reference assembly holds signatures without code | Never installed. Brings in the platform's own solutions and third-party solutions that cannot be redistributed |
+| Full solution nupkg | The solution as it is deployed | A dependency to check against, and the thing to install |
+| Reference solution nupkg | Only the metadata needed to resolve and check references against the solution, as a reference assembly holds signatures without code | Never installed. Brings in the platform's own solutions and third-party solutions that cannot be redistributed |
 
 ### Coverage
 
 A lookup answers found, not found, or unknown. Unknown means the loaded metadata does not cover the question: a
-dependency is missing from the workspace, or a reference package or a capture is partial. Each loaded solution records
-its coverage.
+dependency is missing from the workspace, or a reference solution nupkg or a capture is partial. Each loaded solution
+records its coverage.
 
 - DO report "does not exist" only when the closure is complete for that question, and incomplete coverage otherwise
 
@@ -294,7 +294,7 @@ same type; there is no second result type.
 - DO give a rule read-only access to the effective metadata and to the component instance it checks
 - DO make a rule declare what it reads, so that after a change only the rules whose inputs changed run again
 - DO add rules from outside through one explicit entry point, the contract the kernel's own rules use
-- DO NOT put code that loads rules in core. It lives in its own package
+- DO NOT put code that loads rules in core. It lives in its own nupkg
 - DO report an XML file whose root no XML schema declares as a warning. A new component type must not fail validation
 - DO NOT check a component instance of a declared component type against an embedded XML schema. It is checked
   against the metadata of its entity

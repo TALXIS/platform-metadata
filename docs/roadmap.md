@@ -36,10 +36,10 @@ them. Proves principles 2, 3, 4 and 6.
 
 Scope:
 
-- the dependency closure from project and package references, resolved by the build's restore
-- the solution zip as a format, so that a solution package can be read
-- reference packages for solutions that are not built here, including the platform's own
-- a live environment as a source: for a system that has no source files, and to produce reference packages
+- the dependency closure from references to projects and solution nupkgs, resolved by the build's restore
+- the solution zip as a format, so that a solution nupkg can be read
+- reference solution nupkgs for solutions that are not built here, including the platform's own
+- a live environment as a source: for a system that has no source files, and to produce reference solution nupkgs
 - solution layers in import order, one stack for each component instance at Dataverse's granularity, top-wins and
   merge of differences
 - the effective metadata: read-only, versioned, explained and covered
@@ -49,7 +49,7 @@ Scope:
 
 Exit criteria, offline except where an environment is the source:
 
-- loading one solution loads its transitive dependencies, once each, from projects and from the package cache
+- loading one solution loads its transitive dependencies, once each, from projects and from the NuGet cache
 - a solution that extends a platform entity and another vendor's entity validates with every reference resolved
 - a reference that resolves to nothing is an error, and one that cannot be decided is reported as incomplete coverage
 - the effective entity has the attributes of every solution that adds one
@@ -69,7 +69,7 @@ Scope:
 - versions and metadata deltas, with only the affected stacks, edges and validation rules recomputed
 - version publication: whole versions, and the last readable state kept
 - comparison of any two states, and delivery of the difference to a development environment
-- the language features package: documents, diagnostics, completion, navigation, hover
+- the API package for language features: documents, diagnostics, completion, navigation, hover
 - model operations described as data, offered where they apply, returning edits
 - an editor extension, in its own repository, that starts the language server when it finds a solution manifest
 
@@ -101,7 +101,7 @@ Scope:
   projected from the effective metadata
 
 Exit criteria, in a container with no network. Criteria 4 to 7 are met together with milestones 1 and 2 of
-the backend, which supplies the process and the data API; the kernel supplies the packages they use.
+the backend, which supplies the process and the data API; the kernel supplies the API packages they use.
 
 1. an agent learns from the command line alone what it can build and how
 2. it creates a solution with an entity, attributes, a relationship, a form, a view, an app with a sitemap entry, a
@@ -131,7 +131,7 @@ Scope:
 - install, update, upgrade, patch and uninstall against the state of an environment
 - the difference between two versions of a solution, so that an import processes only what changed
 - the full set of solution messages, with Dataverse's results and refusals, and export
-- deployment packages as a sequence of messages
+- PD packages as a sequence of messages
 - Dataverse conformance fixtures recorded from environments
 
 Exit criteria:
@@ -166,7 +166,7 @@ Scope:
 
 - declarative business rules as a declared component type, with one meaning for every caller
 - behavior told apart from presentation in forms, views and commands
-- the application contract package
+- the API package for the application contract
 - a report of the behavior that exists only in one front end
 
 Exit criteria:

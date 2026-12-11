@@ -132,7 +132,7 @@ mechanism exists, not that a consumer gets its result.
 | O12 | A root component is included with all its subcomponents, with selected subcomponents, or as a shell | Entity reference, `rootcomponentbehavior` | Built | Read from the manifest and used when writing. No effect on solution layers |
 | O13 | An import processes the component instances present in the solution, subcomponents included, and leaves the others as they are | Assumed | Built | A solution layer is added for each component instance present. Subcomponents of an entity are L10 |
 | O14 | An import runs in one transaction. A failure leaves nothing behind | Assumed | Absent | Solution layers are added one component instance after another |
-| O15 | An upgrade compares the new version with the previous one, which the environment keeps, and processes only the component instances that changed. Not when overwriting customizations is asked for, and not when the previous package is missing | Assumed | Absent | |
+| O15 | An upgrade compares the new version with the previous one, which the environment keeps, and processes only the component instances that changed. Not when overwriting customizations is asked for, and not when the previous solution zip is missing | Assumed | Absent | |
 | O16 | Which component types that comparison covers | | Open | |
 
 ## Dependencies

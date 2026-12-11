@@ -38,7 +38,7 @@ recorded from an environment then confirms or corrects it.
 In a workspace the order comes from what would decide it in an environment:
 
 - a solution installs after the solutions it depends on
-- a deployment package states the order of the solutions it installs
+- a PD package states the order of the solutions it installs
 - an environment used as a source has recorded the order it used
 
 Where none of these fixes the order of two solutions and the result depends on it, the kernel reports it and does not
@@ -132,7 +132,7 @@ Solutions reach the solution layers in two ways, and the solution layers are the
 
 | Origin | Solution layers |
 |---|---|
-| Workspace | Declared: solutions and their order follow from projects, packages and references, and the solution layers are computed from them afresh |
+| Workspace | Declared: solutions and their order follow from projects, solution nupkgs and references, and the solution layers are computed from them afresh |
 | Environment | A history: solutions were installed, upgraded and removed one after another, and the solution layers are what that history left |
 
 For an environment the kernel keeps the state the next operation needs: for each installed solution its version, its
@@ -262,12 +262,12 @@ have; that case has a test of its own.
 ### State comparison
 
 Anything that resolves to effective metadata can be compared with anything else that does: the working tree of a
-workspace, a commit, a package version, an environment, a metadata snapshot. The result is a metadata delta in
+workspace, a commit, a solution nupkg version, an environment, a metadata snapshot. The result is a metadata delta in
 component instances and their parts, not lines of text.
 
 - DO give every component instance a content hash of its model, independent of format, so that equal component instances
   are found without a structural comparison
-- DO compare states from different sources: a commit with an environment, a package version with a working tree
+- DO compare states from different sources: a commit with an environment, a solution nupkg version with a working tree
 
 | Use | States compared |
 |---|---|
@@ -331,8 +331,8 @@ path to its budget.
 
 ### Metadata API
 
-Requests in the shapes of Dataverse's Web API are answered from the effective metadata. The package maps a request to
-a response; a local process, a service or a browser worker supplies the transport.
+Requests in the shapes of Dataverse's Web API are answered from the effective metadata. The metadata API package maps a
+request to a response; a local process, a service or a browser worker supplies the transport.
 
 | Area | Content |
 |---|---|
@@ -362,8 +362,8 @@ its Web API, and its own .NET client uses the former, so a process host that wan
 - DO refuse for the same causes as Dataverse: a missing dependency, a lower version, a component instance that something
   else depends on
 - DO use Dataverse's error code where Dataverse documents one
-- DO process a deployment package as a sequence of these messages in the order the package states, each with the
-  decision an environment makes about versions already installed
+- DO process a PD package as a sequence of these messages in the order it states, each with the decision an environment
+  makes about versions already installed
 
 With the metadata API, this is what a local stand-in for an environment needs from the kernel: a process that takes a
 solution the way an environment does and reports the resulting metadata. A data API over a database provisioned from
@@ -372,7 +372,7 @@ the backend, outside this repository.
 
 ### Application contract
 
-The package produces the application contract of one application for one resolution context, for any channel to
+An API package produces the application contract of one application for one resolution context, for any channel to
 present ([applications](architecture.md#applications)).
 
 | Consumer | Receives |
@@ -387,8 +387,8 @@ read the same contract, so a business rule cannot hold on one channel and not on
 ### Command line and build
 
 A command line loads a workspace, runs model operations and validation rules, and prints diagnostics. A build does the
-same for one project and its dependencies; its build integration knows how project and package references resolve. Both
-are in other repositories.
+same for one project and its dependencies; its build integration knows how references to projects and nupkgs resolve.
+Both are in other repositories.
 
 ## Metadata snapshots
 
