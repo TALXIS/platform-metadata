@@ -15,16 +15,17 @@ The metadata needs no folder to come from and no document to be written from. Pr
 
 Scope:
 
-- component types identified by name, with a registry that belongs to the workspace
+- component types identified by name, with a registry of component types that belongs to the workspace
 - the workspace in core, with no path in it
 - readers and writers that work on file sets, with an in-memory implementation
 - writing a component instance from the metadata alone, and writing only what changed
-- one diagnostic type for readers and validation rules
+- one diagnostic C# type for readers and validation rules
 
 Exit criteria:
 
 - a solution loads from memory and is written to memory
-- read, discard the original documents, write, read again gives equal metadata, for every built-in type
+- reading, discarding the original documents, writing and reading again gives equal metadata, for every built-in
+  component type
 - a component instance created in memory is written, and a changed one touches only its own files
 - an unchanged solution is written back without a changed byte
 - no component type code, path or Dataverse fact appears outside the runtime profile and the format packages
@@ -36,9 +37,9 @@ them. Proves principles 2, 3, 4 and 6.
 
 Scope:
 
-- the dependency closure from references to projects and solution nupkgs, resolved by the build's restore
+- the dependency closure from references to projects and solution nupkgs, resolved by NuGet restore in the build
 - the solution zip as a format, so that a solution nupkg can be read
-- reference solution nupkgs for solutions that are not built here, including the platform's own
+- reference solution nupkgs for solutions that are not built here, including Dataverse's own solutions
 - a live environment as a metadata source: for a workload that has no source files, and to produce reference solution
   nupkgs
 - solution layers in import order, one stack for each component instance at Dataverse's granularity, top-wins and
@@ -51,7 +52,7 @@ Scope:
 Exit criteria, offline except where an environment is the metadata source:
 
 - loading one solution loads its transitive dependencies, once each, from projects and from the NuGet cache
-- a solution that extends a platform entity and another vendor's entity validates with every reference resolved
+- a solution that extends a system entity and another vendor's entity validates with every reference resolved
 - a reference that resolves to nothing is an error, and one that cannot be decided is reported as incomplete coverage
 - the effective entity has the attributes of every solution that adds one
 - forms, sitemaps, app modules and ribbons resolve as fixtures recorded from an environment say they do
@@ -63,13 +64,15 @@ Exit criteria, offline except where an environment is the metadata source:
 
 ## 3. Feedback on edit
 
-A language server over the kernel. It is the first process host of the path from a change to its consequences, and the
-milestone at which that path has to meet its budget. Proves principles 9 and 11.
+A language server over the kernel. It is the first process host that runs the whole path from a change to its
+consequences, and this is the milestone at which that path has to meet its budget. Proves principles 9 and 11.
 
 Scope:
 
-- versions and metadata deltas, with only the affected stacks, edges and validation rules recomputed
-- version publication: whole versions, and the last readable state kept
+- metadata versions and metadata deltas. Only what a change affects is recomputed: the component instance stacks
+  ([effective metadata](effective-metadata.md#component-instance-stacks)), the edges of the dependency graph and the
+  validation rules
+- metadata version publication: whole metadata versions only, and the last readable state of a component instance kept
 - comparison of any two states, and delivery of the difference to a development environment
 - the API package for language features: documents, diagnostics, completion, navigation, hover
 - workspace edits described as data, offered where they apply, returning text edits
@@ -84,10 +87,10 @@ Exit criteria:
 - a workspace edit offered by the server changes the workspace and returns text edits that touch only the files it
   must
 - a coding agent gets the same diagnostics after each edit that an editor does
-- after any sequence of edits that leaves every file readable, the incremental state equals a fresh load of the final
-  files
-- a workspace edit that writes several files produces one version
-- an unreadable file leaves the previous state in place and reports a diagnostic
+- after any sequence of edits that leaves every file readable, the state the kernel built incrementally equals the state
+  of a fresh load of the final files
+- a workspace edit that writes several files produces one metadata version
+- after a file becomes unreadable, the kernel keeps the previous state in place and reports a diagnostic
 - a change to one component instance reaches a development environment as an import of that component instance alone
 
 ## 4. Offline loop
@@ -109,17 +112,17 @@ the backend, which supplies the process and the data API; the kernel supplies th
 1. an agent learns from the command line alone what it can build and how
 2. it creates a solution with an entity, attributes, a relationship, a form, a view, an app module with a sitemap
    entry, a security role and a plug-in step, each as a workspace edit, in one process
-3. validation reports every reference that does not resolve, with a code, the component instance and a position, in a
-   machine-readable form
+3. validation reports every reference that does not resolve, with a diagnostic code, the component instance and a
+   position, in a machine-readable form
 4. a local process answers the metadata API and the data API from the workspace and a front end renders the
    app module from them, with no front end parsing solution files itself
-5. a changed attribute label in a source file shows through the API within the budget, without a restart
+5. a changed attribute label in a source file shows through the metadata API within the budget, without a restart
 6. an acceptance test clicks through the app module, and the same test passes against Dataverse; a step that names an
    attribute that does not exist is reported before the test runs
 7. a solution zip is imported into the local process through Dataverse's import message and uninstalled again, and
    the metadata API reports the result each time
-8. the code of plug-ins, scripts and code apps in the workspace compiles against types generated from the workspace,
-   and a removed attribute fails that build
+8. the code of plug-ins, scripts and code apps in the workspace compiles against C# and TypeScript types generated from
+   the workspace, and a removed attribute fails that build
 9. given the repository of an existing workload and the description of a defect, the agent finds the component instance,
    is told why it has the value it has and which solution sets it, sees what the fix would affect, makes the change and
    validates it
@@ -132,7 +135,7 @@ Scope:
 
 - managed properties
 - install, update, upgrade, patch and uninstall against the state of an environment
-- the difference between two versions of a solution, so that an import processes only what changed
+- the difference between two solution versions of the same solution, so that an import processes only what changed
 - the full set of solution messages, with Dataverse's results and refusals, and export
 - PD packages as a sequence of messages
 - Dataverse conformance fixtures recorded from environments
@@ -140,16 +143,17 @@ Scope:
 Exit criteria:
 
 - each operation leaves the same effective metadata as the same operation in an environment, for the fixtures
-- a deployment that an environment would refuse is refused for the same cause, before it is tried on one
+- the kernel refuses a deployment that an environment would refuse, for the same cause, before it is tried on an
+  environment
 - an unmanaged solution exported after its import has the same content as the solution that was imported
-- an uninstall or removal that an environment would refuse is refused for the same dependency
+- the kernel refuses an uninstall or removal that an environment would refuse, for the same dependency
 - a change that managed properties forbid is reported
 
 ## 6. Metadata as a service
 
 Scope:
 
-- the change feed as a contract that a data service and a client cache can rely on
+- the change feed, stable enough that a data service and a program that caches metadata can rely on it
 - a live environment kept current through its change tracking
 - metadata snapshots for fast start
 - the browser build answering the metadata API
@@ -157,8 +161,8 @@ Scope:
 
 Exit criteria:
 
-- a client written against Dataverse's metadata refresh works against the kernel unchanged
-- a consumer of the change feed can derive every database schema change between two versions
+- a program written against Dataverse's metadata refresh (`RetrieveMetadataChanges`) works against the kernel unchanged
+- a consumer of the change feed can derive every database schema change between two metadata versions
 - the kernel answers the metadata API in a browser, within the budgets
 
 ## 7. Workload contract
@@ -174,10 +178,10 @@ Scope:
 
 Exit criteria:
 
-- a business rule declared once refuses the same input from the graphical front end, from a call to the API and from an
-  agent
+- a business rule declared once refuses the same input from the graphical front end, from a call to the data API and
+  from an agent
 - an agent uses a workload through its workload contract, without a browser, and can do there what a person can
-- a front end written against the API alone gets the same workload
+- a front end written against the metadata API and the data API alone gets the same workload
 - for an existing workload, the kernel lists the logic that other channels will not have
 
 ## 8. Deployed metadata and user layers
@@ -234,9 +238,9 @@ component instances.
 | Repository | Role | Meets this repository at |
 |---|---|---|
 | [TALXIS/cli](https://github.com/TALXIS/cli) | commands, the language server process, starting the local environment | the library API and the API packages |
-| [TALXIS/sdk](https://github.com/TALXIS/sdk) | MSBuild SDK: validation, packaging, resolving references | the library API; supplies the resolved graph |
+| [TALXIS/sdk](https://github.com/TALXIS/sdk) | MSBuild SDK: validation, packaging, resolving references | the library API; supplies the resolved graph of solutions |
 | [TALXIS/templates](https://github.com/TALXIS/templates) | templates, until scaffolding moves into this repository | workspace edits, through the command line |
 | [TALXIS/backend](https://github.com/TALXIS/backend) | the local and self-hosted environment: wire protocols, the data service, storage | the API packages, the change feed, the query library |
-| [TALXIS/base-controls](https://github.com/TALXIS/base-controls) | the frontend: shell, pages and controls that render a workload from its metadata | the metadata API, through a back end; the workload contract |
+| [TALXIS/base-controls](https://github.com/TALXIS/base-controls) | the frontend: the shell, the pages (form, view, dashboard, control page) and the controls that render a workload from its metadata | the metadata API, through a back end; the workload contract |
 | [TALXIS/agentbox](https://github.com/TALXIS/agentbox) | the container agents run in | ships the tools and their offline caches |
 | [TALXIS/lab](https://github.com/TALXIS/lab) | the end-to-end demonstration | its checkpoints are where the exit criteria of the milestones are shown to hold together |

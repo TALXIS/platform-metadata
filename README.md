@@ -2,21 +2,21 @@
 
 The Dataverse solution framework as a library, on your own machine.
 
-A Dataverse solution is a set of declarative facts: entities, attributes, forms, views, app modules, roles, plug-in
-steps. This library reads those facts from source control, checks them and writes them back. It needs no environment,
-no sign-in and no network. It is the kernel shared by the [TALXIS CLI](https://github.com/TALXIS/cli), the
-[build SDK](https://github.com/TALXIS/sdk) and the
+A Dataverse solution is a set of declarative facts: entities, attributes, forms, views, app modules, security roles,
+plug-in steps. This library reads those facts from the source files in source control, checks them and writes them
+back. It needs no environment, no sign-in and no network. It is the kernel shared by the
+[TALXIS CLI](https://github.com/TALXIS/cli), the [build SDK](https://github.com/TALXIS/sdk) and the
 [templates](https://github.com/TALXIS/templates).
 
 - Local: works on unpacked solution folders, offline
 - Exact: an unchanged solution is written back without a diff; the known exceptions are in
   [docs/gaps.md](docs/gaps.md#solutionpackager-format)
-- Small: the core package has no dependencies
+- Small: the core package depends on no other nupkg
 - Checkable: every problem is a diagnostic with a file, a line and a column
-- Open: MIT. Component types, validation rules and formats as extension points are where it is going
+- Open: MIT. The direction is to make component types, validation rules and formats extension points
 
-Written for people who would rather read a diff than click through a portal, and for the coding agents that work
-beside them.
+Written for people who would rather read a diff than click through the Power Apps maker portal, and for the coding
+agents that work beside them.
 
 ## What it reads
 
@@ -79,10 +79,10 @@ new XmlWorkspaceWriter().WriteSolution(workspace, workspace.Solutions[0].UniqueN
 
 | Area | Capability |
 | --- | --- |
-| Metadata | Typed entities, attributes, relationships, option sets, forms, views, app modules, sitemaps, roles, plug-in registrations, workflows and flows |
-| Solutions | Manifests, publishers, root components, several solutions in one workspace, solution layers |
+| Metadata | Entities, attributes, relationships, option sets, forms, views, app modules, sitemaps, security roles, plug-in registrations, classic workflows and cloud flows, each as a C# class |
+| Solutions | Solution manifests, publishers, root components, several solutions in one workspace, solution layers |
 | Reading and writing | SolutionPackager folders, with unknown content preserved |
-| Validation | XML schemas, flow JSON, FetchXML in views, duplicate GUIDs, solution manifests, relationships |
+| Validation | XML documents against their XML schemas, the JSON of cloud flows, FetchXML in views, duplicate GUIDs, solution manifests, relationships |
 | Data packages | The Configuration Migration tool's data files: read, write, build from metadata, validate against metadata |
 
 ## Where it is going
@@ -105,20 +105,21 @@ differs from Dataverse in [docs/conformance.md](docs/conformance.md).
 
 | Nupkg | Purpose |
 | --- | --- |
-| `TALXIS.Platform.Metadata` | The metadata in memory: component instances, solutions, solution layers. No dependencies |
+| `TALXIS.Platform.Metadata` | The metadata in memory: component instances, solutions, solution layers. Depends on no other nupkg |
 | `TALXIS.Platform.Metadata.Serialization.Xml` | Reader and writer for SolutionPackager folders |
 | `TALXIS.Platform.Metadata.Validation` | XML schema and consistency checks |
-| `TALXIS.Platform.Metadata.DataMigration` | Data packages; tooling only ([docs](docs/data-migration.md)) |
+| `TALXIS.Platform.Metadata.DataMigration` | Data packages; for tools only ([docs](docs/data-migration.md)) |
 | `TALXIS.Platform.Metadata.Query` | FetchXML reading and checking, without running it ([docs](docs/query.md)) |
 | `TALXIS.Platform.Metadata.Packaging` | Pack and unpack through SolutionPackager |
 
-Add only the nupkgs you need. The core package has no Dataverse SDK, HTTP, SQL or backend dependency.
+Add only the nupkgs you need. The core package depends on no Dataverse SDK, no HTTP or SQL library and no nupkg of
+the backend.
 
 | Used by | For |
 | --- | --- |
 | [TALXIS CLI](https://github.com/TALXIS/cli) | Workspace validation, component instance scaffolding, language server |
-| [Build SDK](https://github.com/TALXIS/sdk) | Build-time validation, packaging checks, version stamping |
-| [Templates](https://github.com/TALXIS/templates) | Changes to a workspace from template post-actions. Scaffolding moves into this repository |
+| [Build SDK](https://github.com/TALXIS/sdk) | Build-time validation, packaging checks, solution version stamping |
+| [Templates](https://github.com/TALXIS/templates) | Changes to a workspace made by template post-actions. Scaffolding is to move into this repository |
 
 The nupkgs target `netstandard2.0`. The core package and `TALXIS.Platform.Metadata.Query` also target `net462` for the
 Dataverse plug-in sandbox. `TALXIS.Platform.Metadata.Packaging` targets `net10.0`.
