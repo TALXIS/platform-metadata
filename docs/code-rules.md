@@ -21,7 +21,7 @@ it sees and the errors it gets more reliably than a document.
 |---|---|---|
 | 1 | Structure | What the compiler cannot reach cannot be misused: project references, visibility, and collaborators that are passed in |
 | 2 | Analyzers | Build errors with a code: banned symbols for each tier, the public API files, the platform's analyzers, and this repository's own analyzers for rules nothing else can express |
-| 3 | Contract tests | One suite for each principle, written once against the registries. Whatever is registered is tested: a new component type, format, source or validation rule is covered the moment it exists |
+| 3 | Contract tests | One suite for each principle, written once against the registries. Whatever is registered is tested: a new component type, format, metadata source or validation rule is covered the moment it exists |
 | 4 | Ratchets | For a measure that cannot be zero yet, a checked-in baseline that may only go down |
 
 ## Tiers
@@ -49,18 +49,19 @@ two then drift.
 - DO give every piece of knowledge one owner, the lowest tier that may know it: a rule of the solution framework, a
   fact about Dataverse, a detail of a file layout, a helper
 - DO ban a low-level API that invites a second implementation everywhere but in its one home, and name the home in the
-  error. This covers reading files, loading XML, comparing names and object ids, normalizing identifiers, resolving
-  labels, and detecting line endings and encodings
+  error. This covers reading files, loading XML, comparing names and component instance ids, normalizing identifiers,
+  resolving labels, and detecting line endings and encodings
 - DO NOT clone code. Bodies of code that are the same once names and literals are ignored fail the build within a
   nupkg and the checks across nupkgs
-- DO NOT add a member for each component type. Behavior that depends on the type is reached through its type definition
-  or its registry entry; a `switch` or a chain of type tests over component types outside a format package is an error
+- DO NOT add a member for each component type. Behavior that depends on the type is reached through its
+  component type definition or its registry entry; a `switch` or a chain of type tests over component types outside a
+  format package is an error
 - DO NOT keep dead code or compatibility shims. An unused member is an error, and code that nothing calls is deleted
 - DO share fixtures and builders between tests. A test states what is particular to it
 
 The same holds across repositories.
 
-- DO ask the kernel for what a consumer needs from the model. What the kernel lacks, the kernel gains; the consumer
+- DO ask the kernel for what a consumer needs from the metadata. What the kernel lacks, the kernel gains; the consumer
   does not derive it from the files
 - DO NOT parse or patch solution files outside the kernel. The kernel publishes its analyzers as a nupkg, so that a
   build SDK, a command line tool or a template pack can hold itself to this rule
@@ -70,10 +71,10 @@ The same holds across repositories.
 | Principle | What it means here | Check |
 |---|---|---|
 | Single responsibility | A nupkg has one tier. A class does one thing for one component type: it reads, or writes, or checks. Each type has one folder in each nupkg, with the same name everywhere. | Limits on the size, complexity and coupling of a type and a method; namespace matches folder. |
-| Open for extension, closed for change | Adding a component type, a validation rule, a format, a source or a runtime profile adds files and changes none outside its own folder. | No per-type branching (above); the contract tests pick up what is registered; a test registers a type the kernel has never seen and runs them on it. |
-| Substitution | Every component type, format and source passes the same contract tests. No caller asks which kind it has. | The contract tests; an analyzer for type tests on model classes outside their own folder. |
-| Interface segregation | Contracts are small. What only some types have, such as merging or parts, is a separate interface. A validation rule receives read-only access to what it declared, not the workspace. | The public API files; the rule entry point offers nothing else. |
-| Dependency inversion | Core defines the contracts; formats, sources and runtime profiles implement them. Collaborators are passed in, never created or looked up. | The reference graph; the static state analyzer; banned ambient APIs. |
+| Open for extension, closed for change | Adding a component type, a validation rule, a format, a metadata source or a runtime profile adds files and changes none outside its own folder. | No per-type branching (above); the contract tests pick up what is registered; a test registers a type the kernel has never seen and runs them on it. |
+| Substitution | Every component type, format and metadata source passes the same contract tests. No caller asks which kind it has. | The contract tests; an analyzer for type tests on metadata classes outside their own folder. |
+| Interface segregation | Contracts are small. What only some types have, such as merging or component elements, is a separate interface. A validation rule receives read-only access to what it declared, not the workspace. | The public API files; the rule entry point offers nothing else. |
+| Dependency inversion | Core defines the contracts; formats, metadata sources and runtime profiles implement them. Collaborators are passed in, never created or looked up. | The reference graph; the static state analyzer; banned ambient APIs. |
 
 ## Names
 
@@ -89,7 +90,7 @@ The same holds across repositories.
 ## Layout
 
 - DO name the folder and namespace of a component type in the plural, after the type
-- DO keep child types and parts in the folder of their parent
+- DO keep child types and component elements in the folder of their parent
 - DO use the same folder name for a type in every nupkg
 - DO NOT use static abstract members in core
 
@@ -113,7 +114,7 @@ The same holds across repositories.
   `TXB` (the backend), `TXF` (the frontend) and `TXC` (the command line); none is issued here
 - DO give an extension a prefix of its own
 - DO take a code number when the pull request merges
-- DO set severity per code, by build settings and by validator options. The model has error and warning only
+- DO set severity per code, by build settings and by validator options. The kernel has error and warning only
 - DO NOT change the meaning of a code, remove it or reuse it. Shipped codes are listed in a file, and removing or
   reusing one fails a test
 

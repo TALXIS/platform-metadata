@@ -93,10 +93,18 @@ internal sealed class Glossary
 
     // ---- Prose ----
 
-    /// <summary>A phrase in any of its forms: every word may take s, es, 's or s'.</summary>
+    /// <summary>A phrase in any of its forms: every word may take s, es, 's or s', and a word ending in a consonant
+    /// and y may end in ies instead, as entity and entities.</summary>
     public static string PhrasePattern(string phrase) =>
-        string.Join(@"\s+", phrase.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
-            .Select(w => Regex.Escape(w) + "(?:e?s|'s|s')?"));
+        string.Join(@"\s+", phrase.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Select(WordPattern));
+
+    private static string WordPattern(string word) =>
+        EndsInConsonantY(word)
+            ? Regex.Escape(word.Substring(0, word.Length - 1)) + "(?:y(?:'s)?|ies'?)"
+            : Regex.Escape(word) + "(?:e?s|'s|s')?";
+
+    private static bool EndsInConsonantY(string word) =>
+        word.Length > 1 && char.ToLowerInvariant(word[word.Length - 1]) == 'y' && "aeiou".IndexOf(char.ToLowerInvariant(word[word.Length - 2])) < 0;
 
     /// <summary>Blanks what is not prose, keeping every column where it was.</summary>
     public static string Prose(string line)
@@ -139,7 +147,12 @@ internal sealed class Glossary
             if (rule.Identifiers.Count == 0) continue;
             var masked = name;
             foreach (var identifier in rule.Identifiers.OrderByDescending(i => i.Length))
-                masked = Regex.Replace(masked, $"{Regex.Escape(identifier)}s?(?=[A-Z0-9_]|$)", m => new string('_', m.Length));
+            {
+                var pattern = EndsInConsonantY(identifier)
+                    ? Regex.Escape(identifier.Substring(0, identifier.Length - 1)) + "(?:y|ies)"
+                    : Regex.Escape(identifier) + "s?";
+                masked = Regex.Replace(masked, $"{pattern}(?=[A-Z0-9_]|$)", m => new string('_', m.Length));
+            }
             // Case-sensitive: the word starts with a capital, so it matches only at the start of a word of the name.
             if (Regex.IsMatch(masked, $"{Regex.Escape(rule.CodeWord)}s?(?=[A-Z0-9_]|$)"))
                 yield return rule.CodeWord;

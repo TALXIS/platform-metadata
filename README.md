@@ -1,10 +1,10 @@
 # TALXIS Platform Metadata
 
-Business applications as metadata, understood on your own machine.
+The Dataverse solution framework as a library, on your own machine.
 
-A Dataverse solution is a set of declarative facts: entities, attributes, forms, views, apps, roles, plug-in steps. This
-library reads those facts from source control, checks them and writes them back. It needs no environment, no sign-in
-and no network. It is the kernel shared by the [TALXIS CLI](https://github.com/TALXIS/cli), the
+A Dataverse solution is a set of declarative facts: entities, attributes, forms, views, app modules, roles, plug-in
+steps. This library reads those facts from source control, checks them and writes them back. It needs no environment,
+no sign-in and no network. It is the kernel shared by the [TALXIS CLI](https://github.com/TALXIS/cli), the
 [build SDK](https://github.com/TALXIS/sdk) and the
 [templates](https://github.com/TALXIS/templates).
 
@@ -79,7 +79,7 @@ new XmlWorkspaceWriter().WriteSolution(workspace, workspace.Solutions[0].UniqueN
 
 | Area | Capability |
 | --- | --- |
-| Model | Typed entities, attributes, relationships, option sets, forms, views, apps, sitemaps, roles, plug-in registrations, workflows and flows |
+| Metadata | Typed entities, attributes, relationships, option sets, forms, views, app modules, sitemaps, roles, plug-in registrations, workflows and flows |
 | Solutions | Manifests, publishers, root components, several solutions in one workspace, solution layers |
 | Reading and writing | SolutionPackager folders, with unknown content preserved |
 | Validation | XML schemas, flow JSON, FetchXML in views, duplicate GUIDs, solution manifests, relationships |
@@ -87,14 +87,14 @@ new XmlWorkspaceWriter().WriteSolution(workspace, workspace.Solutions[0].UniqueN
 
 ## Where it is going
 
-The same kernel, extended until a whole system can be understood and run without an environment.
+The same kernel, extended until a whole workload can be understood and run without an environment.
 
 | Step | Result |
 | --- | --- |
-| Whole system in the workspace | The solutions being built and everything they depend on, layered as an environment would hold them |
+| Whole workload in the workspace | The solutions being built and everything they depend on, layered as an environment would hold them |
 | Feedback on edit | A language server that reports what an edit broke within a second |
 | Local environment | Solutions imported, served and tested on one machine |
-| One application on every channel | The same business rules for a front end, an API caller and an agent |
+| One workload on every channel | The same business rules for a front end, an API caller and an agent |
 
 The design is in [docs/direction.md](docs/direction.md), [docs/architecture.md](docs/architecture.md) and
 [docs/effective-metadata.md](docs/effective-metadata.md). The order of work is in
@@ -105,7 +105,7 @@ differs from Dataverse in [docs/conformance.md](docs/conformance.md).
 
 | Nupkg | Purpose |
 | --- | --- |
-| `TALXIS.Platform.Metadata` | The model: component instances, solutions, solution layers. No dependencies |
+| `TALXIS.Platform.Metadata` | The metadata in memory: component instances, solutions, solution layers. No dependencies |
 | `TALXIS.Platform.Metadata.Serialization.Xml` | Reader and writer for SolutionPackager folders |
 | `TALXIS.Platform.Metadata.Validation` | XML schema and consistency checks |
 | `TALXIS.Platform.Metadata.DataMigration` | Data packages; tooling only ([docs](docs/data-migration.md)) |

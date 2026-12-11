@@ -25,10 +25,10 @@ dotnet test
 
 ```
 src/
-  TALXIS.Platform.Metadata/           — Core metadata model (netstandard2.0)
+  TALXIS.Platform.Metadata/           — The core package (netstandard2.0)
 docs/
   direction.md                        — Why this exists, what it owns, how a change is judged
-  architecture.md                     — The tiers, component types, formats, sources, the workspace
+  architecture.md                     — The tiers, component types, formats, metadata sources, the workspace
   effective-metadata.md               — Solution layers, effective metadata, dependencies, changes, process hosts
   code-rules.md                       — The rules the code follows and the checks that enforce them
   roadmap.md                          — Milestones in order, and the budgets
@@ -47,7 +47,7 @@ The SolutionPackager format package must pass: `Load(file) → Save(file) = zero
 attributes must be preserved, not dropped.
 
 ### No external dependencies
-The metadata model must depend only on `System.*` namespaces. No Dataverse SDK, no HTTP clients, no database drivers.
+The core package must depend only on `System.*` namespaces. No Dataverse SDK, no HTTP clients, no database drivers.
 Consumers bring their own I/O.
 
 ### netstandard2.0

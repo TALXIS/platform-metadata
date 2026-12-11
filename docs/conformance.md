@@ -38,7 +38,7 @@ This document and [gaps.md](gaps.md) say where the code stands. The design docum
 
 Stacks of solution layers are built when a workspace loads. No consumer reads a resolved result: validation combines the
 copies of an entity in the internal `WorkspaceEntityMetadataProvider`, the component instance lists keep the copy loaded
-last, and `Resolve` has no caller ([gaps](gaps.md#2-whole-system-workspace)). A row marked built below says the
+last, and `Resolve` has no caller ([gaps](gaps.md#2-whole-workload-workspace)). A row marked built below says the
 mechanism exists, not that a consumer gets its result.
 
 ## Solution layers
@@ -63,7 +63,7 @@ mechanism exists, not that a consumer gets its result.
 
 | Id | Behavior | Evidence | State | Code |
 |---|---|---|---|---|
-| R01 | Forms, sitemaps and apps are merged | [solution layers] | Built | `FormMerger`, `SiteMapMerger`, `AppModuleMerger` |
+| R01 | Forms, sitemaps and app modules are merged | [solution layers] | Built | `FormMerger`, `SiteMapMerger`, `AppModuleMerger` |
 | R02 | Ribbon customizations are merged. How is not documented | [update]; [solution layers] names only the types of R01 | Open | `RibbonMerger` merges differences |
 | R03 | The options of an option set from all managed layers are available. Uninstalling a solution restores the options as they were | [merge] | Differs | An option set is top wins |
 | R04 | A custom security role is replaced by an import | [merge] | Built | Top wins |
@@ -80,13 +80,13 @@ mechanism exists, not that a consumer gets its result.
 | M03 | A node is matched among the siblings of the same element name under a parent already matched. A node moved to another parent is removed from one and added to the other | Assumed | Built | `FindMatchingChild` looks among the children of the matched parent. No test moves a node |
 | M04 | A GUID identifier matches whatever its case and braces | Assumed | Differs | Compared as text. A miss then falls on the first sibling |
 | M05 | An identifier that is not a GUID matches exactly, with case | Assumed | Differs | Compared as text, with case. A single sibling of the same name is matched before its identity key is looked at (M02) |
-| M06 | Identity keys: tab, section, cell, form column and control binding `id`; label `languagecode`; form library `libraryUniqueId`; event handler `handlerUniqueId`; event its name, attribute, control and relationship; control description `forControl`; sitemap area, group and subarea `Id`; sitemap title and description `LCID` | Assumed | Differs | Labels and sitemap titles have no key and match by position: changing the label of one language overwrites another. A handler matches by library and function name, a library by name, an event by name, application and attribute |
+| M06 | Identity keys: tab, section, cell, form column and control binding `id`; label `languagecode`; form library `libraryUniqueId`; event handler `handlerUniqueId`; event its name, attribute, control and relationship; control description `forControl`; sitemap area, group and subarea `Id`; sitemap title and description `LCID` | Assumed | Differs | Labels and sitemap titles have no key and match by position: changing the label of one language overwrites another. A handler matches by library and function name, a library by name, an event by `name`, `application` and `attribute` |
 | M07 | A form row has no identity key. A cell is matched by its identifier across all form rows of its section | Assumed | Differs | A cell is matched within its form row, a form row by position |
 | M08 | Of several siblings of one name without an identity key none is tracked: a difference neither adds nor removes them. A single one on each side is matched | Assumed | Differs | Matched by position |
 | M09 | A modified node carries every attribute of the node. An attribute it does not carry is removed | Assumed | Built | `ApplyModified` replaces the attributes. `ComputeDiff` copies the node |
 | M10 | A removed node carries its attributes and no children | Assumed | Built | `ComputeDiff` |
 | M11 | A node added where its identity exists replaces the attributes of the existing node and adds its children to it | Assumed | Differs | The node appears twice |
-| M12 | Parts that cannot be merged go to a conflicts tab | [merge] | Absent | |
+| M12 | Component elements that cannot be merged go to a conflicts tab | [merge] | Absent | |
 | M13 | The conflicts tab takes added sections and cells whose parent is gone. A modified node whose target is gone is dropped and its added descendants are kept. Other orphans are dropped | Assumed | Differs | A node without a match is dropped with everything beneath it |
 | M14 | Before a difference is computed, tabs, sections, event handlers and sitemap elements get their position among siblings as an ordinal, and a cell its place in the grid | Assumed | Absent | `ComputeDiff` writes no ordinal |
 | M15 | A node whose position alone changed is marked modified | Assumed | Absent | |
@@ -110,9 +110,9 @@ mechanism exists, not that a consumer gets its result.
 | Id | Behavior | Evidence | State | Code |
 |---|---|---|---|---|
 | P01 | A managed component instance states what may be customized above it. With customization off, nothing may | [properties] | Absent | `IsCustomizable` is read for some component types and written back. Nothing applies it |
-| P02 | An entity states more: display name, new forms, new charts, new views, hierarchical relationship, change tracking, search, other properties | [properties] | Absent | Not in the model |
+| P02 | An entity states more: display name, new forms, new charts, new views, hierarchical relationship, change tracking, search, other properties | [properties] | Absent | The kernel does not hold them |
 | P03 | Managed properties take effect in a managed layer and change only by an update from the publisher | [properties] | Absent | |
-| P04 | An unmanaged change to a component instance that is not customizable is left out without an error. For a component instance of a declared type from another publisher it is refused | Assumed | Absent | |
+| P04 | An unmanaged change to a component instance that is not customizable is left out without an error. For a component instance of a configured component type from another publisher it is refused | Assumed | Absent | |
 
 ## Solution operations
 
@@ -139,7 +139,7 @@ mechanism exists, not that a consumer gets its result.
 
 | Id | Behavior | Evidence | State | Code |
 |---|---|---|---|---|
-| D01 | Dependencies between component instances are tracked, of three kinds: internal, published, unpublished | [dependencies] | Absent | No dependency in the model |
+| D01 | Dependencies between component instances are tracked, of three kinds: internal, published, unpublished | [dependencies] | Absent | The kernel holds no dependency |
 | D02 | A component instance cannot be deleted while another depends on it | [dependencies] | Absent | |
 | D03 | Export lists the component instances a solution needs and does not contain | [dependencies] | Absent | A new manifest gets an empty `MissingDependencies` |
 | D04 | Import fails when a required component instance is neither in the solution nor in the target | [dependencies] | Absent | |
@@ -154,22 +154,22 @@ mechanism exists, not that a consumer gets its result.
 
 | Id | Behavior | Evidence | State | Code |
 |---|---|---|---|---|
-| T01 | Component types are the values of the `componenttype` option set | [dependencies] | Built | `ComponentType` lists the codes. Some have a type definition, fewer a typed model |
-| T02 | A type declared by solution metadata is named in the manifest by name. Its code differs between environments | Assumed | Absent | A type is a code. Files of such types pass validation and are written back as text |
-| T03 | A declared type is top wins | Assumed | Absent | |
-| T04 | A component instance of a declared type is identified by the export key of its entity, and by its primary key where the entity has none | Assumed | Absent | |
+| T01 | Component types are the values of the `componenttype` option set | [dependencies] | Built | `ComponentType` lists the codes. Some have a component type definition, fewer a typed class |
+| T02 | A configured component type is named in the manifest by name. Its code differs between environments | Assumed | Absent | A type is a code. Files of such types pass validation and are written back as text |
+| T03 | A configured component type is top wins | Assumed | Absent | |
+| T04 | A component instance of a configured component type is identified by the export key of its entity, and by its primary key where the entity has none | Assumed | Absent | |
 
 ## Documentation
 
 | Key | Page |
 |---|---|
-| [solution layers] | Solution layers, application lifecycle guide |
+| [solution layers] | Solution layers, application lifecycle management guide |
 | [solution layer view] | Solution layers, maker guide: viewing solution layers, removing the unmanaged layer |
 | [merge] | Understand how managed solutions are merged |
 | [update] | Upgrade or update a solution |
 | [patches] | Create patches to simplify solution updates |
 | [properties] | Managed properties |
-| [dependencies] | Dependency tracking, application lifecycle guide |
+| [dependencies] | Dependency tracking, application lifecycle management guide |
 
 [solution layers]: https://learn.microsoft.com/power-platform/alm/solution-layers-alm
 [solution layer view]: https://learn.microsoft.com/power-apps/maker/data-platform/solution-layers
