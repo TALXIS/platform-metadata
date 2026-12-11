@@ -1,0 +1,7 @@
+# Type names that broke docs/glossary.md when its check was introduced: assembly, type, word. Read by the analyzer
+# in eng/Analyzers (TXA001, TXA002). Remove a line when the type is renamed; TXA002 fails until it is removed. Do not
+# add lines: name a new type after the glossary.
+TALXIS.Platform.Metadata: TALXIS.Platform.Metadata.ComponentDefinition: Definition
+TALXIS.Platform.Metadata: TALXIS.Platform.Metadata.ComponentDefinitionRegistry: Definition
+TALXIS.Platform.Metadata: TALXIS.Platform.Metadata.Solutions.ComponentSourceSnapshot: Snapshot
+TALXIS.Platform.Metadata: TALXIS.Platform.Metadata.Solutions.LayerComponentDescriptor: Layer

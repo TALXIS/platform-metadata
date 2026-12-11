@@ -1,5 +1,11 @@
 # Contributing
 
+Read [docs/design/README.md](docs/design/README.md) first. It says what this repository is for and how reviewers judge a
+change. [docs/roadmap.md](docs/roadmap.md) gives the order of milestones. The design documents, which
+[AGENTS.md](AGENTS.md) lists, describe the intended design. Where the code stands is in [docs/gaps.md](docs/gaps.md),
+and a pull request that changes where the code stands changes the matching row there. Who works on what belongs in
+issues and pull requests.
+
 ## Development Setup
 
 ### Prerequisites
@@ -16,28 +22,13 @@ dotnet build
 dotnet test
 ```
 
-## Project Structure
+<!-- K037 -->
+## Build and test
 
-```
-src/
-  TALXIS.Platform.Metadata/           — Core metadata model (netstandard2.0)
-docs/
-  architecture.md                     — Design and namespace structure
-  roadmap.md                          — Phased implementation plan
-tests/
-  TALXIS.Platform.Metadata.Tests/     — Unit and roundtrip tests
+```sh
+dotnet build
+dotnet test
 ```
 
-## Design Guidelines
-
-### Roundtrip safety is non-negotiable
-Every serializer must pass: `Load(file) → Save(file) = zero byte diff`. Unknown XML elements and attributes must be preserved, not dropped.
-
-### No external dependencies
-The metadata model must depend only on `System.*` namespaces. No Dataverse SDK, no HTTP clients, no database drivers. Consumers bring their own I/O.
-
-### netstandard2.0
-The library must target netstandard2.0 for maximum consumer compatibility (MSBuild tasks, template scripts, CLI, runtime services).
-
-### Component types are extensible
-New component types should be addable without modifying existing code. Use `ComponentDefinitionRegistry` to register type-specific behavior.
+Requires the .NET 10 SDK. Continuous integration runs both commands on every pull request. The build also holds
+C# type names and the documents to `docs/platform/glossary.md` (TXA001 to TXA003).

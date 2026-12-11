@@ -1,148 +1,92 @@
+<!-- K600 -->
 # Roadmap
 
-## Milestone 1: Foundation (DONE)
+This document lists the milestones by which the [direction](design/README.md) is reached, in order: what each adds, the
+principles it proves and its exit criteria. It also holds the budgets. It carries no dates and no status. What each
+milestone still lacks is in [gaps.md](gaps.md); work in flight is in the issue tracker.
 
-Three packages published to NuGet (v0.1.3):
-- `TALXIS.Platform.Metadata` - core model (zero deps, netstandard2.0)
-- `TALXIS.Platform.Metadata.Serialization.Xml` - SolutionPackager XML read/write
-- `TALXIS.Platform.Metadata.Validation` - 21 XSD schemas + GUID/JSON validators
+<!-- K601 -->
+- DO reach every milestone through a thin slice first: one entity, one form and one view through the whole path, then
+  wider
 
-Wired into consumers: Build SDK references Validation, CLI has `workspace validate`.
+<!-- K602 -->
+Milestones 1 to 4 build on each other. Milestones 5 to 9 are ordered by what they depend on and can overlap.
 
-## Milestone 2: Expanded Model + Layering (DONE)
+<!-- K603 -->
+## 1. Metadata without files
 
-- 12 new model classes: Form, SavedQuery, WebResource, Workflow, PluginAssembly, PluginType, SdkMessageProcessingStep, StepImage, SecurityRole, AppModule, SiteMap, GenericComponent
-- XmlWorkspaceReader expanded with 10 loaders (covers all 48 templates)
-- XmlWorkspaceWriter with roundtrip-safe save for all types
-- IComponentDefinition port (13 behavioral properties)
-- Solution layering: ComponentLayer, LayerStack, SolutionLayerManager
-- IComponentMerger interface + FormMerger using TreeMergeEngine
-- MergeableNode: format-agnostic tree for merge operations (no XML dependency in core)
-- Label data-loss bug fixed (multi-language support)
-- 228 tests passing
+The metadata needs no folder to come from and no document to be written from. Proves principles 1, 4 and 5.
 
-## Milestone 3: MetadataRuntime + Solution Import
+Exit criteria:
 
-**Goal:** Replicate Dataverse solution framework behavior as a standalone runtime.
+<!-- K610 -->
+## 2. Whole-workload workspace
 
-- [ ] `MetadataRuntime` facade - wires providers, layer manager, mergers, query API
-- [ ] `ImportSolution(stream)` - deserialize ZIP, add layers, recompute active state
-- [ ] `UninstallSolution(name)` - remove layers, cascade checks, recompute
-- [ ] `GetEffective<T>(type, id)` - resolved component after layering
-- [ ] `DependencyGraph` - component reference tracking, cascade validation
-- [ ] `OnChanged` event - notify subscribers of component changes
-- [ ] Incremental recomputation (only affected components, not full rebuild)
-- [ ] `Serialization.Zip` package - solution ZIP pack/unpack
+A workspace holds the solutions being built and everything they depend on, layered the way an environment would hold
+them. Proves principles 2, 3, 4 and 6.
 
-## Milestone 4: Workspace Manipulation API
+<!-- K612 -->
+Exit criteria, offline except where an environment is the metadata source:
 
-**Goal:** Type-safe component manipulation for CLI and template engine.
+<!-- K621 -->
+## 3. Feedback on edit
 
-- [x] Configuration Migration packages: typed model, patch-in-place reader/writer, structural validation ([docs](data-migration.md)); schema builder, package merge and import order; validation against `Workspace` metadata (`EffectiveMetadata` later)
+A language server over the kernel. It is the first process host that runs the whole path from a change to its
+consequences, and this is the milestone at which that path has to meet its budget. Proves principles 9 and 11.
 
-### IWorkspaceContext interface
-Abstraction layer for I/O — model never touches filesystem directly.
+Exit criteria:
 
-- [ ] Define `IWorkspaceContext` (read/write/delete/list/exists)
-- [ ] `FileSystemContext` implementation (scripts, `dotnet new`, direct disk)
-- [ ] `InMemoryContext` implementation (language server, tests — no disk)
-- [ ] `TransactionalContext` implementation (CLI — buffered writes, rollback on failure)
-- [ ] Migrate `XmlWorkspaceReader` / `XmlWorkspaceWriter` to `IWorkspaceContext`
+<!-- K632 -->
+## 4. Offline loop
 
-### Dirty tracking
-Write only modified files. `Load → Save` with no changes = zero git diff.
+A workload is built or changed, checked, run and clicked through on one machine with no network.
 
-- [ ] Dirty flag per component
-- [ ] `Workspace.GetModifiedFiles()` — list files to write
-- [ ] Writer respects dirty flag — skips unmodified
+<!-- K634 -->
+Exit criteria, in a container with no network. Criteria 4 to 7 are met together with milestones 1 and 2 of
+the backend, which supplies the process and the data API; the kernel supplies the API packages they use.
 
-### Component builders (fluent API)
-- [ ] `EntityBuilder` — fluent API for entity + attribute creation
-- [ ] `FormBuilder` — fluent API for form construction (add/remove/move control, add tab/section)
-- [ ] Migrate template post-action scripts to typed API
+<!-- K644 -->
+## 5. Solution lifecycle
 
-### MergeableNode manipulation API
-Extended API for editing the form body tree.
+What happens to a workload over time, reproduced faithfully. Proves principle 2 in full.
 
-- [ ] `AddControl(sectionId, control)`, `RemoveControl(controlId)`, `MoveControl(controlId, targetSectionId, position)`
-- [ ] `FindNode(predicate)`, `FindNodesByAttribute(attrName, pattern)` — tree search
+Exit criteria:
 
-## Milestone 5: CDN Snapshot Format
+<!-- K651 -->
+## 6. Metadata as a service
 
-**Goal:** Fast, CDN-friendly serialization for SPA and WASM scenarios.
+Exit criteria:
 
-- [ ] Content-addressable component store (hash-based file names)
-- [ ] Manifest + indices for filtered loading (by-type, by-entity, by-app)
-- [ ] Binary serialization (MessagePack or custom) - no XML parser needed
-- [ ] Sub-100ms cold start for typical solution
-- [ ] `Serialization.Snap` package
-- [ ] Version-tagged URLs for immutable CDN caching
+<!-- K655 -->
+## 7. Workload contract
 
-## Milestone 6: Provider.Dataverse
+Proves principles 6 and 7.
 
-**Goal:** Bidirectional sync with live Dataverse environments.
+Exit criteria:
 
-- [ ] `RetrieveMetadataChangesRequest` for entities/attributes/relationships
-- [ ] `RetrieveMultiple` for forms, views, plugins, roles
-- [ ] Incremental sync via server version tokens
-- [ ] Drift detection (compare workspace vs live)
-- [ ] Write metadata back (create/update entities, attributes)
+<!-- K660 -->
+## 8. Deployed metadata and user layers
 
-## Milestone 7: Language Server
+Proves principle 8.
 
-**Goal:** Real-time diagnostics and completions in VS Code.
+Exit criteria:
 
-### LSP server scaffold
-- [ ] New project `TALXIS.Platform.Metadata.LanguageServer`
-- [ ] LSP framework (OmniSharp or `Microsoft.VisualStudio.LanguageServer.Protocol`)
-- [ ] Initialize: `textDocument/didOpen`, `textDocument/didChange`, `textDocument/didClose`
-- [ ] Workspace load at startup (via `InMemoryContext`)
+<!-- K665 -->
+## 9. Additional formats and runtimes
 
-### Diagnostics
-- [ ] XSD validation errors → LSP diagnostics with source location
-- [ ] Duplicate GUID detection → diagnostics
-- [ ] Dangling references (control → non-existent attribute) → warning
-- [ ] Model-load errors from `Workspace.LoadErrors` → diagnostics
-- [ ] Leverage `SourceLocation` from core model for precise positions
+Proves principles 1 and 5 in full.
 
-### Completions
-- [ ] Entity logical names in lookups and references
-- [ ] Attribute logical names in `datafieldname` attributes
-- [ ] FormId / ViewId reference completions
-- [ ] OptionSet values
-- [ ] ClassId completions for control types
+<!-- K007 -->
+- Open: MIT. The direction is to make component types, validation rules and formats extension points
 
-### Go-to-definition
-- [ ] `datafieldname="ntg_vatvalue"` → jump to attribute definition in Entity.xml
-- [ ] Lookup reference → target entity
-- [ ] FormId reference → form file
-- [ ] OptionSet reference → global/local option set definition
+<!-- K014 -->
+## Where it is going
 
-### File watching + incremental reload
-- [ ] `workspace/didChangeWatchedFiles` handler
-- [ ] Incremental reload — only changed files, not full workspace
-- [ ] Leverage `InMemoryContext` for fast model update
-- [ ] Invalidate diagnostics for changed files
+The same kernel, extended until a whole workload can be understood and run without an environment.
 
-### VS Code extension
-- [ ] Extension manifest (`package.json`) — language ID for `.xml` in `Declarations/` context
-- [ ] LSP client configuration
-- [ ] Activation on `Solution.xml` detection in workspace
-
-## Milestone 8: Code Generation
-
-**Goal:** Generate typed code from metadata model.
-
-- [ ] `CodeGen.CSharp` - Roslyn SyntaxFactory (not CodeDOM), split files per entity
-- [ ] `CodeGen.TypeScript` - TS interfaces + Zod schemas
-- [ ] Roundtrip: Entity.xml -> Core Model -> Entity.cs
-
-## Related Repositories
-
-| Repository | Role | Integration point |
-|---|---|---|
-| [TALXIS/tools-cli](https://github.com/TALXIS/tools-cli) | CLI commands, MCP server | References all packages |
-| [TALXIS/tools-devkit-build](https://github.com/TALXIS/tools-devkit-build) | MSBuild SDK | References Validation |
-| [TALXIS/tools-devkit-templates](https://github.com/TALXIS/tools-devkit-templates) | dotnet new templates | Post-actions will use Workspace API |
-| INT0014-MetadataService | SPA metadata proxy | Will use core model as shared types |
-| INT0014-EnvironmentDataService | Dataverse replacement runtime | Will use MetadataRuntime for solution import |
+| Step | Result |
+| --- | --- |
+| Whole workload in the workspace | The solutions being built and everything they depend on, layered as an environment would hold them |
+| Feedback on edit | A language server that reports what an edit broke within a second |
+| Local environment | Solutions imported, served and tested on one machine |
+| One workload on every channel | The same business rules for a front end, an API caller and an agent |
