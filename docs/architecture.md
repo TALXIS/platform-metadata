@@ -39,22 +39,22 @@ Rules are a role, not one package: a rule lives with the type or the package it 
 
 ## Component types
 
-Every component belongs to a component type. A type has a type definition: its name, its parent type if any, how its
-components are identified, and what they consist of. The type definition is data. Built-in types ship theirs with the
-kernel. Other types are declared by solution metadata, which is their source of truth: in a Dataverse solution, a
-solution-aware table with its solution component configuration.
+Every component instance belongs to a component type. A type has a type definition: its name, its parent type if any,
+how its component instances are identified, and what they consist of. The type definition is data. Built-in types ship
+theirs with the kernel. Other types are declared by solution metadata, which is their source of truth: in a Dataverse
+solution, a solution-aware table with its solution component configuration.
 
 - DO identify a type by its name. A type code is a fact about one Dataverse environment: parts such as form tabs have
   none, and Dataverse assigns codes to declared types per environment
 - DO take type definitions from the effective metadata of the whole workspace, dependencies included. A declared type is
-  usually defined in a different solution from its components
-- DO keep a declared type without a class fully usable, with its components read by column name
+  usually defined in a different solution from its component instances
+- DO keep a declared type without a class fully usable, with its component instances read by column name
 - DO let the type definition win where a class with a typed model disagrees with it, and report the disagreement
 - DO pass the registry of types in. It belongs to a workspace and is not static
 - DO write readers, rules, model operations and queries against the type abstraction, which works the same for every
   type
 - DO add a type by adding files. Nothing outside its own folder changes
-- DO remove a component's parts with it
+- DO remove a component instance's parts with it
 - DO choose a merger by component type
 - DO assemble the default registries and rules in one place, for callers that want the defaults
 
@@ -64,14 +64,14 @@ This section applies only to the Dataverse runtime profile and the formats that 
 
 | Kind | Type code | Type definition and layout |
 |---|---|---|
-| Platform component types | Fixed, well-known | Defined in `customizations.xml`, with static XML schemas. SolutionPackager splits them into one file per component |
+| Platform component types | Fixed, well-known | Defined in `customizations.xml`, with static XML schemas. SolutionPackager splits them into one file per component instance |
 | Code components (66), canvas apps (300), environment variables (380) and the like | Fixed | Files of their own, with dedicated handling |
 | Solution Component Framework component types | Declared at run time through the environment's solution component definitions; can differ between environments, so identity is by name | No static XML schema. The root element and its children are the table and its columns, so the table's definition serves as the XML schema. The owner of a type chooses XML or JSON for its records |
 
 Records of solution-aware tables are laid out as their configuration says:
 
 - one file per record, `<entity set>/<key>/<logical name>.xml`, or one file per table, `Assets/<entity set>.xml`
-- child components in the same shape inside the folder of their parent
+- child component instances in the same shape inside the folder of their parent
 - records optionally as JSON or YAML
 - a one-to-one child optionally in the folder of its parent, without a key folder
 - a memo or file column optionally as a separate file beside the record
@@ -79,16 +79,17 @@ Records of solution-aware tables are laid out as their configuration says:
 
 ## Model
 
-- DO identify a component by the name of its type and its key
+- DO identify a component instance by the name of its type and its key
 - DO compare GUID keys ignoring case and formatting. Other keys compare exactly, with case
-- DO include the parent in the key of a child. Columns with the same name in different tables are different components
+- DO include the parent in the key of a child. Columns with the same name in different tables are different component
+  instances
 - DO type what others rely on: identity, names, labels in every language, data types and each reference to another
-  component
+  component instance
 - DO build the dependency graph from references in the model, never by searching text
 - DO let a component type say which of its parts are behavior and which presentation. Behavior is what is required,
   valid, allowed or computed, declared so that a runtime can enforce it for every caller; presentation is layout,
   order and formatting
-- DO record the origin of a component as a source identity and a position, for diagnostics and for writing back
+- DO record the origin of a component instance as a source identity and a position, for diagnostics and for writing back
 - DO NOT name a file, a document or a type code in the model
 - DO follow the names of Dataverse's SDK and Web API, so that the model projects onto those shapes without translation
 
@@ -98,17 +99,17 @@ as parts with identity.
 
 ### Parts
 
-A part is a component whose type has a parent type. A form has tabs, form columns, sections, rows, cells and control
-bindings; a sitemap has areas, groups and subareas; an app has its components. A part is traversed, checked and changed
-like any other component, and a rule, a dependency or a layer can point at it.
+A part is a component instance whose type has a parent type. A form has tabs, form columns, sections, rows, cells and
+control bindings; a sitemap has areas, groups and subareas; an app has its component instances. A part is traversed,
+checked and changed like any other component instance, and a rule, a dependency or a layer can point at it.
 
 | Term | Meaning |
 |---|---|
 | Identity | Stable: names the same part in every layer, every source and every version |
-| Address | Locates a part in one version of one component; may count positions |
+| Address | Locates a part in one version of one component instance; may count positions |
 
-- DO identify a part by the name of its type and its declared key, within its root component. A key is unique there
-  only: the same identifiers recur in copies of a form
+- DO identify a part by the name of its type and its declared key, within its root component instance. A key is unique
+  there only: the same identifiers recur in copies of a form
 - DO keep the place of a part in the tree (tab, section, row) out of its identity. A moved part is the same part in
   the model. The Dataverse format writes a move as a removal and an addition
   ([conformance](conformance.md#form-and-sitemap-differences))
@@ -147,8 +148,8 @@ The kernel describes an app as a contract, computed from the effective metadata 
 
 Presentation is metadata as well. What Dataverse declares, such as forms, views and sitemaps, is built in. What a front
 end adds, such as a task plan, a map or the setup of a list, is a declared component type whose type definition the
-front end publishes. The kernel checks a component of that type against its type definition and against the tables and
-columns it names. A layout is advice to a surface and never carries a rule.
+front end publishes. The kernel checks a component instance of that type against its type definition and against the
+tables and columns it names. A layout is advice to a surface and never carries a rule.
 
 No surface carries logic of its own. The kernel produces the contract; reading and writing data, running commands and
 enforcing rules belong to the backend, which enforces the same rules for every surface. Logic that exists only in one
@@ -174,8 +175,9 @@ model. No environment is needed: the input is the workspace, dependencies includ
 - DO keep the C# output compatible with code written against the early-bound classes of Dataverse's own tooling, and the
   TypeScript output compatible with the client API typings in common use, so that existing code compiles
 - DO make output deterministic: stable order, no timestamps, no machine-specific content
-- DO carry the component identity on every generated member, so that a symbol in code maps back to its component for
-  impact analysis and rename ([external references](effective-metadata.md#references-from-outside-a-solution))
+- DO carry the component instance identity on every generated member, so that a symbol in code maps back to its
+  component instance for impact analysis and rename ([external
+  references](effective-metadata.md#references-from-outside-a-solution))
 - DO let a project state which tables and messages it uses, and generate those only
 - DO make the TypeScript output serve a custom application hosted by the platform: the models and data access such
   an application generates from
@@ -191,12 +193,12 @@ Test: removing or renaming a column fails the build of every plug-in and script 
 
 A format package reads a file set into the contributions of one solution and writes them back.
 
-- DO write a component from the model alone
-- DO keep byte preservation private to the package. It may keep the original document of a component and patch it, so
-  that unchanged content keeps its bytes, line endings and encoding
+- DO write a component instance from the model alone
+- DO keep byte preservation private to the package. It may keep the original document of a component instance and patch
+  it, so that unchanged content keeps its bytes, line endings and encoding
 - DO report what the package could not understand as diagnostics, and preserve it
 - DO NOT drop an unknown element or a new component type, or fail a load because of one
-- DO write only what changed. The model tells a writer which components changed
+- DO write only what changed. The model tells a writer which component instances changed
 - DO write the files of one model operation through a transactional file set, so that a failure leaves no half-written
   solution
 - DO give a format package one generic reader and writer driven by the type definition. Most component types differ
@@ -221,7 +223,7 @@ A source supplies inputs and never decides what they mean.
 |---|---|
 | File set | A directory, a set of files in memory, or a directory overlaid with documents open and unsaved in an editor. A transactional file set buffers writes and discards them when one fails. Formats read from file sets only |
 | Packaged solutions | Packages in a package cache, each carrying one solution |
-| Live environment | Metadata through the metadata-changes message, component rows by query, solutions and their components, and the type definitions of declared types. Refreshed incrementally with the version token the environment returns |
+| Live environment | Metadata through the metadata-changes message, component instance rows by query, solutions and their component instances, and the type definitions of declared types. Refreshed incrementally with the version token the environment returns |
 | Snapshot | Effective metadata saved earlier |
 
 A live environment is a complete source: a system never kept in source control is loaded from it into the same model and
@@ -254,10 +256,10 @@ same repository, or a package reference to a packaged solution. It does not list
   adapter reads that graph, with versions and locations in the package cache, and hands it to the kernel
 - DO declare the dependencies of a package in the package. The graph does not reach beyond a package that omits them
 - DO accept a deployment package as another entry point. It names the solutions it installs and their order
-- DO report as an error a component that needs something from a solution that is not referenced, and a cycle
+- DO report as an error a component instance that needs something from a solution that is not referenced, and a cycle
 
-The declared references and the component dependencies are two graphs. References say which solutions are available;
-component dependencies say what is used.
+The declared references and the component instance dependencies are two graphs. References say which solutions are
+available; component instance dependencies say what is used.
 
 ### Packaged solutions
 
@@ -280,15 +282,16 @@ its coverage.
 
 ## Diagnostics and rules
 
-A diagnostic has a code, a severity, the component it is about, optionally a path inside the component, and a position
-with a range in the source file it came from. Readers and rules report the same type; there is no second result type.
+A diagnostic has a code, a severity, the component instance it is about, optionally a path inside the component
+instance, and a position with a range in the source file it came from. Readers and rules report the same type; there is
+no second result type.
 
 - DO give every rule a descriptor with its code, title and default severity
 - DO NOT reuse a code or change its meaning
 - DO name the model operation that fixes a diagnostic, where one exists
 - DO keep rules about the model neutral to the runtime. A rule that holds only on Dataverse lives in the Dataverse
   runtime profile, under that profile's codes
-- DO give a rule read-only access to the effective metadata and to the component it checks
+- DO give a rule read-only access to the effective metadata and to the component instance it checks
 - DO make a rule declare what it reads, so that after a change only the rules whose inputs changed run again
 - DO add rules from outside through one explicit entry point, the contract the kernel's own rules use
 - DO NOT put code that loads rules in core. It lives in its own package

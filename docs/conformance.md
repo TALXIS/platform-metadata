@@ -36,16 +36,16 @@ This document and [gaps.md](gaps.md) say where the code stands. The design docum
 | Absent | No code |
 | Open | The behavior is not known |
 
-Layer stacks are built when a workspace loads. No consumer reads a resolved result: validation combines the copies of
-a table through an internal provider, the component lists keep the copy loaded last, and `Resolve` has no caller
-([gaps](gaps.md#2-whole-system-workspace)). A row marked built below says the mechanism exists, not that a consumer
-gets its result.
+Layer stacks are built when a workspace loads. No consumer reads a resolved result: validation combines the copies of a
+table through an internal provider, the component instance lists keep the copy loaded last, and `Resolve` has no caller
+([gaps](gaps.md#2-whole-system-workspace)). A row marked built below says the mechanism exists, not that a consumer gets
+its result.
 
 ## Layers
 
 | Id | Behavior | Evidence | State | Code |
 |---|---|---|---|---|
-| L01 | A component has a stack of layers: the system layer at the base, managed layers above it, one unmanaged layer on top | [layers] | Built | `LayerStack` orders by kind, then by a number |
+| L01 | A component instance has a stack of layers: the system layer at the base, managed layers above it, one unmanaged layer on top | [layers] | Built | `LayerStack` orders by kind, then by a number |
 | L02 | A managed solution installed later sits above those installed before | [layers] | Built | The caller passes the order as a number |
 | L03 | A patch sits with its parent, below solutions installed after the parent | [patches] | Absent | No notion of a patch |
 | L04 | A pending upgrade sits above the base and its patches | [layers] | Absent | No notion of a pending upgrade |
@@ -54,10 +54,10 @@ gets its result.
 | L07 | Whether the publisher of a solution affects the place of its layer | | Open | |
 | L08 | For a top-wins type the top layer decides | [layers] | Built | `LayerStack.ResolveTopWins` |
 | L09 | All unmanaged solutions share one unmanaged layer | [layers] | Differs | Each unmanaged project is a snapshot of that layer. For a top-wins type the highest order wins. For a merged type a later whole form is read as a difference (M20) |
-| L10 | Layers exist for each component: the columns, forms, views and relationships of a table layer on their own | [layers] | Differs | The component lists hold a table as one unit, from the solution loaded last. Validation combines the copies of a table through an internal provider. Nothing layers the parts |
+| L10 | Layers exist for each component instance: the columns, forms, views and relationships of a table layer on their own | [layers] | Differs | The component instance lists hold a table as one unit, from the solution loaded last. Validation combines the copies of a table through an internal provider. Nothing layers the parts |
 | L11 | Uninstalling a managed solution brings the layer beneath into effect | [layers] | Built | `RemoveSolutionLayers`, in memory, with no dependency check |
-| L12 | A layer records the properties it changed, apart from all properties of the component | [layer view] | Absent | A layer holds a whole component or a difference tree |
-| L13 | A component has a state: published, unpublished, deleted | Table reference, `componentstate` | Absent | `ComponentState` exists. No reader sets it |
+| L12 | A layer records the properties it changed, apart from all properties of the component instance | [layer view] | Absent | A layer holds a whole component instance or a difference tree |
+| L13 | A component instance has a state: published, unpublished, deleted | Table reference, `componentstate` | Absent | `ComponentState` exists. No reader sets it |
 
 ## Resolution by component type
 
@@ -68,7 +68,7 @@ gets its result.
 | R03 | The options of a choice from all managed layers are available. Uninstalling a solution restores the options as they were | [merge] | Differs | A choice is top wins |
 | R04 | A custom security role is replaced by an import | [merge] | Built | Top wins |
 | R05 | A predefined security role is merged: manually added privileges are removed, changed privilege levels are kept | [merge] | Absent | Every role is top wins |
-| R06 | Each label has its own layers | [layer view] | Absent | Labels travel with their component |
+| R06 | Each label has its own layers | [layer view] | Absent | Labels travel with their component instance |
 | R07 | An import never removes the base language label, creates a missing one from the first label available, and drops labels in languages the target does not have | Assumed | Absent | |
 
 ## Form and sitemap differences
@@ -91,7 +91,7 @@ gets its result.
 | M14 | Before a difference is computed, tabs, sections, event handlers and sitemap elements get their position among siblings as an ordinal, and a cell its place in the grid | Assumed | Absent | `ComputeDiff` writes no ordinal |
 | M15 | A node whose position alone changed is marked modified | Assumed | Absent | |
 | M16 | After a merge siblings are sorted by ordinal. At the same ordinal a node of the difference goes before a node without a mark | Assumed | Differs | Children with an ordinal sort before all children without one. A section added at ordinal 1 lands before the existing section |
-| M17 | Ordinals and marks are not part of the merged component | Assumed | Differs | `ordinalvalue` stays on the merged node |
+| M17 | Ordinals and marks are not part of the merged component instance | Assumed | Differs | `ordinalvalue` stays on the merged node |
 | M18 | A form is whole when it carries no marks and no ordinals on tabs, sections and cells | Assumed | Absent | The lowest layer is taken as whole, every other as a difference |
 | M19 | An unmanaged import takes whole forms only | Assumed | Absent | |
 | M20 | The form in the unmanaged layer is the form in effect | [merge] | Differs | A whole form without marks above the lowest layer changes nothing |
@@ -109,41 +109,41 @@ gets its result.
 
 | Id | Behavior | Evidence | State | Code |
 |---|---|---|---|---|
-| P01 | A managed component states what may be customized above it. With customization off, nothing may | [properties] | Absent | `IsCustomizable` is read for some component types and written back. Nothing applies it |
+| P01 | A managed component instance states what may be customized above it. With customization off, nothing may | [properties] | Absent | `IsCustomizable` is read for some component types and written back. Nothing applies it |
 | P02 | A table states more: display name, new forms, new charts, new views, hierarchical relationship, change tracking, search, other properties | [properties] | Absent | Not in the model |
 | P03 | Managed properties take effect in a managed layer and change only by an update from the publisher | [properties] | Absent | |
-| P04 | An unmanaged change to a component that is not customizable is left out without an error. For a component of a declared type from another publisher it is refused | Assumed | Absent | |
+| P04 | An unmanaged change to a component instance that is not customizable is left out without an error. For a component instance of a declared type from another publisher it is refused | Assumed | Absent | |
 
 ## Solution operations
 
 | Id | Behavior | Evidence | State | Code |
 |---|---|---|---|---|
 | O01 | Importing a managed solution adds its layer | [layers] | Built | `ImportManagedLayer`, in memory |
-| O02 | Update: the solution is replaced by the new version. Components the new version lacks stay | [update] | Differs | A second import of a solution adds a second layer |
-| O03 | Upgrade: as update, and components the new version lacks are deleted. Patches are rolled up | [update] | Absent | |
+| O02 | Update: the solution is replaced by the new version. Component instances the new version lacks stay | [update] | Differs | A second import of a solution adds a second layer |
+| O03 | Upgrade: as update, and component instances the new version lacks are deleted. Patches are rolled up | [update] | Absent | |
 | O04 | Stage for upgrade: the new version is installed beside the old one, named with the suffix `_Upgrade`. Applying it deletes the old version and its patches | [update], [patches] | Absent | |
 | O05 | A new version has a higher version number | [update] | Absent | |
 | O06 | A patch needs its parent, the parent's major and minor version and a higher build or revision. It adds and changes, and removes nothing | [patches] | Absent | |
 | O07 | Deleting a parent solution deletes its patches, in one transaction | [patches] | Absent | |
-| O08 | Overwriting customizations on import removes unmanaged changes to the solution's top-wins components | [update] | Absent | |
-| O09 | Removing the unmanaged layer of a component, refused when it is the only layer | [layer view] | Absent | |
-| O10 | Managed components arrive published. Unmanaged changes to publishable components take effect on publish | [update], [dependencies] | Absent | L13 |
-| O11 | Uninstalling deletes the components of a solution, refused while something depends on them | [update], [dependencies] | Differs | Layers are removed with no check |
-| O12 | A root component is included with all its parts, with selected parts, or as a shell | Table reference, `rootcomponentbehavior` | Built | Read from the manifest and used when writing. No effect on layers |
-| O13 | An import processes the components and parts present in the solution and leaves the others as they are | Assumed | Built | A layer is added for each component present. Parts of a table are L10 |
-| O14 | An import runs in one transaction. A failure leaves nothing behind | Assumed | Absent | Layers are added one component after another |
-| O15 | An upgrade compares the new version with the previous one, which the environment keeps, and processes only the components that changed. Not when overwriting customizations is asked for, and not when the previous package is missing | Assumed | Absent | |
+| O08 | Overwriting customizations on import removes unmanaged changes to the solution's top-wins component instances | [update] | Absent | |
+| O09 | Removing the unmanaged layer of a component instance, refused when it is the only layer | [layer view] | Absent | |
+| O10 | Managed component instances arrive published. Unmanaged changes to publishable component instances take effect on publish | [update], [dependencies] | Absent | L13 |
+| O11 | Uninstalling deletes the component instances of a solution, refused while something depends on them | [update], [dependencies] | Differs | Layers are removed with no check |
+| O12 | A root component instance is included with all its parts, with selected parts, or as a shell | Table reference, `rootcomponentbehavior` | Built | Read from the manifest and used when writing. No effect on layers |
+| O13 | An import processes the component instances and parts present in the solution and leaves the others as they are | Assumed | Built | A layer is added for each component instance present. Parts of a table are L10 |
+| O14 | An import runs in one transaction. A failure leaves nothing behind | Assumed | Absent | Layers are added one component instance after another |
+| O15 | An upgrade compares the new version with the previous one, which the environment keeps, and processes only the component instances that changed. Not when overwriting customizations is asked for, and not when the previous package is missing | Assumed | Absent | |
 | O16 | Which component types take part in that comparison | | Open | |
 
 ## Dependencies
 
 | Id | Behavior | Evidence | State | Code |
 |---|---|---|---|---|
-| D01 | Dependencies between components are tracked, of three kinds: internal, published, unpublished | [dependencies] | Absent | No dependency in the model |
-| D02 | A component cannot be deleted while another depends on it | [dependencies] | Absent | |
-| D03 | Export lists the components a solution needs and does not contain | [dependencies] | Absent | A new manifest gets an empty `MissingDependencies` |
-| D04 | Import fails when a required component is neither in the solution nor in the target | [dependencies] | Absent | |
-| D05 | A managed component depends only on managed components | [dependencies] | Absent | |
+| D01 | Dependencies between component instances are tracked, of three kinds: internal, published, unpublished | [dependencies] | Absent | No dependency in the model |
+| D02 | A component instance cannot be deleted while another depends on it | [dependencies] | Absent | |
+| D03 | Export lists the component instances a solution needs and does not contain | [dependencies] | Absent | A new manifest gets an empty `MissingDependencies` |
+| D04 | Import fails when a required component instance is neither in the solution nor in the target | [dependencies] | Absent | |
+| D05 | A managed component instance depends only on managed component instances | [dependencies] | Absent | |
 | D06 | A patch depends on its parent solution | [patches] | Absent | |
 | D07 | A form depends on the columns it shows, on the relationships of its lookups, on the views of its subgrids and on its script libraries | [dependencies] | Absent | No reference is extracted. A control binding to a column that does not exist passes validation |
 | D08 | A column of a global choice depends on the choice | [dependencies] | Absent | |
@@ -169,7 +169,7 @@ gets its result.
 | [update] | Upgrade or update a solution |
 | [patches] | Create patches to simplify solution updates |
 | [properties] | Managed properties |
-| [dependencies] | Dependency tracking for solution components |
+| [dependencies] | Dependency tracking for solution components (Dataverse's page title) |
 
 [layers]: https://learn.microsoft.com/power-platform/alm/solution-layers-alm
 [layer view]: https://learn.microsoft.com/power-apps/maker/data-platform/solution-layers

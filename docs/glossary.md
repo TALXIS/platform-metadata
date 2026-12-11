@@ -6,19 +6,21 @@ a concept, the documents use it.
 
 - DO use a term from this table in the sense it gives, and the full term where a shorter one could be read two ways
 - DO add a term here before using a new word for a concept that already has one
+- DO NOT write "component" on its own. It is always a component type, a component instance, a UI component or a
+  code component
 
 ## Solutions and metadata
 
 | Term | Meaning | Not to be confused with |
 |---|---|---|
-| Component type | A kind of solution component: table, column, form, view, app, security role, or a type declared as data. Each has a type definition | A component |
-| Component | One instance of a component type in a solution: one form, one table. Dataverse calls it a solution component. Write "component instance" where the sentence could also mean a type | A UI component, a component type |
-| Part | A component whose component type has a parent type, such as a tab, a section or a cell of a form. It has no solution identity of its own | A tier, a repository |
+| Component type | A kind of thing a solution contains: table, column, form, view, app, security role, or a type declared as data. Each has a type definition | A component instance |
+| Component instance | One instance of a component type in a solution: one form, one table. Dataverse calls it a solution component. Never shortened to "component" | A UI component, a component type |
+| Part | A component instance whose component type has a parent type, such as a tab, a section or a cell of a form. It has no solution identity of its own | A tier, a repository |
 | Type definition | The data that describes a component type: its name, parent type, identity, properties, how it merges and how it is stored | A composite definition |
 | Declared component type | A component type described by a type definition in solution metadata rather than built into the kernel | |
-| Solution layer | One solution's contribution to a component, in import order: system, managed, unmanaged | A tier |
+| Solution layer | One solution's contribution to a component instance, in import order: system, managed, unmanaged | A tier |
 | Scoped layer | A layer above the solution layers for a group or one person. A personal layer is the scoped layer of one person | |
-| Effective metadata | What the components of all loaded solutions amount to once layered | |
+| Effective metadata | What the component instances of all loaded solutions amount to once layered | |
 | Solution operation | Import, upgrade, update, stage, patch, uninstall, export | A model operation |
 | Model operation | One edit to the model, such as adding a column, that the kernel performs and writes back | |
 | Source | A loader of metadata into the model: a folder, a zip, a package, a live environment | Source files, evidence |
@@ -41,7 +43,7 @@ a concept, the documents use it.
 
 | Term | Meaning | Not to be confused with |
 |---|---|---|
-| Data API | The Web API and the organization service over rows of tables. Forms, views and other components are served here as rows of their tables, projected from the effective metadata | The metadata API |
+| Data API | The Web API and the organization service over rows of tables. Forms, views and other component instances are served here as rows of their tables, projected from the effective metadata | The metadata API |
 | Metadata API | The requests about tables, columns, relationships and choices, such as `EntityDefinitions` | The data API |
 | API package | A package of the kernel with the shapes of one API: the metadata API package, the solution messages package, the application contract package. No process, no transport | A protocol binding |
 | Protocol binding | A package of the backend that receives requests in one protocol and turns them into messages: the Web API, the organization service, an in-process call, the agent server | An API package, a control binding |
@@ -54,13 +56,13 @@ a concept, the documents use it.
 
 | Term | Meaning | Not to be confused with |
 |---|---|---|
-| UI component | A React component of the frontend | A component |
+| UI component | A React component of the frontend | A component instance |
 | Control | A UI component that can be bound to a column or a dataset, and shipped so that a host can load it | |
 | Code component | A control built on the component framework of the reference platform (PCF). The code component contract is its lifecycle, manifest and context | |
 | Control binding | Where a form, a view or a page names a control and the column or dataset it shows: the `<control>` element of FormXml, for example | A protocol binding |
 | Field control | A control for one column | |
 | Composite | A UI component made of others: a form, a grid, a gantt, a map | |
-| Composite definition | The data that configures a composite: its columns, its layout, the names of the code it uses. It has a JSON schema. It is carried by a component of the reference platform such as a form, by the parameters of a control binding, or by a component of a declared component type | A type definition |
+| Composite definition | The data that configures a composite: its columns, its layout, the names of the code it uses. It has a JSON schema. It is carried by a component instance of the reference platform such as a form, by the parameters of a control binding, or by a component instance of a declared component type | A type definition |
 | Strict mode, free mode | The two ways a composite is used: strict takes a composite definition and switches, free exposes the UI components it is made of | A tier |
 | Form column | A column of a form's layout | A table column |
 | Host | The page a UI component runs in, and the services it gives it: the first-party host, the TALXIS host, a local host | A process host |

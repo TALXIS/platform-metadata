@@ -22,7 +22,7 @@ conformance table, one behavior to a row; a row here points to it and does not r
 | G101 | A component type is identified by name. The registry belongs to the workspace | A type is a Dataverse type code. `ComponentDefinitionRegistry` is static; the reader and the writer do not consult it |
 | G102 | The workspace is in core and holds no path | `Workspace` is in the XML package and holds the original documents and a root path |
 | G103 | Readers and writers work on file sets, one of them in memory | One way in: `XmlWorkspaceReader.Load(path)`, from disk |
-| G104 | A component is written from the model alone | The writer needs the original documents. A form, view, workflow, app or sitemap created in memory is not written. A column added to a loaded table is dropped |
+| G104 | A component instance is written from the model alone | The writer needs the original documents. A form, view, workflow, app or sitemap created in memory is not written. A column added to a loaded table is dropped |
 | G105 | Only what changed is written | Every file is written on save |
 | G106 | The body of a form, sitemap, app or ribbon is a tree of parts with identities | An untyped tree of nodes. No identity and no address for a part |
 
@@ -34,9 +34,9 @@ conformance table, one behavior to a row; a row here points to it and does not r
 | G202 | The solution zip is a format | `Packaging` runs the SolutionPackager tool. No reader of its own |
 | G203 | The platform's own solutions come in as reference packages | Hard-coded lists of system tables and columns |
 | G204 | A live environment is a source | None |
-| G205 | A consumer that asks what the system amounts to reads one effective metadata. An export still writes what the named solution owns | No shared effective metadata. Validation combines the copies of a table through an internal provider, the component lists keep the copy loaded last, and `SolutionLayerManager.Resolve` has no caller |
+| G205 | A consumer that asks what the system amounts to reads one effective metadata. An export still writes what the named solution owns | No shared effective metadata. Validation combines the copies of a table through an internal provider, the component instance lists keep the copy loaded last, and `SolutionLayerManager.Resolve` has no caller |
 | G206 | Effective metadata is read-only, versioned, explains where a value comes from and says what it covers | None of the four |
-| G207 | References between components form a graph, and a rule reports what does not resolve | No reference is extracted. A control binding to a column that does not exist passes validation |
+| G207 | References between component instances form a graph, and a rule reports what does not resolve | No reference is extracted. A control binding to a column that does not exist passes validation |
 | G208 | A declared component type is read from its type definition and its records are checked against it | Files of such types pass validation and are written back as text |
 | G209 | Layers, resolution and merge as Dataverse has them | [conformance](conformance.md): layers, resolution by component type, form and sitemap differences |
 | G210 | Behavior is established by fixtures recorded from an environment | No conformance row names a fixture |
@@ -55,7 +55,7 @@ conformance table, one behavior to a row; a row here points to it and does not r
 
 | Id | Design | Code |
 |---|---|---|
-| G401 | Model operations for the components an application consists of | `Add*` and `Remove*` on the workspace and a few helpers. None for forms, views, apps, sitemaps, roles or plug-in steps |
+| G401 | Model operations for the component instances an application consists of | `Add*` and `Remove*` on the workspace and a few helpers. None for forms, views, apps, sitemaps, roles or plug-in steps |
 | G402 | C# and TypeScript types generated from the effective metadata | None |
 | G403 | Metadata API package | None. The table, column and relationship models have no metadata identifier, object type code, alternate keys or managed properties |
 | G404 | Solution messages: import and uninstall of a packed solution | None |
@@ -108,7 +108,7 @@ Defects in reading and writing that belong to no milestone.
 | G011 | The date and time behavior of a column is read as exported solutions number it: 1 user local, 2 date only, 3 time zone independent (observed) | The reader takes 1 as date only, 2 as time zone independent and 3 as user local. The writer mirrors it |
 | G012 | The flags of a view are read | `IsQuickFindQuery` and `IsPrivate` are in the model. Nothing sets them |
 | G013 | A lookup column knows its target tables | `Targets` is in the model and the reader does not set it. A resolver from relationships exists inside the data migration package only |
-| G014 | An unchanged solution is written back byte for byte | The root components of the manifest are rebuilt: an omitted `behavior` attribute is added and attributes the model does not know are dropped. A file in another encoding is written as UTF-8 |
+| G014 | An unchanged solution is written back byte for byte | The root component instances of the manifest are rebuilt: an omitted `behavior` attribute is added and attributes the model does not know are dropped. A file in another encoding is written as UTF-8 |
 
 ## Code rules
 

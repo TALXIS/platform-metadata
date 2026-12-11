@@ -18,14 +18,14 @@ Scope:
 - component types identified by name, with a registry that belongs to the workspace
 - the workspace in core, with no path in it
 - readers and writers that work on file sets, with an in-memory implementation
-- writing a component from the model alone, and writing only what changed
+- writing a component instance from the model alone, and writing only what changed
 - one diagnostic model for readers and rules
 
 Exit criteria:
 
 - a solution loads from memory and is written to memory
 - read, discard the original documents, write, read again gives equal models, for every built-in type
-- a component created in memory is written, and a changed one touches only its own files
+- a component instance created in memory is written, and a changed one touches only its own files
 - an unchanged solution is written back without a changed byte
 - no type code, path or Dataverse fact appears outside the runtime profile and the format packages
 
@@ -40,9 +40,10 @@ Scope:
 - the solution zip as a format, so that a packaged solution can be read
 - reference packages for solutions that are not built here, including the platform's own
 - a live environment as a source: for a system that has no source files, and to produce reference packages
-- layers in import order, one stack for each component at Dataverse's granularity, top-wins and merge of differences
+- layers in import order, one stack for each component instance at Dataverse's granularity, top-wins and merge of
+  differences
 - the effective metadata: read-only, versioned, explained and covered
-- the dependency graph between components and between solutions, and rules that report what does not resolve
+- the dependency graph between component instances and between solutions, and rules that report what does not resolve
 - declared component types, with type definitions taken from the whole closure
 
 Exit criteria, offline except where an environment is the source:
@@ -83,7 +84,7 @@ Exit criteria:
   files
 - a model operation that writes several files produces one version
 - an unreadable file leaves the previous state in place and reports a diagnostic
-- a change to one component reaches a development environment as an import of that component alone
+- a change to one component instance reaches a development environment as an import of that component instance alone
 
 ## 4. Offline loop
 
@@ -91,7 +92,7 @@ An application is built or changed, checked, run and clicked through on one mach
 
 Scope:
 
-- model operations for the components an application usually consists of, invoked through the command line
+- model operations for the component instances an application usually consists of, invoked through the command line
 - code generation for C# and TypeScript from the effective metadata
 - the metadata API package, served by the local process of the backend
 - the first solution messages: import and uninstall of a packed solution into that process
@@ -104,7 +105,7 @@ the backend, which supplies the process and the data API; the kernel supplies th
 1. an agent learns from the command line alone what it can build and how
 2. it creates a solution with a table, columns, a relationship, a form, a view, an app with a sitemap entry, a
    security role and a plug-in step, each as a model operation, in one process
-3. validation reports every reference that does not resolve, with a code, the component and a position, in a
+3. validation reports every reference that does not resolve, with a code, the component instance and a position, in a
    machine-readable form
 4. a local process answers the metadata API and the data API from the workspace and a front end renders the app from
    them, with no front end parsing solution files itself
@@ -115,8 +116,8 @@ the backend, which supplies the process and the data API; the kernel supplies th
    the metadata API reports the result each time
 8. plug-in, script and custom application code in the workspace compiles against types generated from the workspace,
    and a removed column fails that build
-9. given the repository of an existing system and the description of a defect, the agent finds the component, is told
-   why it has the value it has and which solution sets it, sees what the fix would affect, makes the change and
+9. given the repository of an existing system and the description of a defect, the agent finds the component instance,
+   is told why it has the value it has and which solution sets it, sees what the fix would affect, makes the change and
    validates it
 
 ## 5. Solution lifecycle
@@ -189,7 +190,7 @@ Exit criteria:
 
 - a person's change to a form, a view, navigation or commands is seen by that person only
 - a part the system metadata enforces cannot be changed by a scoped layer, and the attempt is reported
-- a deployment that changes the component beneath keeps the personal change where it still applies
+- a deployment that changes the component instance beneath keeps the personal change where it still applies
 - removing the layer restores what lies beneath, and resolving without scoped layers gives Dataverse's result
 
 ## 9. Additional formats and runtimes
@@ -206,17 +207,17 @@ Exit criterion: each is added without a change to core.
 ## Budgets
 
 The targets are checked by tests in continuous integration. A large workspace is 35 solutions and about 2,000
-components.
+component instances.
 
 | What | Target |
 |---|---|
 | Cold load of a large workspace | under 1 s |
 | One changed file, to the effective metadata and refreshed diagnostics | under 100 ms, never over 1 s |
-| Lookup of a component by identity | constant time |
+| Lookup of a component instance by identity | constant time |
 | Full validation of a large workspace, in a warm process | under 1 s |
 | One operation from a new process, written to disk | under 1 s |
 | Comparison of two states of a large workspace | under 1 s |
-| Cold load of a snapshot of a typical solution (about 200 components) | under 100 ms |
+| Cold load of a snapshot of a typical solution (about 200 component instances) | under 100 ms |
 | Import of a typical solution into a local environment | under 1 s |
 | Dependencies of core | none |
 | Size of core | a few hundred kilobytes |

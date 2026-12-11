@@ -80,7 +80,7 @@ new XmlWorkspaceWriter().WriteSolution(workspace, workspace.Solutions[0].UniqueN
 | Area | Capability |
 | --- | --- |
 | Model | Typed tables, columns, relationships, choices, forms, views, apps, sitemaps, roles, plug-in registrations, workflows and flows |
-| Solutions | Manifests, publishers, root components, several solutions in one workspace, solution layers |
+| Solutions | Manifests, publishers, root component instances, several solutions in one workspace, solution layers |
 | Reading and writing | SolutionPackager folders, with unknown content preserved |
 | Validation | XML schemas, flow JSON, FetchXML in views, duplicate GUIDs, solution manifests, relationships |
 | Data packages | Configuration Migration packages: read, write, build from metadata, validate against metadata |
@@ -105,7 +105,7 @@ differs from Dataverse in [docs/conformance.md](docs/conformance.md).
 
 | Package | Purpose |
 | --- | --- |
-| `TALXIS.Platform.Metadata` | The model: components, solutions, layers. No dependencies |
+| `TALXIS.Platform.Metadata` | The model: component instances, solutions, layers. No dependencies |
 | `TALXIS.Platform.Metadata.Serialization.Xml` | Reader and writer for SolutionPackager folders |
 | `TALXIS.Platform.Metadata.Validation` | XML schema and consistency checks |
 | `TALXIS.Platform.Metadata.DataMigration` | Configuration Migration packages; tooling only ([docs](docs/data-migration.md)) |
@@ -116,7 +116,7 @@ Add only the packages you need. The model package has no Dataverse SDK, HTTP, SQ
 
 | Used by | For |
 | --- | --- |
-| [TALXIS CLI](https://github.com/TALXIS/cli) | Workspace validation, component scaffolding, language server |
+| [TALXIS CLI](https://github.com/TALXIS/cli) | Workspace validation, component instance scaffolding, language server |
 | [Build SDK](https://github.com/TALXIS/sdk) | Build-time validation, packaging checks, version stamping |
 | [Templates](https://github.com/TALXIS/templates) | Changes to a workspace from template post-actions. Scaffolding moves into this repository |
 

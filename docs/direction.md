@@ -21,9 +21,9 @@ The terms in these documents have the meanings given in [glossary.md](glossary.m
 
 ## Purpose
 
-The repository implements the solution framework as a library: what solution components mean, how solutions layer and
-depend on each other, and how new component types are declared. It needs no environment. The solution framework is
-that of Microsoft Dataverse, which the design follows and whose behavior is the specification
+The repository implements the solution framework as a library: what component types and their instances mean, how
+solutions layer and depend on each other, and how new component types are declared. It needs no environment. The
+solution framework is that of Microsoft Dataverse, which the design follows and whose behavior is the specification
 ([principle 2](#2-dataverse-behavior)).
 
 Measure: given a workspace, the kernel reports what the whole system amounts to, what is wrong with it and what a
@@ -31,12 +31,12 @@ change would do, within one second and without a network.
 
 ## Rationale
 
-Solution components, of component types such as tables, columns, forms, views, apps, roles and plug-in registrations,
-describe a business application in far less code than writing it by hand. A component is a few declarative facts: the
-platform supplies the behavior, the facts are checked without running anything, and every tool reads them the same way.
-Hand-written code has to be understood, secured, upgraded and kept working line by line; a coding agent that works in
-solution components produces less of it, and a machine can verify the result. The project exists to make this route the
-fastest and the best-checked one.
+Component instances, of component types such as tables, columns, forms, views, apps, roles and plug-in registrations,
+describe a business application in far less code than writing it by hand. A component instance is a few declarative
+facts: the platform supplies the behavior, the facts are checked without running anything, and every tool reads them the
+same way. Hand-written code has to be understood, secured, upgraded and kept working line by line; a coding agent that
+works in component instances produces less of it, and a machine can verify the result. The project exists to make this
+route the fastest and the best-checked one.
 
 By default only an environment fully understands a solution, so incorrect metadata is found by import. Developers and
 agents need that verification where the edit happens; other back-end platforms provide it as a local stack or an
@@ -69,7 +69,7 @@ Each capability is usable without the others.
 | Application on every surface | One application for a graphical front end, a conversation, an API and an agent. Its rules are declared once and hold for every caller |
 | System and personal metadata | Deployed metadata is enforced for everyone. Where it allows, people adjust forms, views, navigation and commands in personal layers they can reset and switch, without changing the system for others |
 | Existing systems | A system loads from its repository, or from a live environment if it was never kept in source control, into the same model. An agent then explains its behavior, finds what a change affects and proposes the fix, with no environment provisioned |
-| State comparison | Any two states of a system (working tree, commit, package version, environment) compared by component. Only the difference is delivered to an environment |
+| State comparison | Any two states of a system (working tree, commit, package version, environment) compared by component instance. Only the difference is delivered to an environment |
 | Typed code | C# and TypeScript types generated from the effective metadata, so that imperative code (plug-ins, scripts, controls, tests) is checked by its compiler against the model, without an environment |
 | Open meta model | Concepts the built-in component types lack, such as declarative business rules, and serializations other than the SolutionPackager folder layout |
 
@@ -79,9 +79,9 @@ Owned by this repository:
 
 | Concern | Package |
 |---|---|
-| Component types and their type definitions; the model of components, solutions, layers and dependencies | core |
+| Component types and their type definitions; the model of component instances, solutions, layers and dependencies | core |
 | Effective metadata, its versions and its changes | core |
-| Model operations that create and change components in memory | core |
+| Model operations that create and change component instances in memory | core |
 | Facts about one runtime, such as Dataverse's type codes and system columns | its runtime profile |
 | Reading and writing a format, such as a SolutionPackager folder or a solution zip | one per format |
 | Loading metadata from a live environment or from packaged solutions | one per source |
@@ -118,12 +118,12 @@ The kernel meets the rest of the system at eight seams.
 | Library API | Load, query, change, validate, write |
 | Language features | The same, driven by documents open in an editor |
 | Metadata API | Dataverse's Web API shapes for the definition sets (`EntityDefinitions`, `RelationshipDefinitions`, `GlobalOptionSetDefinitions`) |
-| Component rows | The rows of tables whose rows are components (`systemform`, `savedquery`, `appmodule`, `sitemap` and the like), projected from the effective metadata and served by the data API. A front end that reads other shapes gets an adapter outside this repository |
+| Component instance rows | The rows of tables whose rows are component instances (`systemform`, `savedquery`, `appmodule`, `sitemap` and the like), projected from the effective metadata and served by the data API. A front end that reads other shapes gets an adapter outside this repository |
 | Solution messages | Dataverse's messages for the life of a solution, such as import, upgrade, uninstall and export, with their parameters, results and refusals |
 | Application contract | What a caller can do in an application, in a form any surface can present: tables and columns with their requirements, named queries, commands, and the rules that govern them |
 | Change feed | What changed between two versions of the effective metadata, in terms a data service turns into database schema changes and a client into a cache refresh |
 | Sources and formats | The contracts a new format or source implements |
-| External references | Component identities named by documents outside a solution: tests, scripts, plug-in code, business models |
+| External references | Component instance identities named by documents outside a solution: tests, scripts, plug-in code, business models |
 
 - DO extend a seam when a change needs something across it
 - DO NOT work around a seam
@@ -132,12 +132,12 @@ The kernel meets the rest of the system at eight seams.
 
 ### 1. Model and formats
 
-The model holds identity, names, labels, data types and references between components. A file layout is a
+The model holds identity, names, labels, data types and references between component instances. A file layout is a
 serialization of the model. The SolutionPackager folder is one such format (also called a dialect); others are
 expected.
 
-- DO keep everything that other components and tools rely on in the model
-- DO make every format package able to write a component from the model alone
+- DO keep everything that other component instances and tools rely on in the model
+- DO make every format package able to write a component instance from the model alone
 - DO NOT expose the original document outside the format package. It may be kept there to preserve the bytes of
   unchanged content
 - DO NOT implement a feature by patching XML, read a file where the model has the data, or support reading a
@@ -177,8 +177,8 @@ other solutions of the same project.
   its dependents
 - DO treat a dependency not built in the workspace as read-only
 - DO distinguish "does not exist" from "not in the loaded metadata"
-- DO NOT certify a system as sound from partial metadata, or report a component as missing because a dependency was not
-  loaded
+- DO NOT certify a system as sound from partial metadata, or report a component instance as missing because a dependency
+  was not loaded
 - DO NOT hard-code a list of system tables or columns
 - DO NOT leave the choice of solutions and their order to each consumer. A test may state them explicitly
 - DO NOT pass an integrity check because nothing was loaded to check against
@@ -226,16 +226,16 @@ runtime profile or in a format package.
 
 A component type is described by a type definition, which is data. Built-in types ship their type definitions with the
 kernel. Other types are declared by solution metadata: in Dataverse terms, a solution-aware table and its solution
-component configuration.
+component instance configuration.
 
 - DO introduce a new concept as a declared type. A solution that uses it still imports into Dataverse, where it is
   plain data until a runtime gives it behavior
 - DO NOT add a built-in type where a declaration suffices, or a registry that accepts only types compiled into the
   kernel
-- DO take a composite definition of a front end as a component of a declared component type, whose type definition the
-  front end publishes. The frontend ([TALXIS/base-controls](https://github.com/TALXIS/base-controls)) publishes one for
-  each of its composites; the kernel reads, checks, layers and serves these components as it does a form or a view, and
-  knows nothing of how they are drawn
+- DO take a composite definition of a front end as a component instance of a declared component type, whose type
+  definition the front end publishes. The frontend ([TALXIS/base-controls](https://github.com/TALXIS/base-controls))
+  publishes one for each of its composites; the kernel reads, checks, layers and serves these component instances as it
+  does a form or a view, and knows nothing of how they are drawn
 
 Test: a declared type with no class in this repository is read, checked against its type definition, layered, written
 and served.
@@ -276,8 +276,8 @@ Test: resolution with no scoped layers gives exactly what Dataverse gives. A new
 
 ### 9. Performance and size
 
-- DO carry a change to one component through to the effective metadata, the diagnostics and the metadata API in well
-  under one second on a large workspace
+- DO carry a change to one component instance through to the effective metadata, the diagnostics and the metadata API in
+  well under one second on a large workspace
 - DO load a typical solution cold in well under one second
 - DO version the effective metadata and report what changed since a given version
 - DO recompute only what a change affected
@@ -314,12 +314,12 @@ The same tools serve building a new system and changing one that has run for yea
 reads the system, finds the cause of a reported defect and proposes the change.
 
 - DO make every check runnable offline, in a process that starts fast or stays warm
-- DO report a problem as a diagnostic with a stable code, its component and a position
+- DO report a problem as a diagnostic with a stable code, its component instance and a position
 - DO make output deterministic and machine-readable
 - DO let an agent find out from the tools themselves what exists and what it can do
-- DO answer what an agent would otherwise ask an environment: why a value is what it is and which solution sets it,
-  what uses a component, and what differs between two versions of a system, such as two commits, or the source files and
-  an environment
+- DO answer what an agent would otherwise ask an environment: why a value is what it is and which solution sets it, what
+  uses a component instance, and what differs between two versions of a system, such as two commits, or the source files
+  and an environment
 - DO NOT require an environment for a check that the metadata can decide
 - DO NOT leave to an import an error the kernel has the facts to catch
 - DO NOT leave an answer only in a person's memory of the system
@@ -335,7 +335,7 @@ concerned.
 | 2 | Meaning or bytes | Whether it puts a fact into the model or only moves text between files | 1 |
 | 3 | Second source, second format | Whether it works for metadata from a package or a live environment, and for a format other than the SolutionPackager folder | 1, 4 |
 | 4 | Evidence | The documentation, recorded fixture or conformance row for a claim about Dataverse's behavior | 2 |
-| 5 | Whole system | Whether it holds for a component from a dependency, and tells unknown from absent | 3 |
+| 5 | Whole system | Whether it holds for a component instance from a dependency, and tells unknown from absent | 3 |
 | 6 | Runtime | Whether anything specific to Dataverse is outside the runtime profile and the format packages | 5 |
 | 7 | Every surface | Whether behavior it adds holds for a caller that never opens a form | 7 |
 | 8 | Context | Whether it assumes one effective state for everyone or a fixed set of layer kinds | 8 |
