@@ -13,7 +13,7 @@
     <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="" Link="README.md" />
     <None Include="$(MSBuildThisFileDirectory)package-icon.png" Pack="true" PackagePath="" Link="package-icon.png" />
   </ItemGroup>
-  <!-- The checks of docs/glossary.md (eng/Analyzers, TXA001 to TXA003) for every project under src/: type names, and
+  <!-- The checks of docs/platform/glossary.md (eng/Analyzers, TXA001 to TXA003) for every project under src/: type names, and
        in the core project the documents of the repository as well. -->
   <PropertyGroup>
     <GlossaryRepository>metadata</GlossaryRepository>
@@ -23,7 +23,7 @@
   <ItemGroup Condition="'$(_InSrc)' == 'true'">
     <ProjectReference Include="$(MSBuildThisFileDirectory)eng/Analyzers/TALXIS.Platform.Metadata.Analyzers.csproj"
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
-    <AdditionalFiles Include="$(MSBuildThisFileDirectory)docs/glossary.md" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)docs/platform/glossary.md" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)eng/GlossaryBaseline.txt" />
     <CompilerVisibleProperty Include="GlossaryRepository" />
     <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="GlossaryCheck" />
@@ -31,7 +31,7 @@
 
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'TALXIS.Platform.Metadata' and '$(TargetFramework)' == 'netstandard2.0'">
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)README.md;$(MSBuildThisFileDirectory)AGENTS.md;$(MSBuildThisFileDirectory)CONTRIBUTING.md;$(MSBuildThisFileDirectory)docs/**/*.md"
-                     Exclude="$(MSBuildThisFileDirectory)docs/glossary.md;$(MSBuildThisFileDirectory)docs/reference-*.md;$(MSBuildThisFileDirectory)docs/usage.md;$(MSBuildThisFileDirectory)docs/data-migration.md;$(MSBuildThisFileDirectory)docs/query.md"
+                     Exclude="$(MSBuildThisFileDirectory)docs/platform/glossary.md;$(MSBuildThisFileDirectory)docs/reference-*.md"
                      GlossaryCheck="true" />
   </ItemGroup>
 </Project>

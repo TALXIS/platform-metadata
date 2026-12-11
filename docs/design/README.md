@@ -6,6 +6,35 @@ reviews every change against them.
 Each topic answers one question, with the same headings: Example, How it works, Rules, How Dataverse does it,
 Acceptance, Related.
 
+<!-- K045 -->
+This document states the purpose of the repository, what it owns, its principles and the review checklist for a
+change. It describes the intended design. Where the code stands is in [conformance.md](../gaps.md) and
+[gaps.md](../gaps.md); work in progress is in the issue tracker.
+
+It takes precedence over an issue, a pull request description or another document. An error in it is corrected in a
+pull request of its own.
+
+<!-- K052 -->
+| Side | What |
+|---|---|
+| Metadata sources | Solution projects, solution nupkgs, a live environment, other formats, edits made in memory |
+| Kernel (this repository) | Component types defined as data; solutions with their solution layers and dependencies; the effective metadata, one metadata version at a time; the metadata delta between two metadata versions |
+| Consumers | Validation rules and their diagnostics, the language server, the metadata API in the shapes of Dataverse's Web API, the workload contract, writers for any format, the backend, builds and tools |
+
+<!-- K276 -->
+### Data flow
+
+| Step | Done by |
+|---|---|
+| 1. The resolved graph of solutions | Metadata sources, the build integration |
+| 2. Contributions, one set for each solution | Format packages |
+| 3. Solution layers, in import order | Core |
+| 4. Effective metadata, metadata version N | Core |
+| 5. The dependency graph and diagnostics | Core, validation rules |
+
+<!-- K278 -->
+Each step is a pure function of the output of the step before it.
+
 ## Start here
 
 - [Purpose](purpose.md): why the kernel exists, who uses it, and where it will end up.
@@ -103,6 +132,12 @@ What do other programs get from the kernel?
   what the generated code may rely on.
 - [Command line and build](serving/command-line-and-build.md): what the command line tool and the build SDK take from
   the kernel, and what they keep for themselves.
+
+<!-- K359 -->
+### Process hosts
+
+The kernel has no process of its own. Four API packages turn it into something a process host can expose; none contains
+a transport.
 
 ## Structure
 

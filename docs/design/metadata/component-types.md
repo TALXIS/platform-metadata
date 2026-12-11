@@ -1,6 +1,6 @@
 # Component types
 
-A [solution](../../glossary.md#solutions-and-metadata) is what Dataverse deploys: a set of entities, attributes, forms,
+A [solution](../../platform/glossary.md#solutions-and-metadata) is what Dataverse deploys: a set of entities, attributes, forms,
 views, app modules and other things. Each kind of thing is a component type. Each thing in a solution is a
 component instance of one component type. The kernel, the C# library in this repository, must handle every
 component type, including new ones that a solution defines for itself.
@@ -14,7 +14,7 @@ component instances:
 | Component instance | Its component type | Where the kernel learns about the component type |
 |---|---|---|
 | The entity `contoso_ticket` | Entity | Built into the kernel |
-| The attribute `contoso_priority` of tickets | Attribute, a [subcomponent](../../glossary.md#solutions-and-metadata) of an entity | Built into the kernel |
+| The attribute `contoso_priority` of tickets | Attribute, a [subcomponent](../../platform/glossary.md#solutions-and-metadata) of an entity | Built into the kernel |
 | The main form of tickets | Form | Built into the kernel |
 | The checklist "Ticket triage", a record of the entity `contoso_checklist` | Checklist, configured | From the base solution, which defines it |
 
@@ -33,7 +33,7 @@ It says:
 - how a component instance is identified;
 - the properties of a component instance, and which of them point at other component instances, which are then its
   dependencies;
-- whether, when several solutions change one component instance, the top [solution layer](../../glossary.md#layers) wins
+- whether, when several solutions change one component instance, the top [solution layer](../../platform/glossary.md#layers) wins
   or all the changes are merged ([Merging](../layering/merging.md));
 - whether an import with the option Overwrite Customizations, which discards changes made directly in an environment,
   replaces its component instances;
@@ -74,7 +74,7 @@ differ.
 - <a id="ct-1"></a>CT-1 DO identify a component type by its name. Dataverse gives a configured component type a
   different code in each environment
 - <a id="ct-2"></a>CT-2 DO NOT use a component type code outside the Dataverse
-  [runtime profile](../../glossary.md#solutions-and-metadata). The code is a fact about Dataverse, while the rest of the
+  [runtime profile](../../platform/glossary.md#solutions-and-metadata). The code is a fact about Dataverse, while the rest of the
   metadata is the same on every runtime
 - <a id="ct-3"></a>CT-3 DO take component type definitions from the whole workspace, dependencies included. A
   configured component type is usually defined in another solution than its component instances
@@ -100,7 +100,7 @@ differ.
 - <a id="ct-13"></a>CT-13 DO merge the solution layers of a component instance as its component type definition says.
   Dataverse merges app modules, forms and sitemaps and lets the top solution layer win for every other component type
   (T07), and the kernel must match it
-- <a id="ct-14"></a>CT-14 DO treat a [composite definition](../../glossary.md#user-interface), such as the
+- <a id="ct-14"></a>CT-14 DO treat a [composite definition](../../platform/glossary.md#user-interface), such as the
   composite definition of a map control, as a component instance of a configured component type that its front end ships
   in a solution. The kernel then checks and merges it like a form, and needs no change for a new kind of control
 

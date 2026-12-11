@@ -1,18 +1,12 @@
+<!-- K672 -->
 # Glossary
 
 The terms of the documents and of the code of this repository, of [TALXIS/backend](https://github.com/TALXIS/backend)
 and of [TALXIS/base-controls](https://github.com/TALXIS/base-controls). One term, one meaning, one identifier.
 
-- DO use a term in the sense given here, and its full form where a shorter one could be read two ways
-- DO use the names of Dataverse's SDK and Web API: entity, attribute, record, option set. The names Dataverse's UI has
-  used since 2020 (table, column, row, choice) are not used for these concepts
-- DO name code after the term. The column "In code" gives the identifier or its stem
-- DO add a term here before using a new word for a concept that already has one
-- DO keep to the last two tables of this document. In the kernel, `dotnet build` enforces them: the analyzer in
-  `eng/Analyzers` reports a type name that breaks them (TXA001) and a word in a document that breaks them (TXA003)
-
 ## Solutions and metadata
 
+<!-- K678 K679 K680 K681 K682 K683 -->
 | Term | Meaning | In code | Not to be confused with |
 |---|---|---|---|
 | Solution | A versioned set of component instances of one publisher, the unit Dataverse imports into an environment | `Solution` | A workload, a solution zip |
@@ -44,10 +38,12 @@ and of [TALXIS/base-controls](https://github.com/TALXIS/base-controls). One term
 | Validation rule | A check the kernel runs. Its diagnostics have the prefix `TXM` | | A business rule, a lint rule |
 | Data model | The entities, attributes and relationships of a workload | | A database schema, an XML or JSON schema, the meta model |
 
+<!-- K684 -->
 ## Dataverse names
 
 These follow Dataverse's SDK and Web API.
 
+<!-- K685 -->
 | Term | Meaning | In code | Dataverse's UI says |
 |---|---|---|---|
 | Entity | A kind of record, with its metadata | `EntityMetadata` | Table |
@@ -65,14 +61,22 @@ These follow Dataverse's SDK and Web API.
 | Field security | Which callers may read or change an attribute, by field security profile | `FieldSecurityProfile`, `FieldPermission` | Column security |
 | Client API | The object model that the reference platform's UI gives scripts and code components, such as `Xrm` and `formContext` | | |
 
+<!-- K686 -->
 Table, column and row mean the storage of one database engine in the backend: database table, database column, database
 row.
 
+<!-- F014 -->
+| Term | Stands for |
+|---|---|
+| Client API | The Xrm client API that scripts and controls call |
+
+<!-- K687 -->
 ## Layers
 
 Dataverse names a solution layer by how it was imported: managed or unmanaged. The terms below name a layer by whose
 it is, seen from the environment owner. In the order they stack:
 
+<!-- K688 K689 -->
 | Term | Meaning | In code | Not to be confused with |
 |---|---|---|---|
 | Solution layer | One solution's content for one component instance. Solution layers stack in import order | `ComponentLayer`, `SolutionLayer` | A tier |
@@ -83,8 +87,15 @@ it is, seen from the environment owner. In the order they stack:
 | Managed layer, unmanaged layer, active layer | Dataverse's kinds of solution layer: how a layer was imported, not whose it is. The active layer is the top one | | A vendor layer, a customer layer |
 | Layer merge behavior | How the solution layers of one component instance combine, decided by its component type: the top solution layer wins, or the solution layers are merged | `LayerMergeBehavior` | |
 
+<!-- K306 -->
+| Term | Meaning |
+|---|---|
+| Deployed metadata | Everything the solutions amount to: the same for everyone, enforced, changed only through a deployment |
+| User layer | A difference against what lies beneath, held the same way as the difference in a managed layer of a merged component instance |
+
 ## Workloads and apps
 
+<!-- K690 K691 K692 -->
 | Term | Meaning | In code | Not to be confused with |
 |---|---|---|---|
 | Workload | The metadata and the code in one repository, deployed to environments together: entities and attributes, server logic, the frontend, app modules, code apps, automations, reports, agents. In Dataverse terms, a set of solutions and what is deployed beside them | | A workspace, an environment |
@@ -94,8 +105,8 @@ it is, seen from the environment owner. In the order they stack:
 | Channel | A way a workload is used: a graphical front end, a conversation, an API, an agent | | A surface of a UI component |
 | Runtime | What a workload is deployed to and does not modify. The TALXIS runtime is the backend and the frontend together; Dataverse with its own UI is another. Nothing smaller is called a runtime | | The .NET runtime, a controller |
 | Backend, frontend | The two halves of the TALXIS runtime, each a repository. Written as one word | | "back end", "front end", written as two words, mean any server side and any UI |
-| Reference platform | Microsoft Dataverse with its own UI, which the TALXIS runtime is compatible with | | |
 
+<!-- K694 -->
 ## Environments
 
 These follow the Power Platform admin center.
@@ -109,8 +120,10 @@ These follow the Power Platform admin center.
 | Environment group | Environments governed together by the same environment group rules | | An environment set |
 | Environment group rule | A setting that an environment group enforces on each of its environments | | A validation rule |
 
+<!-- K695 -->
 ## Behind the APIs
 
+<!-- K696 K697 K698 K699 -->
 | Term | Meaning | In code | Not to be confused with |
 |---|---|---|---|
 | Data API | The Web API and the organization service over records. Forms, views and other component instances are read here as records of their entities, projected from the effective metadata | | The metadata API |
@@ -126,8 +139,10 @@ These follow the Power Platform admin center.
 | Database schema | The database tables and indexes in one engine | | A data model |
 | Environment snapshot | A saved copy of one local environment: its solutions and their solution layers, its database and its files | | A metadata snapshot |
 
+<!-- K700 -->
 ## User interface
 
+<!-- K701 K702 K703 K704 K705 K706 K707 K708 -->
 | Term | Meaning | In code | Not to be confused with |
 |---|---|---|---|
 | UI component | A React component of the frontend | | A component instance |
@@ -151,6 +166,7 @@ These follow the Power Platform admin center.
 | Extension model | How code extends one control: its controller, modules, UI parts, services, hooks, slots, surfaces and adapters | | The levels of extension, from metadata to a code app |
 | Lint rule | A rule that runs on code using the frontend. Its diagnostics have the prefix `TXF` | | A validation rule |
 
+<!-- K709 -->
 ## Code structure
 
 | Term | Meaning | In code | Not to be confused with |
@@ -167,6 +183,7 @@ These follow the Power Platform admin center.
 | Data package | The data files of Dataverse's Configuration Migration tool | `CmtPackage` | |
 | Core package, format package, source package, API package, rules package, storage package, compatibility package | The nupkgs of the kernel and the backend, each named after what it holds | | |
 
+<!-- K710 -->
 ## Words never used alone
 
 Checked by the kernel's analyzer in the documents and in type names. A word is accepted only inside one of the phrases
@@ -194,6 +211,7 @@ or identifiers listed. Plurals and possessives count. A row with no identifiers 
 | provider | data provider, metadata provider, entity provider, identity provider, storage provider | `DataProvider`, `MetadataProvider`, `EntityProvider`, `IdentityProvider`, `StorageProvider` |
 | package | PD package, npm package, package version, data package, core package, format package, source package, API package, rules package, storage package, compatibility package, generator package, Package Deployer, package manager | `PdPackage`, `CmtPackage`, `NpmPackage` |
 
+<!-- K711 -->
 ## Words not used
 
 | Word | Write instead | Except in |
